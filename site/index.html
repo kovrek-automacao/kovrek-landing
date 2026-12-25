@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="assets/mark.svg">
+<title>Kovrek — Automação sob medida</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body id="inicio">
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs>
+  <symbol id="marca" viewBox="0 0 40 36"><path fill="currentColor" d="M0 1h10v34H0z"/><path d="M34 5 19 18l15 13" stroke="#d84209" stroke-linecap="round" stroke-linejoin="round" stroke-width="9" fill="none"/></symbol>
+  <symbol id="imovel" viewBox="0 0 32 32"><path d="M5 27V6l14-3v24M5 27h22V12l-8-4M10 10l4-1m-4 6 4-1m-4 6 4-1M23 16v5"/><path d="M3 27h26"/></symbol>
+  <symbol id="clinica" viewBox="0 0 32 32"><path d="M3 16h7l4-9 4 18 4-9h7M7 10a11 11 0 0 1 19 0M6 22a11 11 0 0 0 19 0"/></symbol>
+  <symbol id="solar" viewBox="0 0 32 32"><path d="M2 22h28M5 18a11 11 0 0 1 22 0M9 18a7 7 0 0 1 14 0M9 26h14M16 2v2M4 6l2 2m22-2-2 2"/></symbol>
+  <symbol id="seta" viewBox="0 0 32 32"><path d="M6 26 26 6M7 6h19v19"/></symbol>
+ </defs>
+</svg>
+<header>
+ <a class="brand" href="#inicio"><svg aria-hidden="true"><use href="#marca"/></svg>Kovrek</a>
+ <nav aria-label="Principal"><a href="#processo">Como funciona</a><a href="#setores">Setores</a></nav>
+ <a href="#contato" class="pill ink">Vamos conversar <svg><use href="#seta"/></svg></a>
+ <button id="pause" aria-label="Pausar animações" aria-pressed="false"><span></span></button>
+</header>
+<main>
+<div class="intro">
+ <div class="pin">
+  <div class="haze"></div>
+  <section class="hero">
+   <div class="offer">
+    <h1>Automação<br><em>sob medida.</em></h1>
+    <p>A Kovrek entende onde sua operação trava e cria ferramentas para automatizar o trabalho repetitivo.</p>
+    <div class="actions"><a href="#contato" class="pill primary">Conte seu desafio <svg><use href="#seta"/></svg></a><a class="pill outline" href="#processo">Como funciona</a></div>
+   </div>
+   <div class="sculpture" aria-hidden="true"><div class="slot"></div>
+    <div class="note"><svg><use href="#imovel"/></svg><div><small>Imobiliária</small>Visita a confirmar</div></div>
+    <div class="note"><svg><use href="#clinica"/></svg><div><small>Clínica</small>Reagendamento</div></div>
+    <div class="note"><svg><use href="#solar"/></svg><div><small>Energia solar</small>Proposta pendente</div></div>
+   </div>
+  </section>
+  <section class="manifest"><h2>Antes de automatizar, ouvimos quem faz o trabalho. É assim que encontramos o que trava a sua rotina.</h2></section>
+ </div>
+</div>
+<div id="thread" aria-hidden="true"><canvas width="660" height="660"></canvas></div>
+<canvas id="dots" aria-hidden="true"></canvas>
+<section id="processo" aria-label="Como funciona">
+ <div class="stage">
+  <div class="steps">
+   <small>Como funciona</small>
+   <div class="step"><h2><button aria-controls="s1"><b>01</b>Entender o gargalo<i></i></button></h2>
+   <div class="answer" id="s1"><div><p>Uma solicitação chega por mensagem. Alguém copia os dados e cobra uma resposta. Ouvimos a equipe para descobrir onde o pedido fica parado.</p></div></div></div>
+   <div class="step"><h2><button aria-controls="s2"><b>02</b>Mapear o processo<i></i></button></h2>
+   <div class="answer" id="s2"><div><p>Seguimos a tarefa de uma pessoa para outra. Juntos, identificamos as regras, quem decide e quais exceções pedem atenção.</p></div></div></div>
+   <div class="step"><h2><button aria-controls="s3"><b>03</b>Criar a automação<i></i></button></h2>
+   <div class="answer" id="s3"><div><p>Construímos a ferramenta sob medida. Ela pode organizar a solicitação e encaminhá-la à pessoa certa, deixando a decisão com a equipe.</p></div></div></div>
+   <div class="step"><h2><button aria-controls="s4"><b>04</b>Acompanhar e ajustar<i></i></button></h2>
+   <div class="answer" id="s4"><div><p>Revisamos com a equipe os pedidos que saem do padrão. Se a rotina muda, ajustamos o fluxo para que a ferramenta acompanhe a operação.</p></div></div></div>
+  </div>
+  <div class="dial" aria-hidden="true">
+   <div class="ring"></div><div class="slot"></div>
+   <span>01</span><span>02</span><span>03</span><span>04</span>
+   <div class="status"><i></i><strong></strong></div>
+  </div>
+ </div>
+</section>
+<section id="setores">
+ <div class="lead"><div><small>Aplicações por setor</small><h2>O que se repete<br><em>na sua empresa?</em></h2></div><p>Uma visita, uma consulta, uma proposta. Veja como um pedido pode avançar em cada rotina.</p></div>
+ <div class="cases">
+  <section class="example">
+   <div class="sample" aria-hidden="true"><div class="linework"></div><div class="chat">Podemos marcar uma visita?</div><div class="reply">Pedido recebido</div></div>
+   <div class="caption"><svg><use href="#imovel"/></svg><h3>Imobiliárias</h3><p>Distribuir pedidos de visita entre corretores e lembrar a equipe de confirmar cada horário.</p><a href="#contato">Falar sobre visitas <svg><use href="#seta"/></svg></a></div>
+  </section>
+  <section class="example">
+   <div class="sample" aria-hidden="true"><div class="linework"></div><div class="chat">Preciso remarcar a consulta.</div><div class="reply">Pedido recebido</div></div>
+   <div class="caption"><svg><use href="#clinica"/></svg><h3>Clínicas</h3><p>Organizar pedidos de reagendamento e sinalizar horários livres para a recepção.</p><a href="#contato">Falar sobre a agenda <svg><use href="#seta"/></svg></a></div>
+  </section>
+  <section class="example">
+   <div class="sample" aria-hidden="true"><div class="linework"></div><div class="chat">Posso pedir uma proposta?</div><div class="reply">Pedido recebido</div></div>
+   <div class="caption"><svg><use href="#solar"/></svg><h3>Energia solar</h3><p>Conferir quais dados ainda faltam para elaborar uma proposta de instalação.</p><a href="#contato">Falar sobre propostas <svg><use href="#seta"/></svg></a></div>
+  </section>
+ </div>
+</section>
+<div class="bridge" aria-hidden="true"></div>
+<section id="contato">
+ <div class="invitation"><div class="slot"></div><h2>Vamos<br><em>conversar?</em></h2></div>
+ <div class="form"><label for="dor">Qual tarefa toma mais tempo da sua equipe?</label><textarea id="dor" placeholder="Na minha empresa, precisamos…"></textarea>
+ <button class="pill primary" id="copiar">Copiar meu relato <svg><use href="#seta"/></svg></button>
+ <p role="status">Seu texto fica nesta página. Copiar o relato não o envia à Kovrek.</p></div>
+</section>
+</main>
+<footer><a class="brand" href="#inicio"><svg><use href="#marca"/></svg>Kovrek</a><a href="#inicio">Voltar ao início ↑</a></footer>
+<script src="feixe.js"></script><script src="app.js"></script>
+</body></html>

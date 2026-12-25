@@ -1,0 +1,175 @@
+// Kovrek • uma malha contínua por filamento. MOTION: Percurso, Pulso, Assentamento.
+function makeBundle(canvas,compact=false){
+ const TAU=Math.PI*2, {cos,sin,PI}=Math
+ const mix=(a,b,t)=>a+(b-a)*t
+ const sub=(a,b)=>a.map((v,k)=>v-b[k])
+ const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u]
+ const norm=a=>{const m=Math.hypot(...a)||1;return a.map(x=>x/m)}
+ // Nó toroidal, vias, haste + braços do K, retorno, trilha, fala.
+ const kPaths=[
+ [[-.37,.61],[-.37,.32],[-.37,0],[-.37,-.32],[-.37,-.61]],
+ [[-.36,-.08],[-.19,.04],[.06,.30],[.34,.60]],
+ [[-.36,.1],[-.14,0],[.12,-.31],[.39,-.60]]
+ ]
+ const speech=[[-.35,-.39],[-.49,-.63],[-.1,-.45],[.37,-.38],[.6,-.16],[.62,.2],[.44,.44],[0,.52],[-.46,.43],[-.62,.18],[-.59,-.18],[-.35,-.39]]
+ function curve(points,t){
+  const h=t*(points.length-1),i=Math.min(points.length-2,Math.floor(h)),s=h-i
+  const a=points[Math.max(0,i-1)],b=points[i],c=points[i+1],d=points[Math.min(points.length-1,i+2)]
+  return b.map((q,k)=>q+.5*s*((c[k]-a[k])+s*((2*a[k]-5*q+4*c[k]-d[k])+s*(3*(q-c[k])+d[k]-a[k]))))
+ }
+ function path(mode,t,j){
+  const v=t*TAU,k=j-1
+  if(mode===0){
+   const r=.505+.208*cos(3*v)+k*.071
+   return [r*cos(2*v+.38),r*sin(2*v+.38),.27*sin(3*v)+k*.065]
+  }
+  if(mode===1)return [(t-.5)*1.46,.23*k+.19*sin(v-1.2)+.055*sin(v*2+k),.18*cos(v+k)]
+  if(mode===2)return [...curve(kPaths[j],t),.065*k+.025*sin(v)]
+  if(mode===3)return [(.59+.077*k)*sin(v),(.32+.052*k)*sin(v*2),.30*cos(v)]
+  if(mode===4)return [(t-.5)*1.42,.21*sin(1.3*v+k*.35)+k*.11,.16*cos(v)]
+  const [x,y]=curve(speech,t)
+  return [x*(1+k*.145),y*(1+k*.145),.06*k+.046*cos(v*2)]
+ }
+ const steps=compact?96:144,ring=compact?12:16,stride=8
+ const base=Array.from({length:6},(_,m)=>Array.from({length:3},(_,j)=>Array.from({length:steps+1},(_,i)=>path(m,i/steps,j))))
+ const gl=canvas.getContext('webgl2',{alpha:true,antialias:!compact,preserveDrawingBuffer:true})
+ const flat=gl?null:canvas.getContext('2d')
+ let program,timeLoc,vertex,mesh
+ const index=[]
+ if(gl){
+  const shader=(type,src)=>{
+   const s=gl.createShader(type)
+   gl.shaderSource(s,'#version 300 es\n'+src);gl.compileShader(s)
+   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
+   return s
+  }
+  program=gl.createProgram()
+  gl.attachShader(program,shader(gl.VERTEX_SHADER,`
+  layout(location=0) in vec3 p;
+  layout(location=1) in vec3 n;
+  layout(location=2) in vec2 uv;
+  out vec3 N; out vec3 P; out vec2 U;
+  void main(){ N=n; P=p; U=uv; gl_Position=vec4(p.xy,-p.z,1.-p.z*.20); }
+  `))
+  gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`
+  precision highp float;
+  in vec3 N; in vec3 P; in vec2 U;
+  uniform float beat;
+  out vec4 outColor;
+  void main(){
+    vec3 n=normalize(N),v=normalize(vec3(-P.xy*.2,1.));
+    vec3 r=reflect(-v,n);
+    float edge=pow(1.-abs(dot(n,v)),2.4);
+    float light=dot(n,normalize(vec3(-.45,.76,.64)))*.5+.5;
+    float strand=floor(U.y);
+    float groove=cos(6.2831853*fract(U.y)*12.);
+    vec3 c=mix(vec3(.27,.035,.009),vec3(1.,.32,.035),light);
+    if(strand==1.) c=mix(vec3(.42,.034,.005),vec3(1.,.50,.095),light);
+    if(strand==2.) c=mix(vec3(.21,.030,.009),vec3(1.,.215,.026),light);
+    c*=.94+.06*groove;
+    c+=vec3(1.,.42,.12)*edge*.86;
+    float top=exp(-pow(abs(r.y-.65)*6.,2.));
+    float strip=exp(-pow(abs(r.x+.65)*10.,2.));
+    float side=exp(-pow(abs(r.y+.52)*16.,2.));
+    c+=vec3(1.,.83,.63)*(top*.63+strip*.43+side*.45)*(.53+.47*abs(r.z));
+    float f=abs(fract(U.x-beat+strand*.06+.5)-.5);
+    float pulse=exp(-f*f*1300.);
+    c+=vec3(1.,.73,.37)*pulse*(.55+.45*groove);
+    c+=vec3(1.,.7,.24)*smoothstep(.94,1.,groove)*.25;
+    outColor=vec4(c,1.);
+  }`))
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+  gl.useProgram(program)
+  timeLoc=gl.getUniformLocation(program,'beat')
+  mesh=new Float32Array(3*(steps+1)*(ring+1)*stride)
+  vertex=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vertex)
+  gl.bufferData(gl.ARRAY_BUFFER,mesh.byteLength,gl.DYNAMIC_DRAW)
+  for(let i=0;i<3;i++){
+   gl.enableVertexAttribArray(i)
+   gl.vertexAttribPointer(i,i===2?2:3,gl.FLOAT,false,4*stride,i*12)
+  }
+  for(let j=0;j<3;j++)for(let i=0;i<steps;i++)for(let a=0;a<ring;a++){
+   const b=((steps+1)*j+i)*(ring+1)+a,c=b+ring+1
+   index.push(b,b+1,c,c,c+1,b+1)
+  }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(index),gl.STATIC_DRAW)
+  gl.enable(gl.DEPTH_TEST)
+ }
+ const thickness=[.069,.054,.119,.071,.046,.061]
+ let last=''
+ return function draw(phase,yaw,tilt,rotation,beat){
+  const frame=[phase,yaw,tilt,rotation,beat].join()
+  if(frame===last)return
+  last=frame
+  const mode=Math.min(4,Math.floor(phase)),u=phase-mode
+  const radius=mix(thickness[mode],thickness[mode+1],u)
+  const ca=cos(yaw),sa=sin(yaw),cb=cos(tilt),sb=sin(tilt),cc=cos(rotation),sc=sin(rotation)
+  let head=0
+  const segments=flat?[]:null
+  for(let j=0;j<3;j++){
+   const rows=base[mode][j].map((p,i)=>{
+    const q=base[mode+1][j][i]
+    const x=mix(p[0],q[0],u),y=mix(p[1],q[1],u),z=mix(p[2],q[2],u)
+    const a=x*ca+z*sa,b=y*cb-(z*ca-x*sa)*sb
+    return [a*cc-b*sc,a*sc+b*cc,y*sb+(z*ca-x*sa)*cb]
+   })
+   if(flat){
+    // Project the same curves without WebGL. Paint the nearest segment last.
+   for(let i=1;i<=steps;i++){
+    const a=rows[i-1],b=rows[i]
+    segments.push({a,b,z:a[2]+b[2],j,i})
+   }
+   continue
+   }
+   let side=[0,0,1]
+   rows.forEach((p,i)=>{
+    const tangent=norm(sub(rows[Math.min(i+1,steps)],rows[Math.max(i-1,0)]))
+    const up=norm(cross(tangent,side))
+    side=norm(cross(up,tangent))
+    const cap=mode===0&&u===0||phase===3||phase===5?1:Math.min(1,.08+Math.min(i,steps-i)*.5)
+    for(let l=0;l<=ring;l++){
+     const angle=l*TAU/ring,c=cos(angle),s=sin(angle)
+     for(let k=0;k<3;k++){
+      const n=side[k]*c+up[k]*s
+      mesh[head+k]=p[k]+radius*cap*n
+      mesh[head+3+k]=n
+     }
+     mesh[head+6]=i/steps
+     mesh[head+7]=j+l/ring*.9999
+     head+=stride
+    }
+   })
+  }
+  if(flat){
+   const r=canvas.width/2
+   flat.clearRect(0,0,canvas.width,canvas.height)
+   flat.lineCap='round'
+   const project=([x,y,z])=>[r*(1+x/(1-z*.2)),r*(1-y/(1-z*.2))]
+   for(const {a,b,j,i} of segments.sort((a,b)=>a.z-b.z)){
+    const [x,y]=project(a),[X,Y]=project(b)
+    const k=r*radius/(Math.hypot(x-X,y-Y)||1)
+    const nx=(Y-y)*k,ny=(x-X)*k
+    const light=nx+ny>0?-1:1
+    const g=flat.createLinearGradient(x-nx*light,y-ny*light,x+nx*light,y+ny*light)
+    const lit=Math.abs(i/steps-beat+.06*j)<.026
+    g.addColorStop(0,'#ff802a')
+    g.addColorStop(.15,'#923006')
+    g.addColorStop(.5,lit?'#fff4c8':['#e34806','#ff8615','#cb3707'][j])
+    g.addColorStop(.74,'#ffd08f')
+    g.addColorStop(.83,'#fe7620')
+    g.addColorStop(1,'#a43105')
+    flat.strokeStyle=g
+    flat.lineWidth=2*r*radius
+    flat.beginPath();flat.moveTo(x,y);flat.lineTo(X,Y);flat.stroke()
+   }
+  }
+  if(gl){
+   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+   gl.bufferSubData(gl.ARRAY_BUFFER,0,mesh)
+   gl.uniform1f(timeLoc,beat)
+   gl.drawElements(gl.TRIANGLES,index.length,gl.UNSIGNED_SHORT,0)
+  }
+ }
+}
