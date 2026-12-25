@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="assets/mark.svg">
 <title>Kovrek — Automação sob medida</title>
-<link rel="stylesheet" href="style.css?v=abertura2">
+<link rel="stylesheet" href="style.css?v=movimento3">
 </head>
 <body id="inicio">
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -33,10 +33,12 @@
     <p>A Kovrek entende onde sua operação trava e cria ferramentas para automatizar o trabalho repetitivo.</p>
     <div class="actions"><a href="#contato" class="pill primary">Conte seu desafio <svg><use href="#seta"/></svg></a><a class="pill outline" href="#processo">Como funciona</a></div>
    </div>
-   <div class="sculpture" aria-hidden="true"><div class="slot"></div>
+   <div class="sculpture" aria-hidden="true">
+    <div class="slot"></div>
     <div class="note"><svg><use href="#imovel"/></svg><div><small>Imobiliária</small>Visita a confirmar</div></div>
     <div class="note"><svg><use href="#clinica"/></svg><div><small>Clínica</small>Reagendamento</div></div>
     <div class="note"><svg><use href="#solar"/></svg><div><small>Energia solar</small>Proposta pendente</div></div>
+    <canvas class="signals" width="512" height="512"></canvas>
    </div>
   </section>
   <section class="manifest"><h2>Antes de automatizar, ouvimos quem faz o trabalho. É assim que encontramos o que trava a sua rotina.</h2></section>
@@ -58,7 +60,11 @@
    <div class="answer" id="s4"><div><p>Revisamos com a equipe os pedidos que saem do padrão. Se a rotina muda, ajustamos o fluxo para que a ferramenta acompanhe a operação.</p></div></div></div>
   </div>
   <div class="dial" aria-hidden="true">
-   <div class="ring"></div><div class="slot"></div>
+   <div class="ring"></div>
+   <svg class="progress" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="41.9" pathLength="4"/>
+   </svg>
+   <div class="slot"></div>
    <span>01</span><span>02</span><span>03</span><span>04</span>
    <div class="status"><i></i><strong></strong></div>
   </div>
@@ -90,5 +96,5 @@
 </section>
 </main>
 <footer><a class="brand" href="#inicio"><svg><use href="#marca"/></svg>Kovrek</a><a href="#inicio">Voltar ao início ↑</a></footer>
-<script src="feixe.js"></script><script src="app.js?v=abertura2"></script>
+<script src="feixe.js?v=movimento3"></script><script src="app.js?v=movimento3"></script>
 </body></html>

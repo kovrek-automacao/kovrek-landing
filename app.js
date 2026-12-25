@@ -61,10 +61,14 @@ function budget(delta){
  if(slowFrames<8)return
  const next=document.createElement('canvas')
  next.width=next.height=W<=800?320:432
- const nextDraw=makeBundle(next,true,software)
- surface.replaceWith(next)
- surface=next
- draw=nextDraw
+ // A second WebGL context can fail on resource-constrained devices.
+ try{
+  draw=makeBundle(next,true,software)
+  surface.replaceWith(next)
+  surface=next
+ }catch{
+  useCanvas()
+ }
  compact=true
  loadFrames()
 }
@@ -103,7 +107,7 @@ const words=headline.textContent.split(' ').map(s=>{
 })
 headline.replaceChildren(...words.flatMap(el=>[el,' ']))
 cards.forEach((el,i)=>el.style.setProperty('--i',i))
-examples.forEach(el=>el.dataset.message=el.querySelector('.chat').textContent)
+
 
 // MOTION • Percurso e Saída. O tempo determina o pulso. A rolagem determina a pose.
 const clamp=x=>Math.max(0,Math.min(1,x))
@@ -113,8 +117,141 @@ const smooth=(x,a,b)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 const mix=(a,b,t)=>a+(b-a)*t
 const blend=(a,b,t)=>a.map((v,k)=>mix(v,b[k],t))
 const stops=[3.98,5.14,6.30,7.46]
-let W,H,run,moving,optIn=false,points=[],cache=[],slotsAt=[],sections=[],bottom,beam,frame=0,locked=false
+let W,H,run,moving,optIn=false,points=[],cache=[],slotsAt=[],sections=[],bottom,stageEnd,bridgeHeight,scrollMax,displayY=scrollY,frame=0,locked=false
 let elapsed=0,previous=performance.now(),jump=null,manual=false,active=0
+// Pulso. Um ponto de luz sai de cada pedido e se perde entre os fios.
+// Coordenadas no quadrado da escultura. A trajetória acompanha a origem do cartão.
+const signals=$('.signals'),spark=signals.getContext('2d')
+const routes=[
+ [408,43,274,-16,99,54,193,209],
+ [86,405,3,328,66,171,190,240],
+ [397,459,498,404,495,212,329,237]
+]
+function cubic(path,t){
+ const u=1-t
+ const sample=i=>u*u*u*path[i]+3*u*t*(u*path[i+2]+t*path[i+4])+t*t*t*path[i+6]
+ return [sample(0),sample(1)]
+}
+function requests(time,out){
+ const cycle=time%7800
+ const entrance=time<7800
+ if(!moving||out>=.93||cycle>4740){
+  if(!signals.hidden){
+   signals.hidden=true
+   cards.forEach(el=>el.style.removeProperty('--signal'))
+  }
+  return
+ }
+ signals.hidden=false
+ spark.clearRect(0,0,512,512)
+ signals.style.opacity=1-smooth(out,0,.93)
+ for(let i=0;i<3;i++){
+  const age=(cycle-380-i*(entrance?460:1240))/1450
+  const power=smooth(age,0,.21)*(1-smooth(age,.66,1))
+  cards[i].style.setProperty('--signal',power)
+  if(!power)continue
+  const path=routes[i]
+  const head=smooth(age,0,.95)
+  const tail=ramp(age,.19,1)
+  // Curva de ataque, partículas em três planos e reflexo do ponto de chegada.
+  spark.globalAlpha=power*.34
+  spark.strokeStyle='#e46718'
+  spark.lineWidth=1.3
+  spark.beginPath()
+  spark.moveTo(...path.slice(0,2))
+  spark.bezierCurveTo(...path.slice(2))
+  spark.stroke()
+  for(let j=38;j>=0;j--){
+   const u=j/38
+   const [x,y]=cubic(path,mix(head,tail,u))
+   const drift=Math.sin(j*19.1)*Math.sin(Math.PI*u)*12
+   const r=j===0?4.5:(1-u)*2.4+.65
+   spark.globalAlpha=power*(1-u*.86)
+   spark.fillStyle=j%3?'#ff8929':'#ae3707'
+   spark.beginPath()
+   spark.arc(x+drift,y+drift*Math.cos(j*7),r,0,Math.PI*2)
+   spark.fill()
+   if(!j){
+    const glow=spark.createRadialGradient(x,y,0,x,y,19)
+    glow.addColorStop(0,'#fffef5')
+    glow.addColorStop(.2,'#ffedba')
+    glow.addColorStop(.38,'#ff8b32ad')
+    glow.addColorStop(1,'#ff802300')
+    spark.fillStyle=glow
+    spark.fillRect(x-19,y-19,38,38)
+   }
+  }
+ }
+}
+
+// Percurso. Cada exemplo começa quando chega à área de leitura. A resposta
+// aguarda a digitação e a passagem do pulso, mesmo se a visita começar por uma âncora.
+const sampleRoutes=[
+ [22,23,8,76,90,25,78,76],
+ [20,28,87,24,12,74,79,72],
+ [21,27,22,73,78,20,78,74]
+]
+function exampleView(el,i){
+ const path=sampleRoutes[i]
+ const line=el.querySelector('.linework')
+ line.innerHTML='<svg><path/><path class="trace" pathLength="1"/></svg><i></i>'
+ const chat=el.querySelector('.chat')
+ return {el,path,chat,message:chat.textContent,trace:line.querySelector('.trace'),
+         dot:line.querySelector('i'),reply:el.querySelector('.reply'),since:null}
+}
+const panels=examples.map(exampleView)
+function sizePath(panel,width,height){
+ const {path,trace}=panel
+ const coords=path.map((v,i)=>v*(i%2?height:width)/100)
+ const d='M'+coords.slice(0,2).join(' ')+' C'+coords.slice(2).join(' ')
+ trace.setAttribute('d',d)
+ trace.previousElementSibling.setAttribute('d',d)
+ // Map the Bézier parameter of the traveling light to actual stroke length.
+ const distance=[0]
+ let point=cubic(coords,0)
+ for(let i=1;i<=80;i++){
+  const [x,y]=cubic(coords,i/80)
+  distance.push(distance[i-1]+Math.hypot(x-point[0],y-point[1]))
+  point=[x,y]
+ }
+ panel.fraction=distance.map(v=>v/distance[80])
+}
+function panelMotion(panel,i,top,height){
+ const {chat,reply,path,message,dot,trace}=panel
+ const visible=innerHeight-top
+ if(run&&(visible<0||top+height<0)){
+  panel.since=null
+  return
+ }
+ if(panel.since===null&&visible>Math.min(160,height*.32))panel.since=elapsed
+ const clock=panel.since===null?0:Math.max(0,elapsed-panel.since-125*i)
+ const cycle=run&&!locked?clock%8400:6700
+ const appear=run?smooth(visible,0,Math.min(height*.38,210)):1
+ const shift=run?(.5-smooth(visible,0,height+innerHeight))*22:0
+ const reset=1-smooth(cycle,7890,8400)
+ const typing=smooth(cycle,100,1800)
+ const travel=ramp(cycle,1480,4200)
+ const bounce=run?Math.sin(clock*Math.PI/2400)*3:0
+ const text=message.slice(0,Math.round(mix(message.indexOf(' '),message.length,typing)))
+ const state=flows[i][cycle<2440?0:cycle<3930?1:2]
+ if(text!==chat.textContent)chat.textContent=text
+ chat.toggleAttribute('data-typing',typing<1)
+ if(reply.textContent!==state)reply.textContent=state
+ const [x,y]=cubic(path,travel)
+ dot.style.left=x+'%'
+ dot.style.top=y+'%'
+ dot.style.opacity=appear*reset*smooth(travel,0,.09)*(1-smooth(travel,.92,1))
+ trace.style.strokeDashoffset=1-panel.fraction[Math.round(80*travel)]
+ trace.style.opacity=.72*appear*reset
+ const shown=smooth(cycle,1420,1880)
+ const hit=smooth(cycle,3780,4070)*(1-smooth(cycle,4070,4590))
+ chat.style.opacity=appear*reset
+ chat.style.transform='translateY('+(shift+bounce+14*(1-appear))+'px)'
+ reply.style.opacity=reset*shown
+ reply.style.transform='translateY('+(18*(1-shown)-shift-bounce)+'px) scale('+(1+.047*hit)+')'
+ reply.style.setProperty('--ping',hit*6+'px')
+}
+
 function center(el){
  const box=el.getBoundingClientRect()
  return [box.x+box.width/2,box.y+box.height/2,box.width]
@@ -137,18 +274,30 @@ function measure(){
  }
  // Recompute after collapsing inactive answers; never use the all-open height.
  cache=[]
- dial(run?0:2,0)
+ dial(run?0:2,false)
  slotsAt=slots.map(center)
  slotsAt[0][1]-=pin.getBoundingClientRect().top
  slotsAt[1][1]-=stage.getBoundingClientRect().top
  slotsAt[2][1]+=scrollY
  const [x,y,size]=slotsAt[0]
- if(run){
+ if(moving){
   if(cards[0].parentElement!==notes)notes.append(...cards)
   Object.assign(notes.style,{width:size+'px',height:size+'px',left:(x-size/2)+'px',top:(y-size/2)+'px'})
  }else if(cards[0].parentElement===notes)$('.sculpture').append(...cards)
- bottom=bridge.offsetTop
- sections=examples.map(el=>[el.offsetTop,el.offsetHeight])
+ // Cache geometry before animation writes. The dial is fixed until its section exits.
+ displayY=scrollY
+ stageEnd=stage.parentElement.getBoundingClientRect().bottom+scrollY-H
+ bottom=bridge.getBoundingClientRect().top+scrollY
+ bridgeHeight=bridge.offsetHeight
+ scrollMax=root.scrollHeight-H
+ sections=examples.map((el,i)=>{
+  const box=el.getBoundingClientRect()
+  const sample=el.querySelector('.sample').getBoundingClientRect()
+  sizePath(panels[i],sample.width,sample.height)
+  return {top:box.top+scrollY,height:box.height,
+          x:sample.x+sample.width/2,y:sample.y+scrollY+sample.height/2,
+          size:Math.min(sample.width,sample.height)}
+ })
  cache=[]
  for(const el of all('.slot canvas'))el.remove()
  thread.hidden=!moving;dots.hidden=!run
@@ -187,33 +336,60 @@ function aperture(p){
   pen.globalAlpha=1-smooth(age,.73,1)
   pen.fillStyle=n<.17?'#ff9251':'#fff9ed'
   pen.beginPath()
-  pen.roundRect(x-r/2,y-r/2,r,r,r*.19)
-  if(core)pen.roundRect(x-core/2,y-core/2,core,core,core*.12)
+  if(pen.roundRect){
+   pen.roundRect(x-r/2,y-r/2,r,r,r*.19)
+   if(core)pen.roundRect(x-core/2,y-core/2,core,core,core*.12)
+  }else{
+   pen.rect(x-r/2,y-r/2,r,r)
+   if(core)pen.rect(x-core/2,y-core/2,core,core)
+  }
   pen.fill('evenodd')
  }
 }
 // MOTION • Percurso. O quarto de volta determina conjuntamente a resposta e a malha.
-function dial(value,beat){
+const arc=$('.progress circle'),lamp=$('.status i')
+let stageStart=null
+function dial(value,visible){
+ const was=active
  active=Math.round(value)
+ if(!visible)stageStart=null
+ else if(was!==active||stageStart===null)stageStart=elapsed
  if(cache[1]!==value){
   cache[1]=value
   ring.style.transform='rotate('+value*90+'deg)'
   stage.style.setProperty('--drift',value*12+'px')
+  arc.style.strokeDashoffset=3-value
   toggles.forEach((el,i)=>{
    const open=!run||i===active
-   const part=run?1-clamp(Math.abs(value-i)):1
-   answers[i].firstElementChild.style.opacity=smooth(part,.75,1)
+   // Pass the space between paragraphs quickly, without shrinking the text.
+   const focus=run?1-clamp(Math.abs(value-i)):1
+   const part=smooth(focus,.25,.75)
+   const content=answers[i].firstElementChild
+   content.style.opacity=smooth(part,.76,1)
+   content.style.transform='translateY('+(1-part)*-14+'px)'
    el.setAttribute('aria-expanded',open)
+   el.querySelector('i').style.setProperty('--fold',(90*part)+'deg')
    answers[i].setAttribute('aria-hidden',!open)
    answers[i].style.gridTemplateRows=part+'fr'
    const angle=(value-i)*Math.PI/2
    labels[i].style.left=50+49*Math.sin(angle)+'%'
    labels[i].style.top=50-49*Math.cos(angle)+'%'
+   labels[i].style.transform='translate(-50%,-50%) scale('+(1+.48*smooth(focus,.38,1))+')'
    labels[i].classList.toggle('active',i===active)
   })
  }
- const text=changes[active][Number(beat>.48)]
+ if(!visible&&run)return
+ const age=run&&!locked?elapsed-stageStart:3000
+ const done=age>=1750
+ const text=changes[active][Number(done)]
  if(status.textContent!==text)status.textContent=text
+ const entry=smooth(age,0,290)
+ const change=smooth(age,1560,1750)-smooth(age,1750,1960)
+ status.style.opacity=(.75+.25*entry)*(1-.75*change)
+ status.style.transform='translateY('+((1-entry)*8+change*(done?6:-6))+'px)'
+ const pulse=smooth(age%1750,0,1200)
+ lamp.style.setProperty('--glow',age<2950?(1-pulse)*.85:0)
+ lamp.style.setProperty('--spread',.4+1.25*pulse)
 }
 // At rest the view travels around the knot, even on the pre-rendered path.
 // As scrolling begins, hand control back to the original camera continuously.
@@ -225,8 +401,8 @@ function opening(time,d){
  const sway=.28*Math.sin(orbit)*strength*(1-loose)
  return {loose,turn,sway}
 }
-function render(){
- const d=run?scrollY/H:0
+function render(y=scrollY){
+ const d=run?y/H:0
  const start=moving?ramp(elapsed,0,1640):1
  const breathe=moving?Math.sin(elapsed*Math.PI/2700):0
  const beat=moving?ease((elapsed%7200)/7200):1
@@ -250,100 +426,99 @@ function render(){
  }
  if(out<1||cache[3]!==out){
   cache[3]=out
+  notes.style.visibility=out===1?'hidden':''
+  notes.style.opacity=1-out
   cards.forEach((el,i)=>{
    const depth=[-52,96,71][i]
    const drift=moving?Math.sin(elapsed*Math.PI/2400+i*2.1):0
    const float=drift*(i===1?10:7)
    el.style.transform='translate3d('+(out*depth+drift*4)+'px,'+(-out*Math.abs(depth)+float)+'px,0)'
-   el.style.opacity=1-out
+   el.style.opacity=1-smooth(out,.12+.08*i,.82+.08*i)
    el.style.filter='blur('+out*5+'px)'
   })
  }
+ requests(elapsed,out)
  aperture(open)
- dial(value,run?beat:1)
+ dial(value,run&&d>=3.48&&d<8.54)
  if(moving&&(run||scrollY<intro.offsetHeight)){
   const {loose,turn,sway}=opening(elapsed,d)
   if(compact&&d>.75&&!sheets[2])loadFrames()
   const approach=ramp(d,0,.84)
   const middle=[W*.5,H*.205,Math.min(W*.38,H*.27)]
   let pose=blend(slotsAt[0],middle,approach)
-  pose[1]+=Math.min(55,H*.06)*(1-start)-Math.sin(Math.PI*approach)*H*.12
+  pose[1]+=Math.min(55,H*.06)*(1-start)-Math.sin(Math.PI*approach)*H*.07
   pose[2]*=(.84+.16*start+.26*Math.sin(Math.PI*loose))*(1+Math.sin(approach*Math.PI)*.48)
-  pose=blend(pose,[W*.5,H*.5,Math.min(W,H)*1.19],bloom)
+  // Keep the knot inside the viewport on the arc to the manifesto.
+  pose[1]=Math.max(pose[1],pose[2]*.43)
+  pose=blend(pose,[W*.5,H*.5,Math.min(W,H)*1.09],bloom)
   // Track the real, animated accordion layout. Follow the dial even when it moves.
-  if(d>=3.38)pose=blend(pose,center(slots[1]),ramp(d,3.38,3.85))
+  if(d>=3.27){
+   const destination=slotsAt[1].slice()
+   destination[1]-=Math.max(0,y-stageEnd)
+   pose=blend(pose,destination,ramp(d,3.27,3.93))
+  }
   const passing=Math.sin(Math.PI*end)
-  const settle=ramp(scrollY,bottom-H*.74,bottom-H*.17)
-  const close=ramp(scrollY,bottom-H*.16,document.documentElement.scrollHeight-H)
-  const target=slotsAt[2].slice()
-  target[1]-=scrollY
+  const settle=ramp(y,bottom-H*.74,bottom-H*.17)
+  const close=ramp(y,bottom-H*.16,scrollMax)
   if(end>0){
-   const model=examples[0].querySelector('.sample').getBoundingClientRect()
-   const trail=[model.x+model.width*.5,model.y+model.height*.5,Math.min(model.width,model.height)*.88]
-   if(W<=1040&&d>8.6){
-    for(const example of examples.slice(1)){
-     const next=example.querySelector('.sample').getBoundingClientRect()
-     const pass=1-ramp(next.y,H*.28,H*.78)
-     trail[0]=mix(trail[0],next.x+next.width/2,pass)+Math.sin(Math.PI*pass)*W*.45
-     trail[1]=mix(trail[1],next.y+next.height/2,pass)
-     trail[2]=mix(trail[2],Math.min(next.width,next.height)*.86,pass)*(1-.78*Math.sin(Math.PI*pass))
+   const first=sections[0]
+   const trail=[first.x,first.y-y,first.size*.88]
+   if(W<=1040){
+    for(let i=1;i<sections.length;i++){
+     const next=sections[i]
+     const pass=1-ramp(next.top-y,H*.24,H*.8)
+     const corner=Math.sin(Math.PI*pass)
+     trail[0]=mix(trail[0],next.x,pass)+corner*W*.44
+     trail[1]=mix(trail[1],next.y-y,pass)
+     trail[2]=mix(trail[2],next.size*.86,pass)*(1-.78*corner)
     }
    }
    pose=blend(pose,trail,end)
-   pose[0]+=passing*(W<=800 ? .40 : .23)*W
+   pose[0]+=passing*(W<=800 ? .4 : .23)*W
    pose[2]*=1-.76*passing
-   pose=blend(pose,[W/2,bottom+bridge.offsetHeight*.45-scrollY,Math.min(W*.62,H*.5)],settle)
+   pose=blend(pose,[W/2,bottom+bridgeHeight*.45-y,Math.min(W*.62,H*.5)],settle)
    pose[0]+=Math.sin(Math.PI*settle)*(W<=800 ? .42 : -.20)*W
    pose[2]*=1-.8*Math.sin(Math.PI*settle)
+   const target=slotsAt[2].slice()
+   target[1]-=y
    pose=blend(pose,target,close)
   }
   const phase=loose+(run?value:0)+end+close
   const size=pose[2]
-  thread.style.zIndex='4'
   thread.style.opacity=1-.72*Math.sin(Math.PI*end)**2
-  thread.style.transform='translate3d('+(pose[0]-size/2)+'px,'+(pose[1]-size/2+3*breathe)+'px,0)'
-  thread.style.width=thread.style.height=size+'px'
+  thread.style.transform='translate3d('+(pose[0]-size/2)+'px,'+(pose[1]-size/2+3*breathe)+'px,0) scale('+(size/420)+')'
   thread.style.setProperty('--shadow',1-enter)
   const rotation=(1-start)*-.48+sway+approach*1.6*(1-open)+.08*breathe
-  const camera=Math.max(turn,Math.sin(Math.PI*approach))
+  const camera=mix(turn,1,Math.sin(Math.PI*approach))
   if(!baked(phase,camera,rotation)){
    const yaw=.13*breathe+.61*camera+.34*Math.sin(((run?value:0)+loose)*Math.PI)
    draw(phase,yaw,.18*(1-ramp(value,1,2))+.06*breathe,rotation,beat)
   }
  }
  // MOTION • Pulso. Sem envio e sem dados de clientes.
- examples.forEach((el,i)=>{
-  const [top,height]=sections[i]
-  const amount=scrollY+innerHeight-top
-  if(run?(amount< -70||amount>innerHeight+height+70):cache[4])return
-  const shown=run?ramp(amount,0,Math.min(innerHeight*.38,270)):1
-  const shift=run ? .5-smooth(amount,0,height+innerHeight) : 0
-  const cycle=run?(elapsed+7200-95*i)%7200:7100
-  const message=el.dataset.message
-  const chat=el.querySelector('.chat'),reply=el.querySelector('.reply')
-  const part=message.slice(0,Math.max(1,Math.round(message.length*smooth(cycle,0,2200))))
-  if(chat.textContent!==part)chat.textContent=part
-  const state=flows[i][cycle<2600?0:cycle<4650?1:2]
-  if(reply.textContent!==state)reply.textContent=state
-  el.style.top=42*(1-shown)+'px'
-  chat.style.transform='translateY('+(shift*36+(run?4*breathe:0))+'px)'
-  reply.style.transform='translateY('+(-shift*36-(run?5*breathe:0))+'px)'
-  el.style.setProperty('--run',ramp(cycle,1800,5400)*100+'%')
+ if(!run&&cache[4])return
+ panels.forEach((panel,i)=>{
+  const {top,height}=sections[i]
+  panelMotion(panel,i,top-y,height)
  })
  cache[4]=true
 }
 function go(position){
  if(!run)return
- jump={y:scrollY,delta:position-scrollY,at:performance.now()}
+ const delta=position-scrollY
+ const duration=clamp(Math.abs(delta)/(H*4))*820+520
+ jump={y:scrollY,delta,duration,at:performance.now()}
 }
 function stop(){jump=null}
 function tick(now){
  if(!manual)budget(now-previous)
- if(moving&&!locked&&!document.hidden)elapsed+=clamp((now-previous)/100)*100
+ const dt=Math.max(0,Math.min(100,now-previous))
+ if(moving&&!locked&&!document.hidden)elapsed+=dt
  previous=now
  if(jump){
-  const t=ramp(now,jump.at,jump.at+820)
+  const t=ramp(now,jump.at,jump.at+jump.duration)
   scrollTo(0,jump.y+jump.delta*t)
+  displayY=scrollY
   if(t===1){
    // The destination was inert during the wipe. Render the final pose before focus.
    const destination=jump.focus
@@ -352,8 +527,16 @@ function tick(now){
    destination?.focus({preventScroll:true})
   }
  }
- if(!manual&&moving&&(!locked||jump||frame!==scrollY))render()
- frame=scrollY
+ if(!manual&&moving){
+  const actual=scrollY
+  // Smooth wheel notches inside sticky scenes. Native scrolling, anchor jumps,
+  // touches and the normal-flow layout retain their own positions.
+  const follow=run&&!jump&&!locked&&actual>0&&actual<7.7*H&&Math.abs(actual-displayY)<H*.55&&
+    !touchScroll&&Math.abs(actual-displayY)>.35
+  displayY=follow?mix(displayY,actual,1-Math.exp(-dt/46)):actual
+  if(!locked||jump||frame!==displayY)render(displayY)
+  frame=displayY
+ }
  requestAnimationFrame(tick)
 }
 toggles.forEach((el,i)=>el.onclick=()=>{
@@ -366,7 +549,11 @@ toggles.forEach((el,i)=>el.onclick=()=>{
 all('a[href="#processo"]').forEach(el=>el.onclick=e=>{
  if(run){e.preventDefault();go(stops[0]*H);jump.focus=toggles[0]}
 })
-for(const event of ['wheel','touchstart','keydown'])addEventListener(event,stop,{passive:true})
+let touchScroll=false
+for(const event of ['wheel','touchstart','keydown'])addEventListener(event,()=>{
+ touchScroll=event==='touchstart'
+ stop()
+},{passive:true})
 function syncPause(){
  root.classList.toggle('paused',locked)
  pause.setAttribute('aria-pressed',locked||!moving)
@@ -391,16 +578,34 @@ $('#copiar').onclick=async()=>{
  try{await navigator.clipboard.writeText(field.value);response.textContent='Relato copiado. Nenhum dado foi enviado.'}
  catch{field.select();response.textContent='Texto selecionado. Use a opção Copiar do seu dispositivo.'}
 }
-if(software){
+function useCanvas(){
  const replacement=document.createElement('canvas')
  replacement.width=replacement.height=innerWidth<=800?320:432
  surface.replaceWith(replacement)
  surface=replacement
  draw=makeBundle(surface,true,true)
  compact=true
+ software=true
 }
+if(software)useCanvas()
+thread.addEventListener('webglcontextlost',event=>{
+ if(event.target!==surface)return
+ useCanvas()
+ measure()
+},true)
 measure()
-addEventListener('resize',measure)
+// The on-screen keyboard must not collapse the entire sticky story.
+addEventListener('resize',()=>{
+ if(document.activeElement===field&&root.clientWidth===W)return
+ stop()
+ measure()
+})
+if('ResizeObserver' in window){
+ const observer=new ResizeObserver(()=>{
+  if(document.activeElement!==field&&root.scrollHeight-H!==scrollMax)measure()
+ })
+ observer.observe($('#contato'))
+}
 reduced.addEventListener('change',()=>{
  optIn=false
  locked=false

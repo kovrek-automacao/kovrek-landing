@@ -34,7 +34,7 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
  const base=Array.from({length:6},(_,m)=>Array.from({length:3},(_,j)=>Array.from({length:steps+1},(_,i)=>path(m,i/steps,j))))
  const gl=canvasOnly?null:canvas.getContext('webgl2',{alpha:true,antialias:!compact,preserveDrawingBuffer:true})
  const flat=gl?null:canvas.getContext('2d')
- let program,timeLoc,vertex,mesh
+ let program,timeLoc,viewLoc,vertex,mesh
  const index=[]
  if(gl){
   const shader=(type,src)=>{
@@ -49,7 +49,11 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
   layout(location=1) in vec3 n;
   layout(location=2) in vec2 uv;
   out vec3 N; out vec3 P; out vec2 U;
-  void main(){ N=n; P=p; U=uv; gl_Position=vec4(p.xy,-p.z,1.-p.z*.20); }
+  uniform mat3 view;
+  void main(){
+    N=view*n; P=view*p; U=uv;
+    gl_Position=vec4(P.xy,-P.z,1.-P.z*.20);
+  }
   `))
   gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`
   precision highp float;
@@ -82,6 +86,7 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
   timeLoc=gl.getUniformLocation(program,'beat')
+  viewLoc=gl.getUniformLocation(program,'view')
   mesh=new Float32Array(3*(steps+1)*(ring+1)*stride)
   vertex=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vertex)
   gl.bufferData(gl.ARRAY_BUFFER,mesh.byteLength,gl.DYNAMIC_DRAW)
@@ -98,11 +103,25 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
   gl.enable(gl.DEPTH_TEST)
  }
  const thickness=[.069,.054,.119,.071,.046,.061]
- let last=''
+ const section=Array.from({length:ring+1},(_,l)=>[cos(l*TAU/ring),sin(l*TAU/ring)])
+ let last='',geometryPhase=-1
+ // Model-space tubes are shared across every camera angle of the same pose.
+ function project(yaw,tilt,rotation,beat){
+  const a=cos(yaw),b=sin(yaw),c=cos(tilt),d=sin(tilt),e=cos(rotation),f=sin(rotation)
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  gl.uniformMatrix3fv(viewLoc,false,[
+   a*e-b*d*f,a*f+b*d*e,-b*c,
+   -c*f,c*e,d,
+   b*e+a*d*f,b*f-a*d*e,a*c
+  ])
+  gl.uniform1f(timeLoc,beat)
+  gl.drawElements(gl.TRIANGLES,index.length,gl.UNSIGNED_SHORT,0)
+ }
  return function draw(phase,yaw,tilt,rotation,beat){
   const frame=[phase,yaw,tilt,rotation,beat].join()
   if(frame===last)return
   last=frame
+  if(gl&&phase===geometryPhase)return project(yaw,tilt,rotation,beat)
   const mode=Math.min(4,Math.floor(phase)),u=phase-mode
   const radius=mix(thickness[mode],thickness[mode+1],u)
   const ca=cos(yaw),sa=sin(yaw),cb=cos(tilt),sb=sin(tilt),cc=cos(rotation),sc=sin(rotation)
@@ -112,6 +131,7 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
    const rows=base[mode][j].map((p,i)=>{
     const q=base[mode+1][j][i]
     const x=mix(p[0],q[0],u),y=mix(p[1],q[1],u),z=mix(p[2],q[2],u)
+    if(gl)return [x,y,z]
     const a=x*ca+z*sa,b=y*cb-(z*ca-x*sa)*sb
     return [a*cc-b*sc,a*sc+b*cc,y*sb+(z*ca-x*sa)*cb]
    })
@@ -123,14 +143,16 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
    }
    continue
    }
+   const gap=Math.min(phase,Math.abs(3-phase),5-phase)
+   const seal=Math.max(0,1-gap/.06)
    let side=[0,0,1]
    rows.forEach((p,i)=>{
     const tangent=norm(sub(rows[Math.min(i+1,steps)],rows[Math.max(i-1,0)]))
     const up=norm(cross(tangent,side))
     side=norm(cross(up,tangent))
-    const cap=mode===0&&u===0||phase===3||phase===5?1:Math.min(1,.08+Math.min(i,steps-i)*.5)
+    const cap=Math.min(1,.08+.92*seal+Math.min(i,steps-i)*.5)
     for(let l=0;l<=ring;l++){
-     const angle=l*TAU/ring,c=cos(angle),s=sin(angle)
+     const [c,s]=section[l]
      for(let k=0;k<3;k++){
       const n=side[k]*c+up[k]*s
       mesh[head+k]=p[k]+radius*cap*n
@@ -166,10 +188,9 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
    }
   }
   if(gl){
-   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
    gl.bufferSubData(gl.ARRAY_BUFFER,0,mesh)
-   gl.uniform1f(timeLoc,beat)
-   gl.drawElements(gl.TRIANGLES,index.length,gl.UNSIGNED_SHORT,0)
+   geometryPhase=phase
+   project(yaw,tilt,rotation,beat)
   }
  }
 }
