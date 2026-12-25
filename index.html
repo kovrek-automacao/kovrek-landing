@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="assets/mark.svg">
 <title>Kovrek — Automação sob medida</title>
-<link rel="stylesheet" href="style.css?v=setores5">
+<link rel="stylesheet" href="style.css?v=faq1">
 </head>
 <body id="inicio">
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -19,7 +19,7 @@
 </svg>
 <header>
  <a class="brand" href="#inicio"><svg aria-hidden="true"><use href="#marca"/></svg>Kovrek</a>
- <nav aria-label="Principal"><a href="#processo">Como funciona</a><a href="#setores">Setores</a></nav>
+ <nav aria-label="Principal"><a href="#processo">Como funciona</a><a href="#setores">Setores</a><a href="#faq">Dúvidas</a></nav>
  <a href="#contato" class="pill ink">Vamos conversar <svg><use href="#seta"/></svg></a>
  <button id="pause" aria-label="Pausar animações" aria-pressed="false"><span></span></button>
 </header>
@@ -75,8 +75,8 @@
  <div class="showcase">
   <div class="lead">
    <small>Aplicações por setor</small>
-   <h2 id="sectorHeading">O que se repete<br><em>na sua empresa?</em></h2>
-   <p>Uma visita, uma consulta, uma proposta. Veja como um pedido pode avançar em cada rotina.</p>
+   <h2 id="sectorHeading">O que se repete<br><em>na sua rotina?</em></h2>
+   <p>Uma visita, uma consulta, uma proposta. Estes são só alguns exemplos do que podemos automatizar.</p>
   </div>
   <div class="selections" role="group" aria-label="Escolha um setor">
    <button aria-controls="imobiliarias">Imobiliárias</button>
@@ -116,6 +116,51 @@
   </section>
  </div>
 </section>
+<section id="faq" aria-labelledby="faqTitle">
+ <div class="faq-page">
+  <div class="faq-art">
+   <div class="faq-title">
+    <small>Perguntas frequentes</small>
+    <h2 id="faqTitle">E no <em>meu caso?</em></h2>
+   </div>
+   <div class="constellation" aria-hidden="true">
+    <svg viewBox="0 0 500 340" focusable="false">
+     <ellipse class="echo" cx="250" cy="170" rx="221" ry="93" transform="rotate(-19 250 170)"/>
+     <ellipse class="trail" cx="250" cy="170" rx="215" ry="86" transform="rotate(-19 250 170)" pathLength="1"/>
+     <path class="gleam" d="M94 73 Q95 87 106 88 Q95 89 94 103 Q93 89 82 88 Q93 87 94 73Z"/>
+     <path class="gleam" d="M391 233 Q392 254 409 255 Q392 256 391 277 Q390 256 373 255 Q390 254 391 233Z"/>
+     <circle cx="414" cy="235" r="3"/>
+     <circle cx="77" cy="109" r="2.5"/>
+    </svg>
+    <div class="comet"></div>
+    <div class="question-seat"></div>
+   </div>
+  </div>
+  <div class="questions">
+   <details open>
+    <summary>Trabalho em outro setor. Posso contratar?</summary>
+    <div><p>Sim. A Kovrek atende <strong>pessoas físicas e jurídicas de qualquer setor.</strong> Você pode trabalhar por conta própria ou em equipe. O que importa é entender onde a sua rotina trava.</p></div>
+   </details>
+   <details>
+    <summary>Como saber o que vale a pena automatizar?</summary>
+    <div><p>Procure uma tarefa que se repete e toma tempo. Por exemplo, se você confere os mesmos dados a cada pedido, uma automação pode apontar o que falta antes de você começar a análise.</p></div>
+   </details>
+   <details>
+    <summary>Preciso ter o processo mapeado?</summary>
+    <div><p>Basta contar um caso recente. O que chegou até você? O que fez em seguida? Onde precisou esperar ou refazer algo? A partir desse relato, mapeamos as etapas com você.</p></div>
+   </details>
+   <details>
+    <summary>Quais decisões ficam comigo?</summary>
+    <div><p>Você define o que exige sua aprovação. A ferramenta pode, por exemplo, reunir os dados de uma proposta e deixar a decisão de enviá-la com você.</p></div>
+   </details>
+   <details>
+    <summary>Quanto custa uma automação?</summary>
+    <div><p>O valor é sob consulta. Primeiro entendemos a sua demanda. Depois, preparamos o orçamento conforme as etapas, as regras e as exceções do seu processo.</p></div>
+   </details>
+   <a class="tell" href="#contato">Contar meu caso <svg aria-hidden="true"><use href="#seta"/></svg></a>
+  </div>
+ </div>
+</section>
 <section id="contato">
  <div class="invitation">
   <div class="slot" aria-hidden="true"></div>
@@ -125,11 +170,11 @@
    <p>Não há preço fixo. Definimos com você o que automatizar e calculamos o orçamento conforme as etapas, as regras e as exceções da sua rotina.</p>
   </div>
  </div>
- <div class="form"><label for="dor">Qual tarefa toma mais tempo da sua equipe?</label><textarea id="dor" placeholder="Na minha empresa, precisamos…"></textarea>
+ <div class="form"><label for="dor">Qual tarefa toma mais tempo no seu dia?</label><textarea id="dor" placeholder="Na minha rotina, preciso…"></textarea>
  <button class="pill primary" id="copiar">Copiar meu relato <svg><use href="#seta"/></svg></button>
  <p role="status">Seu texto fica nesta página. Copiar o relato não o envia à Kovrek.</p></div>
 </section>
 </main>
-<footer><a class="brand" href="#inicio"><svg><use href="#marca"/></svg>Kovrek</a><a href="#inicio">Voltar ao início ↑</a></footer>
-<script src="feixe.js?v=setores5"></script><script src="app.js?v=setores5"></script>
+<footer><a class="brand" href="#inicio"><svg><use href="#marca"/></svg>Kovrek</a><a href="#faq">Dúvidas</a><a href="#inicio">Voltar ao início ↑</a></footer>
+<script src="feixe.js?v=faq1"></script><script src="app.js?v=faq1"></script>
 </body></html>

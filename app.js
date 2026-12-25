@@ -27,11 +27,11 @@ function prepareSheet(i){
  if(sheets[i])return
  const img=sheets[i]=new Image()
  img.decoding='async'
- img.src='assets/feixe-'+i+'.webp'+(i>=4?'?v=setores5':'')
+ img.src='assets/feixe-'+i+'.webp'+(i>=7?'?v=faq1':i>=4?'?v=setores5':'')
  img.decode().then(()=>{img.ready=true}).catch(()=>{})
 }
 function baked(phase,turn,rotation){
- const sheet=phase===0?0:Math.min(7,Math.ceil(phase))
+ const sheet=phase===0?0:Math.min(8,Math.ceil(phase))
  const grid=sheet<4?6:7
  const frame=Math.round((grid*grid-1)*(sheet?phase-sheet+1:turn))
  const id=sheet<4?sheet*36+frame:144+(sheet-4)*49+frame
@@ -80,7 +80,7 @@ function loadFrames(){
  prepareSheet(1)
  prepareSheet(0)
  if(run&&scrollY>H*.75)for(let i=2;i<=3;i++)prepareSheet(i)
- if(run&&scrollY>H*5)for(let i=4;i<=7;i++)prepareSheet(i)
+ if(run&&scrollY>H*5)for(let i=4;i<=8;i++)prepareSheet(i)
 }
 const pin=$('.pin'),intro=$('.intro'),manifest=$('.manifest'),headline=$('.manifest h2')
 const offer=$('.offer'),cards=all('.note'),haze=$('.haze')
@@ -190,6 +190,10 @@ function requests(time,out){
 // Setores. A posição da roda controla a troca inteira. Só o pulso que
 // percorre a conversa pode terminar quando o visitante para de rolar.
 const industry=$('.industries'),showcase=$('.showcase'),contact=$('#contato')
+const faq=$('#faq'),pageFAQ=$('.faq-page'),art=$('.faq-art'),seat=$('.question-seat')
+const trail=$('.trail'),comet=$('.comet'),gleams=all('.gleam')
+const questions=all('.questions details')
+let faqTop,questionCenter,orbitWidth,questionAt=-3000,questionTurn=0,fromTurn=0
 const tabs=all('.selections button'),rail=$('.selections')
 const orbit=$('.orbit'),trace=$('.orbit .trace'),runner=$('.orbit i'),rays=$('.orbit .rays')
 const sectorStops=[1.04,2.37,3.70]
@@ -203,13 +207,17 @@ function sectorTime(y){
  const t=(y-sectorTop)/H
  const arrival=ramp(t,0,1)
  const turn=ramp(t,1.28,2.31)+ramp(t,2.61,3.64)
- const close=ramp(y,bottom-H,bottom)
- return {t,arrival,turn,close}
+ const ask=ramp(y,faqTop-H,faqTop)
+ // A tall stack needs room for the browser to bring its last control
+ // into view without also starting the transition to the contact form.
+ const overflow=Math.max(0,bottom-H-faqTop)
+ const close=ramp(y,bottom-H+Math.max(1,Math.min(overflow,H*.29)),bottom)
+ const read=Math.min(Math.max(y-faqTop,0),overflow)
+ return {t,arrival,turn,ask,close,read}
 }
-function sectorMotion({t,arrival,turn,close}){
+function sectorMotion({t,arrival,turn,ask}){
  if(!run){
   showcase.removeAttribute('style')
-  contact.removeAttribute('style')
   showcase.inert=false
   panels.forEach(({el,caption,chat,request,reply,sample},i)=>{
    el.inert=false
@@ -229,23 +237,20 @@ function sectorMotion({t,arrival,turn,close}){
   tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',i===index))
   panels.forEach(({el},i)=>el.inert=i!==index)
  }
- if(t<.52||close>.7)sectorSince=elapsed
- const reveal=smooth(arrival,.52,1)*(1-smooth(close,0,.45))
+ if(t<.52||ask>.7)sectorSince=elapsed
+ const reveal=smooth(arrival,.52,1)*(1-smooth(ask,0,.34))
  const at=Math.min(4.96,Math.max(0,t))
  if(at!==sectorFrame){
   sectorFrame=at
-  showcase.inert=arrival<.72||close>.18
-  showcase.style.visibility=arrival<=0||close>=1?'hidden':'visible'
+  showcase.inert=arrival<.72||ask>.18
+  showcase.style.visibility=arrival<=0||ask>=1?'hidden':'visible'
   if(arrival>0&&arrival<1){
    const [cx,cy]=slotsAt[1]
    const radius=Math.hypot(Math.max(cx,W-cx),Math.max(cy,H-cy))
    showcase.style.clipPath='circle('+(radius*arrival)+'px at '+cx+'px '+cy+'px)'
   }else showcase.style.clipPath='none'
   showcase.style.setProperty('--reveal',reveal)
-  showcase.style.opacity=1-smooth(close,.12,.76)
-  contact.style.opacity=smooth(close,W<=800 ? .68 : .47,.94)
-  contact.style.transform=close>0&&close<1?'translateY('+(scrollY-bottom+.11*H*(1-close))+'px)':''
-  contact.style.pointerEvents=close<.65?'none':''
+  showcase.style.opacity=1-smooth(ask,.64,.98)
   rail.style.setProperty('--rail',turn*100+'%')
   const spin=Math.sin(turn*Math.PI)
   orbit.style.transform='scale('+(1+.075*spin*spin)+')'
@@ -259,7 +264,7 @@ function sectorMotion({t,arrival,turn,close}){
    reply.style.transform='translate3d('+(14*slide)+'px,'+(8*slide-12*(1-reveal))+'px,0)'
   })
  }
- if(arrival<=0||close>=1)return
+ if(arrival<=0||ask>=1)return
  const panel=panels[index]
  const age=locked?2800:elapsed-sectorSince
  // Finish the label handoff after a partial gesture as well. Leaving a
@@ -281,6 +286,51 @@ function sectorMotion({t,arrival,turn,close}){
  panel.reply.style.setProperty('--ping',hit*7+'px')
 }
 
+// The arc is the same tilted ellipse as the engraved line in the artwork.
+// Reading is untimed. Only the small orbit reacts when a question opens.
+function currentTurn(){
+ return mix(fromTurn,questionTurn,ramp(elapsed-questionAt,0,1080))
+}
+questions.forEach(item=>item.addEventListener('toggle',()=>{
+ if(!item.open||!moving||locked||!run)return
+ fromTurn=currentTurn()
+ questionTurn=Math.ceil(fromTurn+.01)
+ questionAt=elapsed
+}))
+function questionMotion({ask,close,read}){
+ if(!run){
+  for(const el of [pageFAQ,art,contact,trail,comet,...gleams])el.removeAttribute('style')
+  return
+ }
+ // Keep the text in normal flow if the reader opens multiple answers.
+ // Only the entry and exit hold the page still, for one viewport each.
+ const offset=ask>0&&close<1?scrollY-faqTop-read:0
+ if(cache[5]!==ask||cache[6]!==close||cache[7]!==read||cache[8]!==offset){
+  cache[5]=ask;cache[6]=close;cache[7]=read;cache[8]=offset
+  const visible=ask>0&&close<1
+  pageFAQ.style.transform=offset?'translateY('+offset+'px)':''
+  art.style.transform=visible&&W>800?'translateY('+read+'px)':''
+  pageFAQ.style.opacity=smooth(ask,.20,.58)*(1-smooth(close,.09,.65))
+  // Let the sculpture clear each column before the type comes into focus.
+  pageFAQ.style.setProperty('--title',smooth(ask,.54,.83)*(1-smooth(close,.02,.24)))
+  pageFAQ.style.setProperty('--list',smooth(ask,.69,.96)*(1-smooth(close,.08,.49)))
+  pageFAQ.style.pointerEvents=ask<.8||close>.27?'none':''
+  contact.style.opacity=smooth(close,.52,.93)
+  contact.style.transform=close>.52&&close<1?'translateY('+(scrollY-bottom+.11*H*(1-close))+'px)':''
+  contact.style.pointerEvents=close<.65?'none':''
+ }
+ if(ask<=0||close>=1)return
+ const pulse=Math.sin(Math.PI*ramp(elapsed-questionAt,0,1080))
+ const path=1-smooth(ask,.58,1)+close
+ trail.style.strokeDashoffset=path
+ const angle=2*Math.PI*(currentTurn()-path)-.25+.1*Math.sin(elapsed/1600)
+ const dx=215*Math.cos(angle),dy=86*Math.sin(angle),tilt=-19*Math.PI/180
+ const x=(dx*Math.cos(tilt)-dy*Math.sin(tilt))*orbitWidth/500
+ const y=(dx*Math.sin(tilt)+dy*Math.cos(tilt))*orbitWidth/500
+ comet.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px) scale('+(1+.38*pulse)+')'
+ gleams.forEach((el,i)=>el.style.transform='scale('+(.92+.16*Math.sin(elapsed/700+i*Math.PI)+pulse*.3)+')')
+}
+
 function center(el){
  const box=el.getBoundingClientRect()
  return [box.x+box.width/2,box.y+box.height/2,box.width]
@@ -293,7 +343,7 @@ function readingAnchors(){
  const steps=run?stops.map(d=>d*H):toggles.map(el=>top(el)-H*.28)
  const middle=run?H*1.7:top(manifest)
  const scenes=run?sectorStops.map(d=>sectorTop+d*H):examples.map(el=>top(el))
- const positions=[0,middle,...steps,...scenes,scrollMax]
+ const positions=[0,middle,...steps,...scenes,faqTop,scrollMax]
  return positions.map(y=>Math.min(scrollMax,Math.max(0,y)))
 }
 function reflowPosition(y,before,after){
@@ -308,8 +358,9 @@ function measure(preserve=false){
  const wasRunning=run
  // The static canvases have intrinsic pixel dimensions. They would stretch
  // the contact grid if measured after switching to the animated layout.
- for(const el of all('.slot canvas,.sample canvas'))el.remove()
+ for(const el of all('.slot canvas,.sample canvas,.question-seat canvas'))el.remove()
  contact.style.transform=''
+ pageFAQ.style.transform=art.style.transform=''
  const width=root.clientWidth
  viewportHeight=root.clientHeight
  // Short screens keep the opening, but use normal document flow for the story.
@@ -342,6 +393,10 @@ function measure(preserve=false){
  // The model stays on one optical axis. Measure its seat relative to the
  // pinned scene, even when loading from a hash or going backwards.
  sectorTop=industry.getBoundingClientRect().top+scrollY
+ faqTop=faq.getBoundingClientRect().top+scrollY
+ questionCenter=center(seat)
+ questionCenter[1]-=faqTop-scrollY
+ orbitWidth=seat.parentElement.getBoundingClientRect().width
  bottom=contact.getBoundingClientRect().top+scrollY
  sectorCenter=center($('.pivot'))
  sectorCenter[1]-=showcase.getBoundingClientRect().top
@@ -357,9 +412,9 @@ function measure(preserve=false){
  thread.hidden=!moving;dots.hidden=!run
  loadFrames()
  if(!run){
-  slots.concat(panels.map(p=>p.sample)).forEach((slot,i)=>{
+  slots.concat(panels.map(p=>p.sample),seat).forEach((slot,i)=>{
    if(moving&&i===0)return
-   draw([0,2,7,4,5,6][i],.1,.09,0,.5)
+   draw([0,2,8,4,5,6,7][i],.1,.09,0,.5)
    const copy=document.createElement('canvas')
    copy.width=copy.height=surface.width
    copy.getContext('2d').drawImage(surface,0,0)
@@ -460,7 +515,10 @@ function render(y=scrollY){
  const bloom=ramp(d,2.94,3.48),open=smooth(d,3.05,3.85)
  const value=run?stops.slice(0,3).reduce((v,s)=>v+ramp(d,s+.14,s+1.02),0):2
  const story=sectorTime(y)
- if(run||!cache[4])sectorMotion(story)
+ if(run||!cache[4]){
+  sectorMotion(story)
+  questionMotion(story)
+ }
  cache[4]=true
  if(cache[2]!==Math.min(d,3.85)){
   cache[2]=Math.min(d,3.85)
@@ -508,9 +566,13 @@ function render(y=scrollY){
   if(d>=3.27)pose=blend(pose,slotsAt[1],ramp(d,3.27,3.93))
   let morph=0,bank=0
   if(run&&story.arrival>0){
-   const {arrival,turn,close}=story
-   morph=arrival+turn+close
+   const {arrival,turn,ask,close,read}=story
+   morph=arrival+turn+ask+close
    pose=blend(pose,sectorCenter,arrival)
+   const question=questionCenter.slice()
+   if(W<=800)question[1]=Math.max(-question[2]*.56,question[1]-read)
+   pose=blend(pose,question,ask)
+   pose[1]-=Math.sin(ask*Math.PI)*H*.082
    // Small push-in on the turn. The silhouette always stays in the orbit.
    const accent=Math.sin(Math.PI*morph)
    pose[2]*=1+.085*accent*accent
@@ -518,13 +580,14 @@ function render(y=scrollY){
    const target=slotsAt[2].slice()
    target[1]-=Math.max(bottom,y)
    pose=blend(pose,target,1-Math.pow(1-close,1.4))
-   pose[1]-=Math.sin(close*Math.PI)*H*.085
+   pose[1]+=Math.sin(close*Math.PI)*H*.021
   }
   const phase=loose+(run?value:0)+morph
   const size=pose[2]
-  thread.style.transform='translate3d('+(pose[0]-size/2)+'px,'+(pose[1]-size/2+3*breathe)+'px,0) scale('+(size/420)+')'
+  const baseSize=run?420:Math.min(W,420)
+  thread.style.transform='translate3d('+(pose[0]-size/2)+'px,'+(pose[1]-size/2+3*breathe)+'px,0) scale('+(size/baseSize)+')'
   thread.style.setProperty('--shadow',1-enter)
-  const rotation=(1-start)*-.48+sway+approach*1.6*(1-open)+(.08-.047*Math.sin(Math.PI*morph/4))*breathe+bank
+  const rotation=(1-start)*-.48+sway+approach*1.6*(1-open)+(.08-.047*Math.sin(Math.PI*morph/5))*breathe+bank
   const camera=mix(turn,1,Math.sin(Math.PI*approach))
   if(!baked(phase,camera,rotation)){
    const yaw=.13*breathe+.61*camera+(phase>3 ? .28 : .34)*Math.sin(phase*Math.PI)
@@ -628,6 +691,25 @@ pause.onclick=()=>{
 }
 const field=$('textarea'),response=$('[role=status]')
 const hints=['Ao agendar uma visita, precisamos…','Ao remarcar uma consulta, precisamos…','Ao preparar uma proposta solar, precisamos…']
+const defaultHint=field.placeholder
+$('.tell').onclick=()=>field.placeholder=defaultHint
+// Tab can reach a summary while the scroll position is still mid-transition.
+// Keep the native disclosure controls discoverable and land on readable text.
+faq.addEventListener('focusin',e=>{
+ if(!run||!e.target.matches(':focus-visible'))return
+ const end=bottom-H
+ if(scrollY>=faqTop-1&&scrollY<=end+1)return
+ const target=scrollY<faqTop?faqTop:end
+ scrollTo(0,target)
+ displayY=wheelY=scrollY
+ render()
+})
+contact.addEventListener('focusin',()=>{
+ if(!run||scrollY>=bottom-1)return
+ scrollTo(0,bottom)
+ displayY=wheelY=scrollY
+ render()
+})
 examples.forEach((card,i)=>card.querySelector('a').onclick=()=>field.placeholder=hints[i])
 $('#copiar').onclick=async()=>{
  if(!field.value.trim()){field.focus();response.textContent='Descreva a tarefa antes de copiar.';return}
@@ -668,6 +750,18 @@ if('ResizeObserver' in window){
   if(document.activeElement!==field&&root.scrollHeight-viewportHeight!==scrollMax)measure()
  })
  observer.observe($('#contato'))
+ // Only the contact anchors move while an answer unfolds. Rebuilding the
+ // whole scene here would also reset the wheel filter on every frame.
+ new ResizeObserver(()=>{
+  if(!run)return
+  const next=faqTop+pageFAQ.getBoundingClientRect().height
+  if(Math.abs(next-bottom)<.1)return
+  slotsAt[2][1]+=next-bottom
+  bottom=next
+  scrollMax=root.scrollHeight-viewportHeight
+  anchors=readingAnchors()
+  render(displayY)
+ }).observe(pageFAQ)
 }
 reduced.addEventListener('change',()=>{
  optIn=false
