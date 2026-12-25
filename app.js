@@ -3,7 +3,16 @@ const all=s=>[...document.querySelectorAll(s)]
 const root=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const thread=$('#thread')
-let surface=$('#thread canvas'),draw=makeBundle(surface)
+let surface=$('#thread canvas')
+const hosted=['https:','http:'].includes(location.protocol)
+function softwareRenderer(){
+ const gl=surface.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true})
+ if(!gl)return true
+ const info=gl.getExtension('WEBGL_debug_renderer_info')
+ return !!info&&/SwiftShader|llvmpipe|Software Rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+}
+const software=hosted&&!reduced.matches&&softwareRenderer()
+let draw=software?null:makeBundle(surface)
 let slowFrames=0,compact=false
 // Keep live geometry until a matching sheet has decoded. Offline and reduced
 // motion versions keep their original canvas. A failed download never hides it.
@@ -26,7 +35,7 @@ function baked(phase,approach,rotation){
  if(!preview){
   preview=document.createElement('canvas')
   preview.width=preview.height=360
-  previewPen=preview.getContext('2d')
+  previewPen=preview.getContext('2d',{willReadFrequently:true})
   thread.append(preview)
  }
  if(previousPose!==sheet*36+frame){
@@ -47,12 +56,12 @@ function budget(delta){
  if(slowFrames<8)return
  const next=document.createElement('canvas')
  next.width=next.height=W<=800?320:432
- const nextDraw=makeBundle(next,true)
+ const nextDraw=makeBundle(next,true,software)
  surface.replaceWith(next)
  surface=next
  draw=nextDraw
  compact=true
- if(location.protocol==='https:'||location.protocol==='http:'){
+ if(hosted){
   for(let i=0;i<=5;i++)prepareSheet(i)
  }
 }
@@ -336,6 +345,15 @@ $('#copiar').onclick=async()=>{
  if(!field.value.trim()){field.focus();response.textContent='Descreva a tarefa antes de copiar.';return}
  try{await navigator.clipboard.writeText(field.value);response.textContent='Relato copiado. Nenhum dado foi enviado.'}
  catch{field.select();response.textContent='Texto selecionado. Use a opção Copiar do seu dispositivo.'}
+}
+if(software){
+ const replacement=document.createElement('canvas')
+ replacement.width=replacement.height=innerWidth<=800?320:432
+ surface.replaceWith(replacement)
+ surface=replacement
+ draw=makeBundle(surface,true,true)
+ compact=true
+ for(let i=0;i<=5;i++)prepareSheet(i)
 }
 measure()
 addEventListener('resize',measure)
