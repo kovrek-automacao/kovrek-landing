@@ -112,7 +112,7 @@ cards.forEach((el,i)=>el.style.setProperty('--i',i))
 // MOTION • Percurso e Saída. O tempo determina o pulso. A rolagem determina a pose.
 const clamp=x=>Math.max(0,Math.min(1,x))
 const ease=t=>t*t*t*(10+t*(-15+6*t))
-const ramp=(x,a,b)=>ease(clamp((x-a)/(b-a)))
+const ramp=(x,a,b)=>clamp(ease(clamp((x-a)/(b-a))))
 const smooth=(x,a,b)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 const mix=(a,b,t)=>a+(b-a)*t
 const blend=(a,b,t)=>a.map((v,k)=>mix(v,b[k],t))
@@ -256,25 +256,50 @@ function center(el){
  const box=el.getBoundingClientRect()
  return [box.x+box.width/2,box.y+box.height/2,box.width]
 }
-function measure(){
+// A change in viewport height must preserve the scene, even when rotating the
+// phone switches the sticky timeline to the short, unpinned layout.
+let anchors,viewportHeight,readY=scrollY
+function readingAnchors(){
+ const top=el=>el.getBoundingClientRect().top+scrollY
+ const steps=run?stops.map(d=>d*H):toggles.map(el=>top(el)-H*.28)
+ const middle=run?H*1.7:top(manifest)
+ const positions=[0,middle,...steps,top($('#setores')),sections[0].top,
+  bottom-H*.38,scrollMax]
+ return positions.map(y=>Math.min(scrollMax,Math.max(0,y)))
+}
+function reflowPosition(y,before,after){
+ if(y>=before.at(-1)-1)return after.at(-1)
+ const i=before.findIndex(t=>y<t)
+ if(i<=0)return 0
+ return mix(after[i-1],after[i],(y-before[i-1])/(before[i]-before[i-1]))
+}
+function measure(preserve=false){
+ const priorY=readY
+ const old=anchors
+ const wasRunning=run
+ // The static canvases have intrinsic pixel dimensions. They would stretch
+ // the contact grid if measured after switching to the animated layout.
+ for(const el of all('.slot canvas'))el.remove()
+ const width=root.clientWidth
+ viewportHeight=root.clientHeight
  // Short screens keep the opening, but use normal document flow for the story.
  moving=!reduced.matches||optIn
- run=moving&&innerHeight>=600&&!(innerHeight<645&&innerWidth<350)
+ run=moving&&viewportHeight>=600&&!(viewportHeight<645&&width<350)
  root.classList.toggle('motion',moving)
  syncPause()
  root.classList.toggle('run',run)
  root.classList.toggle('static',!run)
- W=root.clientWidth;H=run?pin.clientHeight:innerHeight
- dots.width=W;dots.height=H
+ W=root.clientWidth;H=run?stage.getBoundingClientRect().height:viewportHeight
+ dots.width=W;dots.height=run?pin.clientHeight:H
  points=[]
  const pitch=Math.max(12,Math.round(W/73))
- for(let x=-pitch;x<W+pitch;x+=pitch)for(let y=0;y<H+pitch;y+=pitch){
+ for(let x=-pitch;x<W+pitch;x+=pitch)for(let y=0;y<dots.height+pitch;y+=pitch){
   const noise=Math.sin(x*73.1+y*93.6)*7301
   points.push([x,y,Math.hypot(x-W/2,y-H/2),noise-Math.floor(noise),pitch])
  }
  // Recompute after collapsing inactive answers; never use the all-open height.
  cache=[]
- dial(run?0:2,false)
+ dial(run?(wasRunning?active:0):2,run&&stageStart!==null)
  slotsAt=slots.map(center)
  slotsAt[0][1]-=pin.getBoundingClientRect().top
  slotsAt[1][1]-=stage.getBoundingClientRect().top
@@ -283,13 +308,12 @@ function measure(){
  if(moving){
   if(cards[0].parentElement!==notes)notes.append(...cards)
   Object.assign(notes.style,{width:size+'px',height:size+'px',left:(x-size/2)+'px',top:(y-size/2)+'px'})
- }else if(cards[0].parentElement===notes)$('.sculpture').append(...cards)
+ }else if(cards[0].parentElement===notes)signals.before(...cards)
  // Cache geometry before animation writes. The dial is fixed until its section exits.
- displayY=scrollY
  stageEnd=stage.parentElement.getBoundingClientRect().bottom+scrollY-H
  bottom=bridge.getBoundingClientRect().top+scrollY
  bridgeHeight=bridge.offsetHeight
- scrollMax=root.scrollHeight-H
+ scrollMax=root.scrollHeight-viewportHeight
  sections=examples.map((el,i)=>{
   const box=el.getBoundingClientRect()
   const sample=el.querySelector('.sample').getBoundingClientRect()
@@ -298,8 +322,13 @@ function measure(){
           x:sample.x+sample.width/2,y:sample.y+scrollY+sample.height/2,
           size:Math.min(sample.width,sample.height)}
  })
+ anchors=readingAnchors()
+ if(preserve&&old&&old.some((n,i)=>Math.abs(n-anchors[i])>1)){
+  const target=reflowPosition(priorY,old,anchors)
+  if(Math.abs(target-scrollY)>1)scrollTo(0,target)
+ }
+ displayY=scrollY
  cache=[]
- for(const el of all('.slot canvas'))el.remove()
  thread.hidden=!moving;dots.hidden=!run
  loadFrames()
  if(!run){
@@ -324,10 +353,10 @@ function aperture(p){
  pin.style.maskImage=''
  if(dots.hidden)return
  const band=Math.min(W,H)*.19
- const radius=(Math.hypot(W,H)/2+band)*p
+ const radius=(Math.hypot(W/2,dots.height-H/2)+band)*p
  const cut=radius-.51*band
- pin.style.maskImage='radial-gradient(circle,transparent '+cut+'px,black '+(cut+band*.25)+'px)'
- pen.clearRect(0,0,W,H)
+ pin.style.maskImage='radial-gradient(circle at 50% '+H/2+'px,transparent '+cut+'px,black '+(cut+band*.25)+'px)'
+ pen.clearRect(0,0,W,dots.height)
  for(const [x,y,d,n,pitch] of points){
   const age=(radius-d)/band+(n-.5)*.35
   if(age<=0||age>=1)continue
@@ -352,6 +381,9 @@ let stageStart=null
 function dial(value,visible){
  const was=active
  active=Math.round(value)
+ // The ring follows the gesture continuously. Once a marker takes the lead,
+ // finish opening its answer even if the user stops halfway through the turn.
+ stage.classList.toggle('turning',visible&&stageStart!==null&&!locked)
  if(!visible)stageStart=null
  else if(was!==active||stageStart===null)stageStart=elapsed
  if(cache[1]!==value){
@@ -361,16 +393,8 @@ function dial(value,visible){
   arc.style.strokeDashoffset=3-value
   toggles.forEach((el,i)=>{
    const open=!run||i===active
-   // Pass the space between paragraphs quickly, without shrinking the text.
    const focus=run?1-clamp(Math.abs(value-i)):1
-   const part=smooth(focus,.25,.75)
-   const content=answers[i].firstElementChild
-   content.style.opacity=smooth(part,.76,1)
-   content.style.transform='translateY('+(1-part)*-14+'px)'
-   el.setAttribute('aria-expanded',open)
-   el.querySelector('i').style.setProperty('--fold',(90*part)+'deg')
-   answers[i].setAttribute('aria-hidden',!open)
-   answers[i].style.gridTemplateRows=part+'fr'
+   if(el.getAttribute('aria-expanded')!==String(open))setAnswer(i,open)
    const angle=(value-i)*Math.PI/2
    labels[i].style.left=50+49*Math.sin(angle)+'%'
    labels[i].style.top=50-49*Math.cos(angle)+'%'
@@ -401,7 +425,25 @@ function opening(time,d){
  const sway=.28*Math.sin(orbit)*strength*(1-loose)
  return {loose,turn,sway}
 }
+// Shrink at the source, travel down the outer margin and open inside the
+// next sample. Interpolate the three axes separately to keep text clear.
+function transfer(from,to,t,right){
+ if(t<=0)return from
+ if(t>=1)return to
+ const leave=smooth(t,0,.36),arrive=smooth(t,.64,1)
+ const edge=right?W*.972:W*.028
+ const bead=Math.min(36,W*.039)
+ return [
+  mix(mix(from[0],edge,leave),to[0],arrive),
+  mix(from[1],to[1],smooth(t,.23,.77)),
+  mix(mix(from[2],bead,leave),to[2],arrive)
+ ]
+}
+function samplePose(section,y){
+ return [section.x,section.y-y,section.size*.79]
+}
 function render(y=scrollY){
+ readY=scrollY
  const d=run?y/H:0
  const start=moving?ramp(elapsed,0,1640):1
  const breathe=moving?Math.sin(elapsed*Math.PI/2700):0
@@ -409,7 +451,8 @@ function render(y=scrollY){
  const out=smooth(d,.02,.56),enter=ramp(d,.45,.91)
  const bloom=ramp(d,2.94,3.48),open=smooth(d,3.05,3.85)
  const value=run?stops.slice(0,3).reduce((v,s)=>v+ramp(d,s+.14,s+1.02),0):2
- const end=ramp(d,7.91,8.91)
+ const depart=stageEnd-.19*H
+ const end=run?clamp((y-depart)/(sections[0].y-H*.50-depart)):0
  if(cache[2]!==Math.min(d,3.85)){
   cache[2]=Math.min(d,3.85)
   offer.inert=run&&d>.34
@@ -457,35 +500,30 @@ function render(y=scrollY){
    destination[1]-=Math.max(0,y-stageEnd)
    pose=blend(pose,destination,ramp(d,3.27,3.93))
   }
-  const passing=Math.sin(Math.PI*end)
-  const settle=ramp(y,bottom-H*.74,bottom-H*.17)
-  const close=ramp(y,bottom-H*.16,scrollMax)
+  let close=0
   if(end>0){
-   const first=sections[0]
-   const trail=[first.x,first.y-y,first.size*.88]
-   if(W<=1040){
-    for(let i=1;i<sections.length;i++){
-     const next=sections[i]
-     const pass=1-ramp(next.top-y,H*.24,H*.8)
-     const corner=Math.sin(Math.PI*pass)
-     trail[0]=mix(trail[0],next.x,pass)+corner*W*.44
-     trail[1]=mix(trail[1],next.y-y,pass)
-     trail[2]=mix(trail[2],next.size*.86,pass)*(1-.78*corner)
-    }
+   if(end<1)pose[1]=Math.max(pose[1],H*.16)
+   let current=sections[0]
+   pose=transfer(pose,samplePose(current,y),end,true)
+   // Panels sharing a row share a single stop. A second turn on the same
+   // scroll interval would send the bundle outside the screen on tablets.
+   for(const next of sections.slice(1)){
+    if(next.top<=current.top+1)continue
+    const t=(y+H*.5-current.y)/(next.y-current.y)
+    pose=transfer(pose,samplePose(next,y),t,W<=800)
+    current=next
    }
-   pose=blend(pose,trail,end)
-   pose[0]+=passing*(W<=800 ? .4 : .23)*W
-   pose[2]*=1-.76*passing
-   pose=blend(pose,[W/2,bottom+bridgeHeight*.45-y,Math.min(W*.62,H*.5)],settle)
-   pose[0]+=Math.sin(Math.PI*settle)*(W<=800 ? .42 : -.20)*W
-   pose[2]*=1-.8*Math.sin(Math.PI*settle)
+   const landing=bottom-H*.24
+   const settle=(y+H*.5-current.y)/(landing+H*.5-current.y)
+   pose=transfer(pose,[W/2,bottom+bridgeHeight*.45-y,Math.min(W*.62,H*.5)],settle,W<=800)
    const target=slotsAt[2].slice()
+   close=ramp(y,landing,Math.min(scrollMax,target[1]-H*.20))
    target[1]-=y
    pose=blend(pose,target,close)
   }
-  const phase=loose+(run?value:0)+end+close
+  const phase=loose+(run?value:0)+ease(end)+close
   const size=pose[2]
-  thread.style.opacity=1-.72*Math.sin(Math.PI*end)**2
+  thread.style.setProperty('--ember',1-smooth(size,Math.min(36,W*.039),Math.min(87,W*.2)))
   thread.style.transform='translate3d('+(pose[0]-size/2)+'px,'+(pose[1]-size/2+3*breathe)+'px,0) scale('+(size/420)+')'
   thread.style.setProperty('--shadow',1-enter)
   const rotation=(1-start)*-.48+sway+approach*1.6*(1-open)+.08*breathe
@@ -502,6 +540,11 @@ function render(y=scrollY){
   panelMotion(panel,i,top-y,height)
  })
  cache[4]=true
+}
+function setAnswer(i,open){
+ toggles[i].setAttribute('aria-expanded',open)
+ answers[i].setAttribute('aria-hidden',!open)
+ answers[i].style.gridTemplateRows=open?'1fr':'0fr'
 }
 function go(position){
  if(!run)return
@@ -541,10 +584,9 @@ function tick(now){
 }
 toggles.forEach((el,i)=>el.onclick=()=>{
  if(run){go(stops[i]*H);return}
- const next=el.getAttribute('aria-expanded')!=='true'
- el.setAttribute('aria-expanded',next)
- answers[i].setAttribute('aria-hidden',!next)
- answers[i].style.gridTemplateRows=next?'1fr':'0fr'
+ setAnswer(i,el.getAttribute('aria-expanded')!=='true')
+ scrollMax=root.scrollHeight-viewportHeight
+ anchors=readingAnchors()
 })
 all('a[href="#processo"]').forEach(el=>el.onclick=e=>{
  if(run){e.preventDefault();go(stops[0]*H);jump.focus=toggles[0]}
@@ -564,7 +606,7 @@ pause.onclick=()=>{
   optIn=!optIn
   elapsed=0
   stop()
-  measure()
+  measure(true)
   return
  }
  locked=!locked
@@ -594,15 +636,22 @@ thread.addEventListener('webglcontextlost',event=>{
  measure()
 },true)
 measure()
-// The on-screen keyboard must not collapse the entire sticky story.
-addEventListener('resize',()=>{
- if(document.activeElement===field&&root.clientWidth===W)return
+// The keyboard can temporarily shrink the layout viewport. Wait until the
+// field loses focus, but handle a real orientation change immediately.
+function resize(){
+ if(root.clientWidth===W&&document.activeElement===field)return
+ if(root.clientWidth===W&&root.clientHeight===viewportHeight)return
  stop()
- measure()
-})
+ measure(true)
+}
+addEventListener('resize',resize)
+field.addEventListener('blur',()=>requestAnimationFrame(resize))
+addEventListener('scroll',()=>{
+ if(!run&&root.clientHeight===viewportHeight)readY=scrollY
+},{passive:true})
 if('ResizeObserver' in window){
  const observer=new ResizeObserver(()=>{
-  if(document.activeElement!==field&&root.scrollHeight-H!==scrollMax)measure()
+  if(document.activeElement!==field&&root.scrollHeight-viewportHeight!==scrollMax)measure()
  })
  observer.observe($('#contato'))
 }
@@ -611,7 +660,7 @@ reduced.addEventListener('change',()=>{
  locked=false
  elapsed=0
  stop()
- measure()
+ measure(true)
 })
 document.addEventListener('visibilitychange',()=>{previous=performance.now()})
 requestAnimationFrame(tick)
