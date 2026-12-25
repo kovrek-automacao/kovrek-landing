@@ -15,7 +15,7 @@ fs.mkdirSync(dir,{recursive:true})
   p.on('pageerror',err=>errors.push(err.message))
   p.on('response',r=>{if(r.status()>=400)errors.push(r.url())})
   await p.goto(url+'#setores')
-  await p.waitForFunction(()=>sheets.filter(s=>s.ready).length===8&&Math.abs(displayY-scrollY)<1)
+  await p.waitForFunction(()=>sheets.filter(s=>s.ready).length===9&&Math.abs(displayY-scrollY)<1)
   const row={width,height,errors}
   const check=async i=>{
    await p.waitForFunction(i=>!jump&&sectorIndex===i&&tabs[i].getAttribute('aria-pressed')==='true',i)

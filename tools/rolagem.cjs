@@ -32,7 +32,7 @@ async function swipe(session,width,height,direction){
   const gesture=await p.context().newCDPSession(p)
   const move=direction=>mobile?swipe(gesture,width,height,direction):p.mouse.wheel(0,direction*310)
   await p.evaluate(()=>scrollTo(0,6.3*H))
-  await p.waitForFunction(()=>active===2&&sheets.filter(s=>s.ready).length===8)
+  await p.waitForFunction(()=>active===2&&sheets.filter(s=>s.ready).length===9)
   await move(1)
   await p.waitForFunction(()=>scrollY>6.45*H)
   const peak=await p.evaluate(()=>scrollY)
@@ -98,7 +98,7 @@ async function swipe(session,width,height,direction){
   await p.evaluate(()=>{manual=false;scrollTo(0,0)})
   await p.waitForFunction(()=>displayY===0&&previousPose<72)
   await p.locator('header a[href="#contato"]').click()
-  await p.waitForFunction(()=>scrollY>=bottom-1&&displayY===scrollY&&previousPose===339)
+  await p.waitForFunction(()=>scrollY>=bottom-1&&displayY===scrollY&&previousPose===388)
   const price=await p.evaluate(()=>{
    const r=$('.pricing').getBoundingClientRect()
    return {top:r.top,bottom:r.bottom,offset:Math.abs(center(thread)[1]-center(slots[2])[1])}
@@ -123,7 +123,7 @@ async function swipe(session,width,height,direction){
   const gl=surface.getContext('webgl2')
   const pixels=new Uint8Array(surface.width*surface.height*4)
   const samples=[]
-  for(const d of [0,.32,2.25,3.4,3.98,4.56,5.14,5.72,6.30,6.88,7.46,8.34,8.95,9.7,10.28,11.03,11.6,12.4,16]){
+  for(const d of [0,.32,2.25,3.4,3.98,4.56,5.14,5.72,6.30,6.88,7.46,8.34,8.95,9.7,10.28,11.03,11.6,12.4,12.87,13.37,16]){
    scrollTo(0,d*H)
    render()
    gl.readPixels(0,0,surface.width,surface.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels)

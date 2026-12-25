@@ -10,7 +10,7 @@ const fs=require('node:fs'),{chromium}=require('playwright')
   window.paint=makeBundle(surface)
   window.src=surface
  })
- for(let j=Number(process.argv[2]||0);j<=7;j++){
+ for(let j=Number(process.argv[2]||0);j<=8;j++){
   const data=await page.evaluate(j=>{
    const sheet=document.createElement('canvas'),n=360
    const grid=j<4?6:7

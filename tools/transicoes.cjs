@@ -41,7 +41,7 @@ fs.mkdirSync(dir,{recursive:true})
     }
    },[y,time])
    assert.equal((await jump(1.2,300)).notes,false)
-   const stops=[0,.67,1.3,2.67,3.4,3.98,4.56,5.14,5.72,6.30,6.88,7.46,8.5,9.1,9.7,10.3,11.03,11.61,12.4,20]
+   const stops=[0,.67,1.3,2.67,3.4,3.98,4.56,5.14,5.72,6.30,6.88,7.46,8.5,9.1,9.7,10.3,11.03,11.61,12.4,12.87,13.37,20]
    let count=0,offset=0
    for(const d of [...stops,...stops.slice().reverse()]){
     const q=await jump(d,5600+count*230)
@@ -68,7 +68,7 @@ fs.mkdirSync(dir,{recursive:true})
     assert.notEqual(first.status,last.status)
     await shot('etapa')
     await jump(8.2,13500)
-    await p.waitForFunction(()=>sheets.filter(s=>s.ready).length===8)
+    await p.waitForFunction(()=>sheets.filter(s=>s.ready).length===9)
     await jump(9.15,14400);await p.waitForTimeout(400);await shot('conversa')
     await jump(9.15,18700);await shot('resposta')
     await jump(20,20200);await shot('contato')

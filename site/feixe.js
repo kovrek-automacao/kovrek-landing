@@ -5,7 +5,7 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
  const sub=(a,b)=>a.map((v,k)=>v-b[k])
  const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u]
  const norm=a=>{const m=Math.hypot(...a)||1;return a.map(x=>x/m)}
- // Nó, vias, K, retorno, casa, pulso, sol e fala. Os três fios percorrem
+ // Nó, vias, K, retorno, casa, pulso, sol, pergunta e fala. Os três fios percorrem
  // as novas silhuetas da direita para a esquerda, com o ápice no centro.
  const house=[[-.16,-.48],[-.36,-.48],[-.49,-.45],[-.52,-.32],[-.52,.04],[-.50,.16],[-.31,.34],[-.10,.52],[0,.56],[.10,.52],[.31,.34],[.50,.16],[.52,.04],[.52,-.32],[.49,-.45],[.36,-.48],[.16,-.48]]
  const pulse=[[-.75,0],[-.54,0],[-.39,0],[-.31,.11],[-.205,.42],[-.15,.49],[-.09,.36],[0,0],[.09,-.36],[.15,-.49],[.205,-.42],[.31,-.11],[.39,0],[.54,0],[.75,0]]
@@ -14,6 +14,7 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
  [[-.36,-.08],[-.19,.04],[.06,.30],[.34,.60]],
  [[-.36,.1],[-.14,0],[.12,-.31],[.39,-.60]]
  ]
+ const hook=[[0,-.245],[0,-.136],[.028,-.035],[.144,.065],[.276,.143],[.37,.255],[.398,.392],[.36,.533],[.259,.647],[.106,.703],[-.079,.707],[-.237,.658],[-.36,.55],[-.425,.405]]
  const speech=[[-.35,-.39],[-.49,-.63],[-.1,-.45],[.37,-.38],[.6,-.16],[.62,.2],[.44,.44],[0,.52],[-.46,.43],[-.62,.18],[-.59,-.18],[-.35,-.39]]
  function curve(points,t){
   const h=t*(points.length-1),i=Math.min(points.length-2,Math.floor(h)),s=h-i
@@ -45,11 +46,23 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
    const r=.398+j*.17
    return [r*cos(t*PI),-.205+r*1.08*sin(t*PI),.135*cos(v)+k*.082]
   }
+  if(mode===7){
+   // O horizonte se enrola em espiral para formar o ponto. Deslocar
+   // os dois arcos ao longo da normal mantém o espaço entre as curvas.
+   if(j===2){
+    const r=.104*sin(PI*t),angle=3*v
+    return [r*cos(angle),-.58+.104*cos(PI*t),r*sin(angle)]
+   }
+   const [x,y]=curve(hook,t)
+   const [dx,dy]=norm(sub(curve(hook,Math.min(1,t+.002)),curve(hook,Math.max(0,t-.002))))
+   const gap=(j-.5)*.155
+   return [x+gap*dy,y-gap*dx,.092*sin(v-.45)+gap*.56]
+  }
   const [x,y]=curve(speech,t)
   return [x*(1+k*.145),y*(1+k*.145),.06*k+.046*cos(v*2)]
  }
  const steps=compact?96:144,ring=compact?12:16,stride=8
- const base=Array.from({length:8},(_,m)=>Array.from({length:3},(_,j)=>Array.from({length:steps+1},(_,i)=>path(m,i/steps,j))))
+ const base=Array.from({length:9},(_,m)=>Array.from({length:3},(_,j)=>Array.from({length:steps+1},(_,i)=>path(m,i/steps,j))))
  const gl=canvasOnly?null:canvas.getContext('webgl2',{alpha:true,antialias:!compact,preserveDrawingBuffer:true})
  const flat=gl?null:canvas.getContext('2d')
  let program,timeLoc,viewLoc,vertex,mesh
@@ -120,7 +133,7 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(index),gl.STATIC_DRAW)
   gl.enable(gl.DEPTH_TEST)
  }
- const thickness=[.069,.054,.119,.071,.049,.054,.059,.061]
+ const thickness=[.069,.054,.119,.071,.049,.054,.059,.066,.061]
  const section=Array.from({length:ring+1},(_,l)=>[cos(l*TAU/ring),sin(l*TAU/ring)])
  let last='',geometryPhase=-1
  // Model-space tubes are shared across every camera angle of the same pose.
@@ -140,7 +153,7 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
   if(frame===last)return
   last=frame
   if(gl&&phase===geometryPhase)return project(yaw,tilt,rotation,beat)
-  const mode=Math.min(6,Math.floor(phase)),u=phase-mode
+  const mode=Math.min(base.length-2,Math.floor(phase)),u=phase-mode
   const radius=mix(thickness[mode],thickness[mode+1],u)
   const ca=cos(yaw),sa=sin(yaw),cb=cos(tilt),sb=sin(tilt),cc=cos(rotation),sc=sin(rotation)
   let head=0
@@ -161,7 +174,7 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
    }
    continue
    }
-   const gap=Math.min(phase,Math.abs(3-phase),7-phase)
+   const gap=Math.min(phase,Math.abs(3-phase),8-phase)
    const seal=Math.max(0,1-gap/.06)
    let side=[0,0,1]
    rows.forEach((p,i)=>{
