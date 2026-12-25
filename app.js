@@ -11,8 +11,13 @@ function softwareRenderer(){
  const info=gl.getExtension('WEBGL_debug_renderer_info')
  return !!info&&/SwiftShader|llvmpipe|Software Rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
 }
-const software=hosted&&!reduced.matches&&softwareRenderer()
-let draw=software?null:makeBundle(surface)
+let software=false,draw
+// A driver can expose WebGL and still reject shader compilation. Use a fresh
+// canvas for 2D in that case, since a canvas cannot change its context type.
+try{
+ software=hosted&&softwareRenderer()
+ if(!software)draw=makeBundle(surface)
+}catch{software=true}
 let slowFrames=0,compact=false
 // Keep live geometry until a matching sheet has decoded. Offline and reduced
 // motion versions keep their original canvas. A failed download never hides it.
@@ -25,9 +30,9 @@ function prepareSheet(i){
  img.src='assets/feixe-'+i+'.webp'
  img.decode().then(()=>{img.ready=true}).catch(()=>{})
 }
-function baked(phase,approach,rotation){
+function baked(phase,turn,rotation){
  const sheet=phase===0?0:Math.min(5,Math.ceil(phase))
- const frame=Math.round(35*(sheet?phase-sheet+1:Math.sin(Math.PI*approach)))
+ const frame=Math.round(35*(sheet?phase-sheet+1:turn))
  if(!compact||!sheets[sheet]?.ready){
   if(preview&&!preview.hidden){preview.hidden=true;surface.style.display=''}
   return false
@@ -51,7 +56,7 @@ function baked(phase,approach,rotation){
 // Keep the same paths, timing and CSS size on devices with sustained slow frames.
 // Replace the buffer only once, before painting the next frame.
 function budget(delta){
- if(compact||!run||locked||document.hidden)return
+ if(compact||!moving||locked||document.hidden)return
  slowFrames=delta>48&&delta<500?slowFrames+1:Math.max(0,slowFrames-2)
  if(slowFrames<8)return
  const next=document.createElement('canvas')
@@ -61,9 +66,14 @@ function budget(delta){
  surface=next
  draw=nextDraw
  compact=true
- if(hosted){
-  for(let i=0;i<=5;i++)prepareSheet(i)
- }
+ loadFrames()
+}
+function loadFrames(){
+ if(!hosted||!moving||!compact)return
+ // The opening only needs the strands and the knot.
+ prepareSheet(1)
+ prepareSheet(0)
+ if(run&&scrollY>H*.75)for(let i=2;i<=5;i++)prepareSheet(i)
 }
 const pin=$('.pin'),intro=$('.intro'),manifest=$('.manifest'),headline=$('.manifest h2')
 const offer=$('.offer'),cards=all('.note'),haze=$('.haze')
@@ -103,14 +113,18 @@ const smooth=(x,a,b)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 const mix=(a,b,t)=>a+(b-a)*t
 const blend=(a,b,t)=>a.map((v,k)=>mix(v,b[k],t))
 const stops=[3.98,5.14,6.30,7.46]
-let W,H,run,points=[],cache=[],slotsAt=[],sections=[],bottom,beam,frame=0,locked=false
+let W,H,run,moving,optIn=false,points=[],cache=[],slotsAt=[],sections=[],bottom,beam,frame=0,locked=false
 let elapsed=0,previous=performance.now(),jump=null,manual=false,active=0
 function center(el){
  const box=el.getBoundingClientRect()
  return [box.x+box.width/2,box.y+box.height/2,box.width]
 }
 function measure(){
- run=!reduced.matches&&innerHeight>=600&&!(innerWidth<=800&&innerHeight<645&&innerWidth<350)
+ // Short screens keep the opening, but use normal document flow for the story.
+ moving=!reduced.matches||optIn
+ run=moving&&innerHeight>=600&&!(innerHeight<645&&innerWidth<350)
+ root.classList.toggle('motion',moving)
+ syncPause()
  root.classList.toggle('run',run)
  root.classList.toggle('static',!run)
  W=root.clientWidth;H=run?pin.clientHeight:innerHeight
@@ -137,9 +151,11 @@ function measure(){
  sections=examples.map(el=>[el.offsetTop,el.offsetHeight])
  cache=[]
  for(const el of all('.slot canvas'))el.remove()
- thread.hidden=!run;dots.hidden=!run
+ thread.hidden=!moving;dots.hidden=!run
+ loadFrames()
  if(!run){
   slots.forEach((slot,i)=>{
+   if(moving&&i===0)return
    draw([0,2,5][i],.1,.09,0,.5)
    const copy=document.createElement('canvas')
    copy.width=copy.height=surface.width
@@ -179,7 +195,7 @@ function aperture(p){
 // MOTION • Percurso. O quarto de volta determina conjuntamente a resposta e a malha.
 function dial(value,beat){
  active=Math.round(value)
- if(cache[1]!==value||!run){
+ if(cache[1]!==value){
   cache[1]=value
   ring.style.transform='rotate('+value*90+'deg)'
   stage.style.setProperty('--drift',value*12+'px')
@@ -199,11 +215,21 @@ function dial(value,beat){
  const text=changes[active][Number(beat>.48)]
  if(status.textContent!==text)status.textContent=text
 }
+// At rest the view travels around the knot, even on the pre-rendered path.
+// As scrolling begins, hand control back to the original camera continuously.
+function opening(time,d){
+ const strength=1-ramp(d,0,.64)
+ const loose=(1-ramp(time,120,2220))*strength
+ const orbit=(time-2220)*Math.PI/3500
+ const turn=.47*(1-Math.cos(orbit))*strength*(1-loose)
+ const sway=.28*Math.sin(orbit)*strength*(1-loose)
+ return {loose,turn,sway}
+}
 function render(){
  const d=run?scrollY/H:0
- const start=run?ramp(elapsed,0,1240):1
- const breathe=run?Math.sin(elapsed*Math.PI/2700):0
- const beat=run?ease((elapsed%7200)/7200):1
+ const start=moving?ramp(elapsed,0,1640):1
+ const breathe=moving?Math.sin(elapsed*Math.PI/2700):0
+ const beat=moving?ease((elapsed%7200)/7200):1
  const out=smooth(d,.02,.56),enter=ramp(d,.45,.91)
  const bloom=ramp(d,2.94,3.48),open=smooth(d,3.05,3.85)
  const value=run?stops.slice(0,3).reduce((v,s)=>v+ramp(d,s+.14,s+1.02),0):2
@@ -226,19 +252,23 @@ function render(){
   cache[3]=out
   cards.forEach((el,i)=>{
    const depth=[-52,96,71][i]
-   el.style.transform='translate3d('+out*depth+'px,'+(-out*Math.abs(depth)+breathe*(i===1?7:-4))+'px,0)'
+   const drift=moving?Math.sin(elapsed*Math.PI/2400+i*2.1):0
+   const float=drift*(i===1?10:7)
+   el.style.transform='translate3d('+(out*depth+drift*4)+'px,'+(-out*Math.abs(depth)+float)+'px,0)'
    el.style.opacity=1-out
    el.style.filter='blur('+out*5+'px)'
   })
  }
  aperture(open)
- dial(value,beat)
- if(run){
+ dial(value,run?beat:1)
+ if(moving&&(run||scrollY<intro.offsetHeight)){
+  const {loose,turn,sway}=opening(elapsed,d)
+  if(compact&&d>.75&&!sheets[2])loadFrames()
   const approach=ramp(d,0,.84)
   const middle=[W*.5,H*.205,Math.min(W*.38,H*.27)]
   let pose=blend(slotsAt[0],middle,approach)
-  pose[1]+=80*(1-start)-Math.sin(Math.PI*approach)*H*.12
-  pose[2]*=(.72+.28*start)*(1+Math.sin(approach*Math.PI)*.48)
+  pose[1]+=Math.min(55,H*.06)*(1-start)-Math.sin(Math.PI*approach)*H*.12
+  pose[2]*=(.84+.16*start+.26*Math.sin(Math.PI*loose))*(1+Math.sin(approach*Math.PI)*.48)
   pose=blend(pose,[W*.5,H*.5,Math.min(W,H)*1.19],bloom)
   // Track the real, animated accordion layout. Follow the dial even when it moves.
   if(d>=3.38)pose=blend(pose,center(slots[1]),ramp(d,3.38,3.85))
@@ -267,21 +297,25 @@ function render(){
    pose[2]*=1-.8*Math.sin(Math.PI*settle)
    pose=blend(pose,target,close)
   }
-  const phase=value+end+close
+  const phase=loose+(run?value:0)+end+close
   const size=pose[2]
   thread.style.zIndex='4'
   thread.style.opacity=1-.72*Math.sin(Math.PI*end)**2
   thread.style.transform='translate3d('+(pose[0]-size/2)+'px,'+(pose[1]-size/2+3*breathe)+'px,0)'
   thread.style.width=thread.style.height=size+'px'
   thread.style.setProperty('--shadow',1-enter)
-  const rotation=(1-start)*-.83+approach*1.6*(1-open)+.08*breathe
-  if(!baked(phase,approach,rotation))draw(phase,.13*breathe+.61*Math.sin(Math.PI*approach)+.34*Math.sin(value*Math.PI),.18*(1-ramp(value,1,2))+.06*breathe,rotation,beat)
+  const rotation=(1-start)*-.48+sway+approach*1.6*(1-open)+.08*breathe
+  const camera=Math.max(turn,Math.sin(Math.PI*approach))
+  if(!baked(phase,camera,rotation)){
+   const yaw=.13*breathe+.61*camera+.34*Math.sin(((run?value:0)+loose)*Math.PI)
+   draw(phase,yaw,.18*(1-ramp(value,1,2))+.06*breathe,rotation,beat)
+  }
  }
  // MOTION • Pulso. Sem envio e sem dados de clientes.
  examples.forEach((el,i)=>{
   const [top,height]=sections[i]
   const amount=scrollY+innerHeight-top
-  if(run&&(amount< -70||amount>innerHeight+height+70))return
+  if(run?(amount< -70||amount>innerHeight+height+70):cache[4])return
   const shown=run?ramp(amount,0,Math.min(innerHeight*.38,270)):1
   const shift=run ? .5-smooth(amount,0,height+innerHeight) : 0
   const cycle=run?(elapsed+7200-95*i)%7200:7100
@@ -292,10 +326,11 @@ function render(){
   const state=flows[i][cycle<2600?0:cycle<4650?1:2]
   if(reply.textContent!==state)reply.textContent=state
   el.style.top=42*(1-shown)+'px'
-  chat.style.transform='translateY('+(shift*36+4*breathe)+'px)'
-  reply.style.transform='translateY('+(-shift*36-5*breathe)+'px)'
+  chat.style.transform='translateY('+(shift*36+(run?4*breathe:0))+'px)'
+  reply.style.transform='translateY('+(-shift*36-(run?5*breathe:0))+'px)'
   el.style.setProperty('--run',ramp(cycle,1800,5400)*100+'%')
  })
+ cache[4]=true
 }
 function go(position){
  if(!run)return
@@ -304,7 +339,7 @@ function go(position){
 function stop(){jump=null}
 function tick(now){
  if(!manual)budget(now-previous)
- if(!locked)elapsed+=Math.min(75,now-previous)
+ if(moving&&!locked&&!document.hidden)elapsed+=clamp((now-previous)/100)*100
  previous=now
  if(jump){
   const t=ramp(now,jump.at,jump.at+820)
@@ -317,7 +352,7 @@ function tick(now){
    destination?.focus({preventScroll:true})
   }
  }
- if(!manual&&run&&(!locked||jump||frame!==scrollY))render()
+ if(!manual&&moving&&(!locked||jump||frame!==scrollY))render()
  frame=scrollY
  requestAnimationFrame(tick)
 }
@@ -332,11 +367,21 @@ all('a[href="#processo"]').forEach(el=>el.onclick=e=>{
  if(run){e.preventDefault();go(stops[0]*H);jump.focus=toggles[0]}
 })
 for(const event of ['wheel','touchstart','keydown'])addEventListener(event,stop,{passive:true})
-pause.onclick=()=>{
- locked=!locked
+function syncPause(){
  root.classList.toggle('paused',locked)
- pause.setAttribute('aria-pressed',locked)
- pause.setAttribute('aria-label',locked?'Retomar animações':'Pausar animações')
+ pause.setAttribute('aria-pressed',locked||!moving)
+ pause.setAttribute('aria-label',!moving?'Ativar animações':locked?'Retomar animações':'Pausar animações')
+}
+pause.onclick=()=>{
+ if(reduced.matches){
+  optIn=!optIn
+  elapsed=0
+  stop()
+  measure()
+  return
+ }
+ locked=!locked
+ syncPause()
 }
 const field=$('textarea'),response=$('[role=status]')
 const hints=['Ao agendar uma visita, precisamos…','Ao remarcar uma consulta, precisamos…','Ao preparar uma proposta solar, precisamos…']
@@ -353,9 +398,15 @@ if(software){
  surface=replacement
  draw=makeBundle(surface,true,true)
  compact=true
- for(let i=0;i<=5;i++)prepareSheet(i)
 }
 measure()
 addEventListener('resize',measure)
-reduced.addEventListener('change',measure)
+reduced.addEventListener('change',()=>{
+ optIn=false
+ locked=false
+ elapsed=0
+ stop()
+ measure()
+})
+document.addEventListener('visibilitychange',()=>{previous=performance.now()})
 requestAnimationFrame(tick)

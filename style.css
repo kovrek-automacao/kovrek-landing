@@ -62,10 +62,11 @@ small{font:700 12px Arial;letter-spacing:.13em;text-transform:uppercase;color:va
 .run .manifest{position:absolute;inset:0;padding-top:23svh}
 .run #processo{margin-top:-180svh;height:586svh}
 .run .stage{min-height:0}
-.run .offer>*{animation:arrive .72s var(--in) both}
-.run .offer p{animation-delay:95ms}
-.run .actions{animation-delay:190ms}
-.run .note{animation:arrive .72s var(--in) both;animation-delay:calc(410ms + var(--i)*95ms)}
+.motion .offer>*{animation:arrive .72s var(--in) both}
+.motion .offer p{animation-delay:95ms}
+.motion .actions{animation-delay:190ms}
+.motion .note{animation:request-in .85s var(--settle) both;animation-delay:calc(280ms + var(--i)*215ms)}
+@keyframes request-in{from{opacity:0;translate:0 30px;scale:.82;filter:blur(4px)}to{opacity:1;translate:0 0;scale:1}}
 @keyframes arrive{from{opacity:0;translate:0 28px}}
 #processo{position:relative;background:#201a16;color:#fffaf3}
 .stage{position:relative;min-height:100svh;background:radial-gradient(ellipse at 73% 46%,#5e2e1c,#201a16 53%);overflow:clip;gap:4vw}
@@ -214,21 +215,22 @@ footer .brand{font-size:25px}
  .note:nth-child(2){right:-10%}
  .note:nth-child(3){bottom:23%}
 }
-.static .note{animation:none}
+.static.motion #thread{position:absolute}
+.static.motion .note{z-index:5}
 .static .hero,.static .stage{height:auto}
 .static .manifest{min-height:60vh;padding-top:10vh}
 .static .answer{grid-template-rows:1fr}
-.static #pause{display:none}
+
 .static .steps{padding-bottom:30px}
 .static .dial{align-self:center}
 .static .step i{display:none}
 .static .stage{overflow:visible}
 .static .slot canvas{display:block;width:100%;height:100%}
 .paused *{animation-play-state:paused!important}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){:root:not(.motion) *{animation:none!important;transition:none!important}}
 
 .run .notes{position:fixed;left:0;top:0;pointer-events:none;z-index:5}
-.run .note{animation-name:arrive}
+
 .run .note:nth-child(1){top:3%;right:-4%;rotate:6deg}
 .run .note:nth-child(2){top:auto;right:auto;left:-4%;bottom:13%;rotate:-5deg}
 .run .note:nth-child(3){left:auto;bottom:3%;right:0;rotate:4deg}
