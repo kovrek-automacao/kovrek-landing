@@ -1,5 +1,5 @@
 // Kovrek • uma malha contínua por filamento. MOTION: Percurso, Pulso, Assentamento.
-function makeBundle(canvas,compact=false){
+function makeBundle(canvas,compact=false,canvasOnly=false){
  const TAU=Math.PI*2, {cos,sin,PI}=Math
  const mix=(a,b,t)=>a+(b-a)*t
  const sub=(a,b)=>a.map((v,k)=>v-b[k])
@@ -32,7 +32,7 @@ function makeBundle(canvas,compact=false){
  }
  const steps=compact?96:144,ring=compact?12:16,stride=8
  const base=Array.from({length:6},(_,m)=>Array.from({length:3},(_,j)=>Array.from({length:steps+1},(_,i)=>path(m,i/steps,j))))
- const gl=canvas.getContext('webgl2',{alpha:true,antialias:!compact,preserveDrawingBuffer:true})
+ const gl=canvasOnly?null:canvas.getContext('webgl2',{alpha:true,antialias:!compact,preserveDrawingBuffer:true})
  const flat=gl?null:canvas.getContext('2d')
  let program,timeLoc,vertex,mesh
  const index=[]
