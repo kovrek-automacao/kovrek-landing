@@ -109,9 +109,6 @@ const words=headline.textContent.split(' ').map(s=>{
  return el
 })
 headline.replaceChildren(...words.flatMap(el=>[el,' ']))
-cards.forEach((el,i)=>el.style.setProperty('--i',i))
-
-
 // MOTION • Percurso e Saída. O tempo determina o pulso. A rolagem determina a pose.
 const clamp=x=>Math.max(0,Math.min(1,x))
 const ease=t=>t*t*t*(10+t*(-15+6*t))
@@ -122,38 +119,121 @@ const blend=(a,b,t)=>a.map((v,k)=>mix(v,b[k],t))
 const stops=[3.98,5.14,6.30,7.46]
 let W,H,run,moving,optIn=false,points=[],cache=[],slotsAt=[],bottom,scrollMax,displayY=scrollY,frame=0,locked=false
 let elapsed=0,previous=performance.now(),jump=null,manual=false,active=0
-// Pulso. Um ponto de luz sai de cada pedido e se perde entre os fios.
-// Coordenadas no quadrado da escultura. A trajetória acompanha a origem do cartão.
+// Os três cartões compartilham o relógio do nó. Na passagem pelo fundo
+// trocamos apenas o cartão que acabou de perder o foco.
+const labelsAtStart=cards.map(el=>[
+ el.querySelector('use').getAttribute('href'),
+ el.querySelector('small').textContent,el.querySelector('span').textContent
+])
+const bottlenecks=labelsAtStart.concat([
+ ['#duplicidade','Cadastro','Dados duplicados'],
+ ['#cobranca','Financeiro','Fatura em atraso'],
+ ['#retorno','Atendimento','Retorno em atraso'],
+ ['#assinatura','Contratos','Falta assinatura'],
+ ['#aprovacao','Compras','Pedido sem aval'],
+ ['#estoque','Estoque','Saldo divergente']
+])
+// The animated layer stays decorative. Screen readers get a stable summary
+// of the examples without live announcements on every turn.
+const cardSummary=document.createElement('p')
+cardSummary.className='examples-text'
+cardSummary.textContent='Exemplos de tarefas e gargalos. '+bottlenecks.map(([,area,task])=>area+', '+task.toLowerCase()+'.').join(' ')
+offer.after(cardSummary)
+const turnMs=4500,travelMs=2070,firstHold=900
+const lanes=[0,2,1] // alto, esquerda, direita → sentido horário
+const cardSizes=[]
+function setCard(el,index){
+ if(el.dataset.example===String(index))return
+ const [icon,area,task]=bottlenecks[index]
+ el.querySelector('use').setAttribute('href',icon)
+ el.querySelector('small').textContent=area
+ el.querySelector('span').textContent=task
+ el.dataset.example=index
+}
+function circulate(time,out){
+ const age=Math.max(0,time-firstHold)
+ const lap=Math.floor(age/turnMs),local=age%turnMs
+ const t=smooth(local,turnMs-travelMs,turnMs)
+ const swing=Math.sin(t*Math.PI)
+ const [cx,,size]=slotsAt[0]
+ const phone=W<=800,tight=phone&&size<370
+ const margin=phone?Math.max(10,W*.026):Math.max(14,W*.021)
+ const push=tight?5:Math.min(size*.03,14)
+ const early=smooth(t,0,.11)*(1-smooth(t,.26,.48))
+ const late=smooth(t,.37,.64)*(1-smooth(t,.9,1))
+ const points=cards.map((el,i)=>{
+  const position=lanes[i]+lap,leg=position%3
+  const index=(i+3*Math.floor((position+(t>=.5?1:0))/3))%bottlenecks.length
+  setCard(el,index)
+  // Measure only on a new label or viewport, never on each orbit frame.
+  const [w,h]=cardSizes[index]??=[el.offsetWidth,el.offsetHeight]
+  const half=w/2+3
+  const left=Math.max(-size*(phone ? .35 : .18),size/2-cx+(phone?margin:W*.495))+half
+  const right=Math.min(size*(phone?1.35:1.18),size/2+W-cx-margin)-half
+  const top=Math.max(h/2+10,size*.09),base=size-h/2+(tight?5:-size*.03)
+  const near=base-(tight?72:size*(phone ? .17 : .12))
+  const drift=Math.sin(time*Math.PI/2600+i*2.1)
+  // On narrow phones the two nearest labels pass side by side. Move
+  // one out of the other's lane before exchanging their vertical order.
+  const aside=tight?[early+late,late,early][leg]:0
+  const back=leg===2?ramp(t,.16,.49)*(1-ramp(t,.51,.84)):0
+  let x,y,angle
+  if(leg===0){
+   x=right-push*(1-swing)+aside*5
+   y=mix(top,base,t*t*(2-t))
+   angle=mix(6,4,t)-7*swing
+  }else if(leg===1){
+   x=mix(right-push,left+push,tight?1-(1-t)**3:t*(1.7-.7*t))-aside*10
+   y=mix(base,near,t)+size*.095*swing
+   angle=mix(4,-5,t)
+  }else{
+   x=mix(left+push,right-push,tight?t**3:t*t)-push*swing-aside*7
+   y=mix(near,top,t*(2-t))
+   angle=mix(-5,6,t)-4*swing
+  }
+  x+=drift*2
+  y+=drift*Math.min(size*.013,7)
+  const entry=ramp(time,280+i*320,1130+i*320)
+  const fade=smooth(out,.12+.08*i,.82+.08*i)
+  const scale=(.84+.16*entry)*(1+(leg===1 ? .035 : 0)*swing-.38*back-.1*aside)
+  const alpha=entry*(1-smooth(back,.46,.99))*(1-fade)
+  const blur=(1-entry)*4+out*5+back*5
+  const dx=mix(x,size/2,out*.14),dy=y-out*mix(48,94,y/size)+22*(1-entry)
+  el.style.transform='translate3d('+dx+'px,'+dy+'px,0) translate(-50%,-50%) rotate('+angle+'deg) scale('+scale+')'
+  el.style.opacity=alpha
+  el.style.filter=blur>.05?'blur('+blur+'px)':'none'
+  el.style.zIndex=leg===1?2:1
+  return {leg,x:512*dx/size,y:512*dy/size}
+ })
+ requests(time,out,points,local,lap)
+}
+
+// O pulso acompanha o cartão até o nó, depois traz o próximo exemplo.
 const signals=$('.signals'),spark=signals.getContext('2d')
-const routes=[
- [408,43,274,-16,99,54,193,209],
- [86,405,3,328,66,171,190,240],
- [397,459,498,404,495,212,329,237]
-]
 function cubic(path,t){
  const u=1-t
  const sample=i=>u*u*u*path[i]+3*u*t*(u*path[i+2]+t*path[i+4])+t*t*t*path[i+6]
  return [sample(0),sample(1)]
 }
-function requests(time,out){
- const cycle=time%7800
- const entrance=time<7800
- if(!moving||out>=.93||cycle>4740){
-  if(!signals.hidden){
-   signals.hidden=true
-   cards.forEach(el=>el.style.removeProperty('--signal'))
-  }
-  return
- }
- signals.hidden=false
+function requests(time,out,points,local,lap){
+ signals.hidden=out>=.93
+ if(signals.hidden)return
  spark.clearRect(0,0,512,512)
  signals.style.opacity=1-smooth(out,0,.93)
  for(let i=0;i<3;i++){
-  const age=(cycle-380-i*(entrance?460:1240))/1450
+  const {leg,x,y}=points[i]
+  const passing=local>turnMs-travelMs
+  const handoff=(local-turnMs+travelMs)*2/travelMs
+  const outward=passing&&handoff>1
+  const age=passing?(leg===2?handoff%1:0):lap===0?(time-380-i*460)/1450:(leg===0?(local-300)/1600:0)
   const power=smooth(age,0,.21)*(1-smooth(age,.66,1))
   cards[i].style.setProperty('--signal',power)
   if(!power)continue
-  const path=routes[i]
+  const endX=256+(x-256)*.25,endY=256+(y-256)*.24
+  const arcX=(y-256)*.58,arcY=(256-x)*.58
+  const line=[x,y,mix(x,endX,.28)+arcX,mix(y,endY,.28)+arcY,
+    mix(x,endX,.72)+arcX,mix(y,endY,.72)+arcY,endX,endY]
+  const path=outward?[...line.slice(6),...line.slice(4,6),...line.slice(2,4),x,y]:line
   const head=smooth(age,0,.95)
   const tail=ramp(age,.19,1)
   // Curva de ataque, partículas em três planos e reflexo do ponto de chegada.
@@ -386,10 +466,14 @@ function measure(preserve=false){
  slotsAt[1][1]-=stage.getBoundingClientRect().top
  slotsAt[2][1]+=scrollY
  const [x,y,size]=slotsAt[0]
+ cardSizes.length=0
  if(moving){
   if(cards[0].parentElement!==notes)notes.append(...cards)
   Object.assign(notes.style,{width:size+'px',height:size+'px',left:(x-size/2)+'px',top:(y-size/2)+'px'})
- }else if(cards[0].parentElement===notes)signals.before(...cards)
+ }else{
+  if(cards[0].parentElement===notes)signals.before(...cards)
+  cards.forEach((el,i)=>{setCard(el,i);el.removeAttribute('style')})
+ }
  // The model stays on one optical axis. Measure its seat relative to the
  // pinned scene, even when loading from a hash or going backwards.
  sectorTop=industry.getBoundingClientRect().top+scrollY
@@ -538,16 +622,9 @@ function render(y=scrollY){
   cache[3]=out
   notes.style.visibility=out===1?'hidden':''
   notes.style.opacity=1-out
-  cards.forEach((el,i)=>{
-   const depth=[-52,96,71][i]
-   const drift=moving?Math.sin(elapsed*Math.PI/2400+i*2.1):0
-   const float=drift*(i===1?10:7)
-   el.style.transform='translate3d('+(out*depth+drift*4)+'px,'+(-out*Math.abs(depth)+float)+'px,0)'
-   el.style.opacity=1-smooth(out,.12+.08*i,.82+.08*i)
-   el.style.filter='blur('+out*5+'px)'
-  })
+  if(moving)circulate(elapsed,out)
+  else signals.hidden=true
  }
- requests(elapsed,out)
  aperture(open)
  dial(value,run&&d>=3.48&&d<8.54)
  const disableStage=run&&(open<.48||story.arrival>.48)
@@ -711,8 +788,55 @@ contact.addEventListener('focusin',()=>{
  render()
 })
 examples.forEach((card,i)=>card.querySelector('a').onclick=()=>field.placeholder=hints[i])
-$('#copiar').onclick=async()=>{
- if(!field.value.trim()){field.focus();response.textContent='Descreva a tarefa antes de copiar.';return}
+// No external request on page load, on input or when copying. Construct a
+// draft only after the visitor chooses an available contact channel.
+function channels(config={}){
+ const email=String(config.email||'').trim()
+ const phone=String(config.whatsapp||'').replace(/[\s().-]/g,'').replace(/^\+/,'')
+ return {
+  email:/^[\w+-]+(?:\.[\w+-]+)*@(?:[\w-]+\.)+[a-z]{2,}$/i.test(email)?email:'',
+  whatsapp:/^[1-9]\d{7,14}$/.test(phone)?phone:''
+ }
+}
+const recipients=channels(window.contatoKovrek)
+const copy=$('#copiar')
+const channelHint=$('#destino')
+if(recipients.email||recipients.whatsapp){
+ copy.className='copy-link'
+ channelHint.textContent='O relato abre no aplicativo escolhido. Revise a mensagem e confirme o envio por lá.'
+}
+if(!recipients.email)$('#whatsapp').classList.add('primary')
+function hasStory(){
+ if(field.value.trim())return true
+ response.textContent='Descreva a tarefa para continuar.'
+ field.focus()
+ return false
+}
+function draftLink(channel,story){
+ const recipient=recipients[channel]
+ if(!recipient||!story.trim())return ''
+ const text='Olá, equipe da Kovrek! Quero conversar sobre uma automação sob medida.\n\n'+story.trim()
+ if(channel==='whatsapp')return 'https://wa.me/'+recipient+'?text='+encodeURIComponent(text)
+ const subject=encodeURIComponent('Automação sob medida • Meu relato')
+ return 'mailto:'+recipient+'?subject='+subject+'&body='+encodeURIComponent(text.replace(/\r?\n/g,'\r\n'))
+}
+for(const channel of ['email','whatsapp']){
+ if(!recipients[channel])continue
+ const button=$('#'+channel)
+ button.hidden=false
+ button.onclick=()=>{
+  if(!hasStory())return
+  const link=document.createElement('a')
+  link.href=draftLink(channel,field.value)
+  link.rel='noopener noreferrer'
+  if(channel==='whatsapp')link.target='_blank'
+  link.click()
+  response.textContent='Se o aplicativo não abrir, copie o relato para usar depois.'
+ }
+}
+field.addEventListener('input',()=>{response.textContent=''})
+copy.onclick=async()=>{
+ if(!hasStory())return
  try{await navigator.clipboard.writeText(field.value);response.textContent='Relato copiado. Nenhum dado foi enviado.'}
  catch{field.select();response.textContent='Texto selecionado. Use a opção Copiar do seu dispositivo.'}
 }

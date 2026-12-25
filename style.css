@@ -70,8 +70,6 @@ small{font:700 12px Arial;letter-spacing:.13em;text-transform:uppercase;color:va
 .motion .offer>*{animation:arrive .72s var(--in) both}
 .motion .offer p{animation-delay:95ms}
 .motion .actions{animation-delay:190ms}
-.motion .note{animation:request-in .85s var(--settle) backwards;animation-delay:calc(280ms + var(--i)*320ms)}
-@keyframes request-in{from{opacity:0;translate:0 30px;scale:.82;filter:blur(4px)}}
 @keyframes arrive{from{opacity:0;translate:0 28px}}
 #processo{position:relative;background:#201a16;color:#fffaf3}
 .stage{position:relative;min-height:100svh;background:radial-gradient(ellipse at 73% 46%,#5e2e1c,#201a16 53%);overflow:clip;gap:4vw}
@@ -122,6 +120,22 @@ label{display:block;font-size:clamp(21px,2.2vw,44px);letter-spacing:-.04em}
 textarea{width:100%;display:block;font:18px Arial;margin:22px 0;border:1px solid #b3a69b;border-radius:19px;color:white;background:#352d28;padding:20px;height:146px;resize:vertical}
 textarea::placeholder{color:#dbcfc6}
 .form p{font-size:15px;color:#e3d6cc;margin-top:16px}
+.form #orientacao{margin-top:10px;text-wrap:pretty}
+.contact-actions [hidden]{display:none}
+.form [role=status]:empty{margin:0}
+.form [role=status]{font-weight:600;color:#ffbf94;margin-top:8px}
+.contact-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.contact-actions .pill:not(.primary){border:1px solid #c99777;color:#ffcbab}
+.contact-actions .pill:not(.primary):hover{background:#fff1}
+.contact-actions .copy-link{gap:7px;min-height:44px;font-size:15px;font-weight:600;color:#ffbd90}
+.contact-actions .copy-link:hover{text-decoration:underline;text-underline-offset:4px}
+#copiar svg{width:19px;height:19px;stroke-width:2.4}
+@media(max-width:520px){
+ .contact-actions{column-gap:8px}
+ .contact-actions .pill{padding:0 14px;min-height:46px;gap:8px;font-size:14px}
+ .contact-actions .pill svg{width:16px;height:16px}
+ .form #destino{margin-top:10px}
+}
 footer{padding-block:28px;border-top:1px solid #fff3}
 footer .brand{font-size:25px}
 @media(max-width:1040px){
@@ -192,6 +206,7 @@ footer .brand{font-size:25px}
  .note:nth-child(3){bottom:23%}
 }
 .static.motion #thread{position:absolute;width:min(420px,100vw);height:min(420px,100vw)}
+@media(min-width:801px){.static .sculpture{width:min(46vw,max(390px,70svh))}}
 .static{overflow-x:clip}
 .static.motion .notes{position:absolute}
 .static .hero,.static .stage{height:auto}
@@ -207,20 +222,16 @@ footer .brand{font-size:25px}
 
 .motion .notes{position:fixed;left:0;top:0;pointer-events:none;z-index:5}
 
-.motion .note:nth-child(1){top:3%;right:-4%;rotate:6deg}
-.motion .note:nth-child(2){top:auto;right:auto;left:-4%;bottom:13%;rotate:-5deg}
-.motion .note:nth-child(3){left:auto;bottom:3%;right:0;rotate:4deg}
+.motion .notes .note{inset:0 auto auto 0;rotate:none;white-space:nowrap;width:max-content}
+.examples-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .run .answer p{transition:none}
 @media(max-width:800px){
- .motion .note:nth-child(1){right:-6%}
- .motion .note:nth-child(2){left:-7%;bottom:17%}
- .motion .note:nth-child(3){right:-5%;bottom:0}
  .run .steps{min-height:46svh}
  .run .stage{justify-content:start;padding-top:4svh}
 }
-@media(max-width:365px){
- .motion .note:nth-child(1){right:-8%}
- .motion .note:nth-child(2){left:-12%}
+@media(min-width:801px) and (max-width:1050px){
+ .motion .notes .note{padding:10px 12px;gap:7px;font-size:12px;border-radius:15px}
+ .motion .notes .note svg{width:25px;height:25px}
 }
 footer{position:relative;z-index:7}
 #contato h2{position:relative;z-index:6}
