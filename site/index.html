@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="assets/mark.svg">
 <title>Kovrek — Automação sob medida</title>
-<link rel="stylesheet" href="style.css?v=percurso4">
+<link rel="stylesheet" href="style.css?v=setores5">
 </head>
 <body id="inicio">
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -70,24 +70,52 @@
   </div>
  </div>
 </section>
-<section id="setores">
- <div class="lead"><div><small>Aplicações por setor</small><h2>O que se repete<br><em>na sua empresa?</em></h2></div><p>Uma visita, uma consulta, uma proposta. Veja como um pedido pode avançar em cada rotina.</p></div>
- <div class="cases">
-  <section class="example">
-   <div class="sample" aria-hidden="true"><div class="linework"></div><div class="chat">Podemos marcar uma visita?</div><div class="reply">Pedido recebido</div></div>
-   <div class="caption"><svg><use href="#imovel"/></svg><h3>Imobiliárias</h3><p>Distribuir pedidos de visita entre corretores e lembrar a equipe de confirmar cada horário.</p><a href="#contato">Falar sobre visitas <svg><use href="#seta"/></svg></a></div>
+<section class="industries" aria-labelledby="sectorHeading">
+ <div id="setores"></div>
+ <div class="showcase">
+  <div class="lead">
+   <small>Aplicações por setor</small>
+   <h2 id="sectorHeading">O que se repete<br><em>na sua empresa?</em></h2>
+   <p>Uma visita, uma consulta, uma proposta. Veja como um pedido pode avançar em cada rotina.</p>
+  </div>
+  <div class="selections" role="group" aria-label="Escolha um setor">
+   <button aria-controls="imobiliarias">Imobiliárias</button>
+   <button aria-controls="clinicas">Clínicas</button>
+   <button aria-controls="energia">Energia solar</button>
+  </div>
+  <div class="orbit" aria-hidden="true">
+   <div class="orbit-bed"></div>
+   <svg viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="42"/>
+    <path class="trace" pathLength="1" d="M 25.31,16.02 A42,42 0 0 1 74.69,83.98"/>
+    <path class="rays" d="M50 22v-5M33 27l-3-4M67 27l3-4M24 39l-5-2M76 39l5-2"/>
+   </svg>
+   <i></i>
+   <div class="pivot"></div>
+  </div>
+  <section class="example" id="imobiliarias">
+   <div class="sample" aria-hidden="true">
+    <div class="request"><svg><use href="#imovel"/></svg><span class="chat">Podemos marcar uma visita?</span></div>
+    <div class="reply">Pedido recebido</div>
+   </div>
+   <div class="caption"><h3>Imobiliárias</h3><p>Distribuir pedidos de visita entre corretores e lembrar a equipe de confirmar cada horário.</p><a href="#contato">Falar sobre visitas <svg><use href="#seta"/></svg></a></div>
   </section>
-  <section class="example">
-   <div class="sample" aria-hidden="true"><div class="linework"></div><div class="chat">Preciso remarcar a consulta.</div><div class="reply">Pedido recebido</div></div>
-   <div class="caption"><svg><use href="#clinica"/></svg><h3>Clínicas</h3><p>Organizar pedidos de reagendamento e sinalizar horários livres para a recepção.</p><a href="#contato">Falar sobre a agenda <svg><use href="#seta"/></svg></a></div>
+  <section class="example" id="clinicas">
+   <div class="sample" aria-hidden="true">
+    <div class="request"><svg><use href="#clinica"/></svg><span class="chat">Preciso remarcar a consulta.</span></div>
+    <div class="reply">Pedido recebido</div>
+   </div>
+   <div class="caption"><h3>Clínicas</h3><p>Organizar pedidos de reagendamento e sinalizar horários livres para a recepção.</p><a href="#contato">Falar sobre a agenda <svg><use href="#seta"/></svg></a></div>
   </section>
-  <section class="example">
-   <div class="sample" aria-hidden="true"><div class="linework"></div><div class="chat">Posso pedir uma proposta?</div><div class="reply">Pedido recebido</div></div>
-   <div class="caption"><svg><use href="#solar"/></svg><h3>Energia solar</h3><p>Conferir quais dados ainda faltam para elaborar uma proposta de instalação.</p><a href="#contato">Falar sobre propostas <svg><use href="#seta"/></svg></a></div>
+  <section class="example" id="energia">
+   <div class="sample" aria-hidden="true">
+    <div class="request"><svg><use href="#solar"/></svg><span class="chat">Posso pedir uma proposta?</span></div>
+    <div class="reply">Pedido recebido</div>
+   </div>
+   <div class="caption"><h3>Energia solar</h3><p>Conferir quais dados ainda faltam para elaborar uma proposta de instalação.</p><a href="#contato">Falar sobre propostas <svg><use href="#seta"/></svg></a></div>
   </section>
  </div>
 </section>
-<div class="bridge" aria-hidden="true"></div>
 <section id="contato">
  <div class="invitation">
   <div class="slot" aria-hidden="true"></div>
@@ -103,5 +131,5 @@
 </section>
 </main>
 <footer><a class="brand" href="#inicio"><svg><use href="#marca"/></svg>Kovrek</a><a href="#inicio">Voltar ao início ↑</a></footer>
-<script src="feixe.js?v=percurso4"></script><script src="app.js?v=percurso4"></script>
+<script src="feixe.js?v=setores5"></script><script src="app.js?v=setores5"></script>
 </body></html>

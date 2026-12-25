@@ -27,12 +27,14 @@ function prepareSheet(i){
  if(sheets[i])return
  const img=sheets[i]=new Image()
  img.decoding='async'
- img.src='assets/feixe-'+i+'.webp'
+ img.src='assets/feixe-'+i+'.webp'+(i>=4?'?v=setores5':'')
  img.decode().then(()=>{img.ready=true}).catch(()=>{})
 }
 function baked(phase,turn,rotation){
- const sheet=phase===0?0:Math.min(5,Math.ceil(phase))
- const frame=Math.round(35*(sheet?phase-sheet+1:turn))
+ const sheet=phase===0?0:Math.min(7,Math.ceil(phase))
+ const grid=sheet<4?6:7
+ const frame=Math.round((grid*grid-1)*(sheet?phase-sheet+1:turn))
+ const id=sheet<4?sheet*36+frame:144+(sheet-4)*49+frame
  if(!compact||!sheets[sheet]?.ready){
   if(preview&&!preview.hidden){preview.hidden=true;surface.style.display=''}
   return false
@@ -43,10 +45,10 @@ function baked(phase,turn,rotation){
   previewPen=preview.getContext('2d',{willReadFrequently:true})
   thread.append(preview)
  }
- if(previousPose!==sheet*36+frame){
+ if(previousPose!==id){
   previewPen.clearRect(0,0,360,360)
-  previewPen.drawImage(sheets[sheet],360*(frame%6),360*Math.floor(frame/6),360,360,0,0,360,360)
-  previousPose=sheet*36+frame
+  previewPen.drawImage(sheets[sheet],360*(frame%grid),360*Math.floor(frame/grid),360,360,0,0,360,360)
+  previousPose=id
  }
  preview.style.transform='rotate('+(-rotation)+'rad)'
  preview.hidden=false
@@ -77,7 +79,8 @@ function loadFrames(){
  // The opening only needs the strands and the knot.
  prepareSheet(1)
  prepareSheet(0)
- if(run&&scrollY>H*.75)for(let i=2;i<=5;i++)prepareSheet(i)
+ if(run&&scrollY>H*.75)for(let i=2;i<=3;i++)prepareSheet(i)
+ if(run&&scrollY>H*5)for(let i=4;i<=7;i++)prepareSheet(i)
 }
 const pin=$('.pin'),intro=$('.intro'),manifest=$('.manifest'),headline=$('.manifest h2')
 const offer=$('.offer'),cards=all('.note'),haze=$('.haze')
@@ -87,7 +90,7 @@ notes.setAttribute('aria-hidden','true')
 document.body.append(notes)
 const slots=all('.slot'),stage=$('.stage'),ring=$('.ring'),labels=all('.dial span')
 const toggles=all('.step button'),answers=all('.answer'),status=$('.status strong')
-const examples=all('.example'),bridge=$('.bridge'),pause=$('#pause')
+const examples=all('.example'),pause=$('#pause')
 const dots=$('#dots'),pen=dots.getContext('2d')
 const changes=[
  ['Visita a confirmar','Aguardando responsável'],
@@ -117,7 +120,7 @@ const smooth=(x,a,b)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 const mix=(a,b,t)=>a+(b-a)*t
 const blend=(a,b,t)=>a.map((v,k)=>mix(v,b[k],t))
 const stops=[3.98,5.14,6.30,7.46]
-let W,H,run,moving,optIn=false,points=[],cache=[],slotsAt=[],sections=[],bottom,stageEnd,bridgeHeight,scrollMax,displayY=scrollY,frame=0,locked=false
+let W,H,run,moving,optIn=false,points=[],cache=[],slotsAt=[],bottom,scrollMax,displayY=scrollY,frame=0,locked=false
 let elapsed=0,previous=performance.now(),jump=null,manual=false,active=0
 // Pulso. Um ponto de luz sai de cada pedido e se perde entre os fios.
 // Coordenadas no quadrado da escultura. A trajetória acompanha a origem do cartão.
@@ -184,72 +187,98 @@ function requests(time,out){
  }
 }
 
-// Percurso. Cada exemplo começa quando chega à área de leitura. A resposta
-// aguarda a digitação e a passagem do pulso, mesmo se a visita começar por uma âncora.
-const sampleRoutes=[
- [22,23,8,76,90,25,78,76],
- [20,28,87,24,12,74,79,72],
- [21,27,22,73,78,20,78,74]
-]
-function exampleView(el,i){
- const path=sampleRoutes[i]
- const line=el.querySelector('.linework')
- line.innerHTML='<svg><path/><path class="trace" pathLength="1"/></svg><i></i>'
+// Setores. A posição da roda controla a troca inteira. Só o pulso que
+// percorre a conversa pode terminar quando o visitante para de rolar.
+const industry=$('.industries'),showcase=$('.showcase'),contact=$('#contato')
+const tabs=all('.selections button'),rail=$('.selections')
+const orbit=$('.orbit'),trace=$('.orbit .trace'),runner=$('.orbit i'),rays=$('.orbit .rays')
+const sectorStops=[1.04,2.37,3.70]
+const panels=examples.map(el=>{
  const chat=el.querySelector('.chat')
- return {el,path,chat,message:chat.textContent,trace:line.querySelector('.trace'),
-         dot:line.querySelector('i'),reply:el.querySelector('.reply'),since:null}
+ return {el,chat,message:chat.textContent,reply:el.querySelector('.reply'),
+  caption:el.querySelector('.caption'),request:el.querySelector('.request'),sample:el.querySelector('.sample')}
+})
+let sectorTop,sectorCenter,sectorIndex=-1,sectorSince=0,sectorFrame,priorSector=-1
+function sectorTime(y){
+ const t=(y-sectorTop)/H
+ const arrival=ramp(t,0,1)
+ const turn=ramp(t,1.28,2.31)+ramp(t,2.61,3.64)
+ const close=ramp(y,bottom-H,bottom)
+ return {t,arrival,turn,close}
 }
-const panels=examples.map(exampleView)
-function sizePath(panel,width,height){
- const {path,trace}=panel
- const coords=path.map((v,i)=>v*(i%2?height:width)/100)
- const d='M'+coords.slice(0,2).join(' ')+' C'+coords.slice(2).join(' ')
- trace.setAttribute('d',d)
- trace.previousElementSibling.setAttribute('d',d)
- // Map the Bézier parameter of the traveling light to actual stroke length.
- const distance=[0]
- let point=cubic(coords,0)
- for(let i=1;i<=80;i++){
-  const [x,y]=cubic(coords,i/80)
-  distance.push(distance[i-1]+Math.hypot(x-point[0],y-point[1]))
-  point=[x,y]
- }
- panel.fraction=distance.map(v=>v/distance[80])
-}
-function panelMotion(panel,i,top,height){
- const {chat,reply,path,message,dot,trace}=panel
- const visible=innerHeight-top
- if(run&&(visible<0||top+height<0)){
-  panel.since=null
+function sectorMotion({t,arrival,turn,close}){
+ if(!run){
+  showcase.removeAttribute('style')
+  contact.removeAttribute('style')
+  showcase.inert=false
+  panels.forEach(({el,caption,chat,request,reply,sample},i)=>{
+   el.inert=false
+   for(const item of [caption,request,reply,sample])item.removeAttribute('style')
+   chat.textContent=panels[i].message
+   reply.textContent=flows[i][2]
+  })
+  sectorIndex=-1
   return
  }
- if(panel.since===null&&visible>Math.min(160,height*.32))panel.since=elapsed
- const clock=panel.since===null?0:Math.max(0,elapsed-panel.since-125*i)
- const cycle=run&&!locked?clock%8400:6700
- const appear=run?smooth(visible,0,Math.min(height*.38,210)):1
- const shift=run?(.5-smooth(visible,0,height+innerHeight))*22:0
- const reset=1-smooth(cycle,7890,8400)
- const typing=smooth(cycle,100,1800)
- const travel=ramp(cycle,1480,4200)
- const bounce=run?Math.sin(clock*Math.PI/2400)*3:0
- const text=message.slice(0,Math.round(mix(message.indexOf(' '),message.length,typing)))
- const state=flows[i][cycle<2440?0:cycle<3930?1:2]
- if(text!==chat.textContent)chat.textContent=text
- chat.toggleAttribute('data-typing',typing<1)
- if(reply.textContent!==state)reply.textContent=state
- const [x,y]=cubic(path,travel)
- dot.style.left=x+'%'
- dot.style.top=y+'%'
- dot.style.opacity=appear*reset*smooth(travel,0,.09)*(1-smooth(travel,.92,1))
- trace.style.strokeDashoffset=1-panel.fraction[Math.round(80*travel)]
- trace.style.opacity=.72*appear*reset
- const shown=smooth(cycle,1420,1880)
- const hit=smooth(cycle,3780,4070)*(1-smooth(cycle,4070,4590))
- chat.style.opacity=appear*reset
- chat.style.transform='translateY('+(shift+bounce+14*(1-appear))+'px)'
- reply.style.opacity=reset*shown
- reply.style.transform='translateY('+(18*(1-shown)-shift-bounce)+'px) scale('+(1+.047*hit)+')'
- reply.style.setProperty('--ping',hit*6+'px')
+ const index=Math.round(turn)
+ const change=sectorIndex!==index
+ if(change){
+  priorSector=sectorIndex
+  sectorIndex=index
+  sectorSince=elapsed
+  tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',i===index))
+  panels.forEach(({el},i)=>el.inert=i!==index)
+ }
+ if(t<.52||close>.7)sectorSince=elapsed
+ const reveal=smooth(arrival,.52,1)*(1-smooth(close,0,.45))
+ const at=Math.min(4.96,Math.max(0,t))
+ if(at!==sectorFrame){
+  sectorFrame=at
+  showcase.inert=arrival<.72||close>.18
+  showcase.style.visibility=arrival<=0||close>=1?'hidden':'visible'
+  if(arrival>0&&arrival<1){
+   const [cx,cy]=slotsAt[1]
+   const radius=Math.hypot(Math.max(cx,W-cx),Math.max(cy,H-cy))
+   showcase.style.clipPath='circle('+(radius*arrival)+'px at '+cx+'px '+cy+'px)'
+  }else showcase.style.clipPath='none'
+  showcase.style.setProperty('--reveal',reveal)
+  showcase.style.opacity=1-smooth(close,.12,.76)
+  contact.style.opacity=smooth(close,W<=800 ? .68 : .47,.94)
+  contact.style.transform=close>0&&close<1?'translateY('+(scrollY-bottom+.11*H*(1-close))+'px)':''
+  contact.style.pointerEvents=close<.65?'none':''
+  rail.style.setProperty('--rail',turn*100+'%')
+  const spin=Math.sin(turn*Math.PI)
+  orbit.style.transform='scale('+(1+.075*spin*spin)+')'
+  const sun=smooth(turn,1.5,2)
+  rays.style.opacity=sun
+  rays.style.transform='scale('+(.74+.26*sun)+')'
+  panels.forEach(({caption,request,reply},i)=>{
+   const slide=clamp(Math.abs(turn-i)*2)*Math.sign(turn-i)
+   caption.style.transform='translateY('+((1-reveal)*18-slide*8)+'px)'
+   request.style.transform='translate3d('+(-14*slide)+'px,'+(-8*slide+12*(1-reveal))+'px,0)'
+   reply.style.transform='translate3d('+(14*slide)+'px,'+(8*slide-12*(1-reveal))+'px,0)'
+  })
+ }
+ if(arrival<=0||close>=1)return
+ const panel=panels[index]
+ const age=locked?2800:elapsed-sectorSince
+ // Finish the label handoff after a partial gesture as well. Leaving a
+ // scroll-controlled cross-fade at 50% would superimpose unreadable copy.
+ panels.forEach(({caption,sample},i)=>{
+  const weight=i===index?smooth(age,55,250):i===priorSector?1-smooth(age,0,100):0
+  caption.style.opacity=sample.style.opacity=weight*reveal
+ })
+ const travel=ramp(age,350,2040)
+ const progress=travel
+ const ink=1-smooth(Math.abs(turn-index),.29,.50)
+ trace.style.opacity=runner.style.opacity=ink
+ const angle=(234+180*progress)*Math.PI/180
+ trace.style.strokeDashoffset=1-progress
+ runner.style.transform='translate(-50%,-50%) rotate('+angle+'rad) translateX(var(--radius))'
+ const step=age<530?0:age<1970?1:2
+ if(panel.reply.textContent!==flows[index][step])panel.reply.textContent=flows[index][step]
+ const hit=smooth(age,1780,2000)*(1-smooth(age,2000,2590))
+ panel.reply.style.setProperty('--ping',hit*7+'px')
 }
 
 function center(el){
@@ -263,8 +292,8 @@ function readingAnchors(){
  const top=el=>el.getBoundingClientRect().top+scrollY
  const steps=run?stops.map(d=>d*H):toggles.map(el=>top(el)-H*.28)
  const middle=run?H*1.7:top(manifest)
- const positions=[0,middle,...steps,top($('#setores')),sections[0].top,
-  bottom-H*.38,scrollMax]
+ const scenes=run?sectorStops.map(d=>sectorTop+d*H):examples.map(el=>top(el))
+ const positions=[0,middle,...steps,...scenes,scrollMax]
  return positions.map(y=>Math.min(scrollMax,Math.max(0,y)))
 }
 function reflowPosition(y,before,after){
@@ -279,7 +308,8 @@ function measure(preserve=false){
  const wasRunning=run
  // The static canvases have intrinsic pixel dimensions. They would stretch
  // the contact grid if measured after switching to the animated layout.
- for(const el of all('.slot canvas'))el.remove()
+ for(const el of all('.slot canvas,.sample canvas'))el.remove()
+ contact.style.transform=''
  const width=root.clientWidth
  viewportHeight=root.clientHeight
  // Short screens keep the opening, but use normal document flow for the story.
@@ -309,32 +339,27 @@ function measure(preserve=false){
   if(cards[0].parentElement!==notes)notes.append(...cards)
   Object.assign(notes.style,{width:size+'px',height:size+'px',left:(x-size/2)+'px',top:(y-size/2)+'px'})
  }else if(cards[0].parentElement===notes)signals.before(...cards)
- // Cache geometry before animation writes. The dial is fixed until its section exits.
- stageEnd=stage.parentElement.getBoundingClientRect().bottom+scrollY-H
- bottom=bridge.getBoundingClientRect().top+scrollY
- bridgeHeight=bridge.offsetHeight
+ // The model stays on one optical axis. Measure its seat relative to the
+ // pinned scene, even when loading from a hash or going backwards.
+ sectorTop=industry.getBoundingClientRect().top+scrollY
+ bottom=contact.getBoundingClientRect().top+scrollY
+ sectorCenter=center($('.pivot'))
+ sectorCenter[1]-=showcase.getBoundingClientRect().top
+ sectorFrame=undefined
  scrollMax=root.scrollHeight-viewportHeight
- sections=examples.map((el,i)=>{
-  const box=el.getBoundingClientRect()
-  const sample=el.querySelector('.sample').getBoundingClientRect()
-  sizePath(panels[i],sample.width,sample.height)
-  return {top:box.top+scrollY,height:box.height,
-          x:sample.x+sample.width/2,y:sample.y+scrollY+sample.height/2,
-          size:Math.min(sample.width,sample.height)}
- })
  anchors=readingAnchors()
  if(preserve&&old&&old.some((n,i)=>Math.abs(n-anchors[i])>1)){
   const target=reflowPosition(priorY,old,anchors)
   if(Math.abs(target-scrollY)>1)scrollTo(0,target)
  }
- displayY=scrollY
+ displayY=wheelY=scrollY
  cache=[]
  thread.hidden=!moving;dots.hidden=!run
  loadFrames()
  if(!run){
-  slots.forEach((slot,i)=>{
+  slots.concat(panels.map(p=>p.sample)).forEach((slot,i)=>{
    if(moving&&i===0)return
-   draw([0,2,5][i],.1,.09,0,.5)
+   draw([0,2,7,4,5,6][i],.1,.09,0,.5)
    const copy=document.createElement('canvas')
    copy.width=copy.height=surface.width
    copy.getContext('2d').drawImage(surface,0,0)
@@ -425,23 +450,6 @@ function opening(time,d){
  const sway=.28*Math.sin(orbit)*strength*(1-loose)
  return {loose,turn,sway}
 }
-// Shrink at the source, travel down the outer margin and open inside the
-// next sample. Interpolate the three axes separately to keep text clear.
-function transfer(from,to,t,right){
- if(t<=0)return from
- if(t>=1)return to
- const leave=smooth(t,0,.36),arrive=smooth(t,.64,1)
- const edge=right?W*.972:W*.028
- const bead=Math.min(36,W*.039)
- return [
-  mix(mix(from[0],edge,leave),to[0],arrive),
-  mix(from[1],to[1],smooth(t,.23,.77)),
-  mix(mix(from[2],bead,leave),to[2],arrive)
- ]
-}
-function samplePose(section,y){
- return [section.x,section.y-y,section.size*.79]
-}
 function render(y=scrollY){
  readY=scrollY
  const d=run?y/H:0
@@ -451,8 +459,9 @@ function render(y=scrollY){
  const out=smooth(d,.02,.56),enter=ramp(d,.45,.91)
  const bloom=ramp(d,2.94,3.48),open=smooth(d,3.05,3.85)
  const value=run?stops.slice(0,3).reduce((v,s)=>v+ramp(d,s+.14,s+1.02),0):2
- const depart=stageEnd-.19*H
- const end=run?clamp((y-depart)/(sections[0].y-H*.50-depart)):0
+ const story=sectorTime(y)
+ if(run||!cache[4])sectorMotion(story)
+ cache[4]=true
  if(cache[2]!==Math.min(d,3.85)){
   cache[2]=Math.min(d,3.85)
   offer.inert=run&&d>.34
@@ -483,9 +492,11 @@ function render(y=scrollY){
  requests(elapsed,out)
  aperture(open)
  dial(value,run&&d>=3.48&&d<8.54)
+ const disableStage=run&&(open<.48||story.arrival>.48)
+ if(stage.inert!==disableStage)stage.inert=disableStage
  if(moving&&(run||scrollY<intro.offsetHeight)){
   const {loose,turn,sway}=opening(elapsed,d)
-  if(compact&&d>.75&&!sheets[2])loadFrames()
+  if(compact&&((d>.75&&!sheets[2])||(d>5&&!sheets[4])))loadFrames()
   const approach=ramp(d,0,.84)
   const middle=[W*.5,H*.205,Math.min(W*.38,H*.27)]
   let pose=blend(slotsAt[0],middle,approach)
@@ -494,53 +505,43 @@ function render(y=scrollY){
   // Keep the knot inside the viewport on the arc to the manifesto.
   pose[1]=Math.max(pose[1],pose[2]*.43)
   pose=blend(pose,[W*.5,H*.5,Math.min(W,H)*1.09],bloom)
-  // Track the real, animated accordion layout. Follow the dial even when it moves.
-  if(d>=3.27){
-   const destination=slotsAt[1].slice()
-   destination[1]-=Math.max(0,y-stageEnd)
-   pose=blend(pose,destination,ramp(d,3.27,3.93))
-  }
-  let close=0
-  if(end>0){
-   if(end<1)pose[1]=Math.max(pose[1],H*.16)
-   let current=sections[0]
-   pose=transfer(pose,samplePose(current,y),end,true)
-   // Panels sharing a row share a single stop. A second turn on the same
-   // scroll interval would send the bundle outside the screen on tablets.
-   for(const next of sections.slice(1)){
-    if(next.top<=current.top+1)continue
-    const t=(y+H*.5-current.y)/(next.y-current.y)
-    pose=transfer(pose,samplePose(next,y),t,W<=800)
-    current=next
-   }
-   const landing=bottom-H*.24
-   const settle=(y+H*.5-current.y)/(landing+H*.5-current.y)
-   pose=transfer(pose,[W/2,bottom+bridgeHeight*.45-y,Math.min(W*.62,H*.5)],settle,W<=800)
+  if(d>=3.27)pose=blend(pose,slotsAt[1],ramp(d,3.27,3.93))
+  let morph=0,bank=0
+  if(run&&story.arrival>0){
+   const {arrival,turn,close}=story
+   morph=arrival+turn+close
+   pose=blend(pose,sectorCenter,arrival)
+   // Small push-in on the turn. The silhouette always stays in the orbit.
+   const accent=Math.sin(Math.PI*morph)
+   pose[2]*=1+.085*accent*accent
+   bank=.11*accent
    const target=slotsAt[2].slice()
-   close=ramp(y,landing,Math.min(scrollMax,target[1]-H*.20))
-   target[1]-=y
-   pose=blend(pose,target,close)
+   target[1]-=Math.max(bottom,y)
+   pose=blend(pose,target,1-Math.pow(1-close,1.4))
+   pose[1]-=Math.sin(close*Math.PI)*H*.085
   }
-  const phase=loose+(run?value:0)+ease(end)+close
+  const phase=loose+(run?value:0)+morph
   const size=pose[2]
-  thread.style.setProperty('--ember',1-smooth(size,Math.min(36,W*.039),Math.min(87,W*.2)))
   thread.style.transform='translate3d('+(pose[0]-size/2)+'px,'+(pose[1]-size/2+3*breathe)+'px,0) scale('+(size/420)+')'
   thread.style.setProperty('--shadow',1-enter)
-  const rotation=(1-start)*-.48+sway+approach*1.6*(1-open)+.08*breathe
+  const rotation=(1-start)*-.48+sway+approach*1.6*(1-open)+(.08-.047*Math.sin(Math.PI*morph/4))*breathe+bank
   const camera=mix(turn,1,Math.sin(Math.PI*approach))
   if(!baked(phase,camera,rotation)){
-   const yaw=.13*breathe+.61*camera+.34*Math.sin(((run?value:0)+loose)*Math.PI)
+   const yaw=.13*breathe+.61*camera+(phase>3 ? .28 : .34)*Math.sin(phase*Math.PI)
    draw(phase,yaw,.18*(1-ramp(value,1,2))+.06*breathe,rotation,beat)
   }
  }
- // MOTION • Pulso. Sem envio e sem dados de clientes.
- if(!run&&cache[4])return
- panels.forEach((panel,i)=>{
-  const {top,height}=sections[i]
-  panelMotion(panel,i,top-y,height)
- })
- cache[4]=true
 }
+tabs.forEach((el,i)=>{
+ el.onclick=()=>go(sectorTop+sectorStops[i]*H)
+ el.onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
+  e.preventDefault()
+  const next=e.key==='Home'?0:e.key==='End'?2:(i+(e.key==='ArrowLeft'?2:1))%3
+  tabs[next].focus({preventScroll:true})
+  tabs[next].click()
+ }
+})
 function setAnswer(i,open){
  toggles[i].setAttribute('aria-expanded',open)
  answers[i].setAttribute('aria-hidden',!open)
@@ -552,6 +553,7 @@ function go(position){
  const duration=clamp(Math.abs(delta)/(H*4))*820+520
  jump={y:scrollY,delta,duration,at:performance.now()}
 }
+let wheelY=scrollY
 function stop(){jump=null}
 function tick(now){
  if(!manual)budget(now-previous)
@@ -574,9 +576,19 @@ function tick(now){
   const actual=scrollY
   // Smooth wheel notches inside sticky scenes. Native scrolling, anchor jumps,
   // touches and the normal-flow layout retain their own positions.
-  const follow=run&&!jump&&!locked&&actual>0&&actual<7.7*H&&Math.abs(actual-displayY)<H*.55&&
-    !touchScroll&&Math.abs(actual-displayY)>.35
-  displayY=follow?mix(displayY,actual,1-Math.exp(-dt/46)):actual
+  const delta=Math.abs(actual-displayY)
+  const follow=run&&!jump&&!locked&&!touchScroll&&actual>0&&actual<=bottom+4&&delta>.35
+  if(follow&&actual>=sectorTop-H*.25&&(delta<H*.55||wheelActive)){
+   // Two damped steps soften both ends of a wheel notch. The DOM and mesh
+   // sample the same position; native touch inertia needs no second filter.
+   const k=1-Math.exp(-dt/48)
+   wheelY=mix(wheelY,actual,k)
+   displayY=mix(displayY,wheelY,k)
+  }else{
+   displayY=follow&&delta<H*.55?mix(displayY,actual,1-Math.exp(-dt/46)):actual
+   wheelY=displayY
+   wheelActive=false
+  }
   if(!locked||jump||frame!==displayY)render(displayY)
   frame=displayY
  }
@@ -591,9 +603,11 @@ toggles.forEach((el,i)=>el.onclick=()=>{
 all('a[href="#processo"]').forEach(el=>el.onclick=e=>{
  if(run){e.preventDefault();go(stops[0]*H);jump.focus=toggles[0]}
 })
-let touchScroll=false
-for(const event of ['wheel','touchstart','keydown'])addEventListener(event,()=>{
- touchScroll=event==='touchstart'
+let touchScroll=false,wheelActive=false
+for(const event of ['wheel','pointerdown','touchstart','keydown'])addEventListener(event,e=>{
+ if(e.defaultPrevented)return
+ wheelActive=event==='wheel'
+ touchScroll=event==='touchstart'||e.pointerType==='touch'
  stop()
 },{passive:true})
 function syncPause(){
