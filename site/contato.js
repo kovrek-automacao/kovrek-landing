@@ -1,7 +1,3 @@
-// Canais públicos da Kovrek. Cada campo vazio mantém o respectivo botão oculto.
-// Informe o endereço de e-mail e o WhatsApp com código do país, DDD e número.
-// Não coloque senhas, tokens ou outras credenciais neste arquivo.
-window.contatoKovrek = {
-  email: '',
-  whatsapp: ''
-}
+// URL HTTPS do serviço de envio. Vazio mantém o resumo somente no dispositivo.
+// Destinos, chaves e credenciais ficam exclusivamente no servidor. Ver docs/contato.md.
+window.contatoKovrek = { endpoint: '' }

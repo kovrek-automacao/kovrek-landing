@@ -1,100 +1,135 @@
-// Exercise the published markup with local fixtures. Intercept every draft
-// before navigation. Never open an email client or send a WhatsApp message.
+// Playwright. Exercita a página local, sem abrir aplicativos ou enviar mensagens.
 const {chromium}=require('playwright')
-const fs=require('node:fs')
-const assert=require('node:assert/strict')
+const fs=require('node:fs'),assert=require('node:assert/strict')
 const url=process.argv[2]||'http://127.0.0.1:4327/'
-const dir=process.argv[3]||'review/orbita/testes'
+const dir=process.argv[3]||'review/conversa/testes'
 fs.mkdirSync(dir,{recursive:true})
-const email='qa+kovrek@example.invalid',whatsapp='+1 (202) 555-0140'
-const story='Orçamento & aprovação #1? 50% + prazo.\nTambém faço a conferência.\n&bcc=teste'
-const cases=[
- ['local',null,[]],
- ['dois',{email,whatsapp},['email','whatsapp']],
- ['email',{email},['email']],
- ['whatsapp',{whatsapp},['whatsapp']],
- ['invalido',{email:email+'\nbcc=x',whatsapp:'123?text=x'},[]]
-]
+const endpoint='https://teste.invalid/relatos'
+const story='Quando um pedido chega, preciso conferir os dados e cobrar uma aprovação.'
+const long='\n<em>Rascunho</em> & dúvidas — '.repeat(1800)
 ;(async()=>{
  const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--disable-webgl']})
  const results=[]
- for(const [name,config,buttons] of cases){
-  const p=await b.newPage({viewport:{width:375,height:812},hasTouch:true})
-  const errors=[]
+ for(const [width,height,online] of [[375,812,false],[1366,820,false],[375,812,true],[320,568,false],[820,680,false]]){
+  const errors=[],calls=[],mobile=width<=800
+  const p=await b.newPage({viewport:{width,height},hasTouch:mobile,isMobile:mobile,
+    reducedMotion:online||width===820?'reduce':'no-preference'})
+  p.setDefaultTimeout(45000)
   p.on('pageerror',e=>errors.push(String(e)))
-  await p.route('**/*',route=>{
-   const u=new URL(route.request().url())
-   if(u.origin!==new URL(url).origin){
-    errors.push('Unexpected external request')
+  await p.route('**/*',async route=>{
+   const request=route.request(),u=new URL(request.url())
+   if(online&&u.href===endpoint){
+    const {id,data}=request.postDataJSON()
+    calls.push({id,data})
+    const ok=calls.length===2
+    return route.fulfill({status:ok?200:502,headers:{'Access-Control-Allow-Origin':new URL(url).origin},
+     json:{id,email:true,whatsapp:ok}})
+   }
+   if(u.origin!==new URL(url).origin||request.method()!=='GET'){
+    errors.push('Unexpected request '+u.origin)
     return route.abort()
    }
-   if(config&&u.pathname.endsWith('/contato.js'))return route.fulfill({contentType:'application/javascript',body:'window.contatoKovrek='+JSON.stringify(config)})
+   if(online&&u.pathname.endsWith('/contato.js'))
+    return route.fulfill({contentType:'application/javascript',body:'window.contatoKovrek='+JSON.stringify({endpoint})})
    return route.continue()
   })
-  await p.addInitScript(()=>{
-   window.drafts=[]
-   HTMLAnchorElement.prototype.click=function(){drafts.push({href:this.href,target:this.target,rel:this.rel})}
-   Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}})
-  })
   await p.goto(url+'#contato')
-  await p.waitForFunction(()=>+contact.style.opacity===1)
-  const getState=()=>p.evaluate(()=>({
-   channels:all('.contact-actions button:not([hidden])').map(el=>el.id),
-   primary:$('.contact-actions .primary:not([hidden])').id,
-   drafts:window.drafts,story:field.value,message:response.textContent
-  }))
-  const initial=await getState()
-  assert.deepEqual(initial.channels,[...buttons,'copiar'])
-  assert.equal(initial.primary,initial.channels[0])
-  if(config===null||name==='dois'){
-   for(const [width,height] of [[375,812],[1366,820],[360,640],[820,680],[320,568]]){
-    await p.setViewportSize({width,height})
-    await p.waitForFunction(w=>W===w,width)
-    await p.evaluate(()=>{scrollTo(0,contact.offsetTop);render()})
-    const metrics=await p.evaluate(()=>({
-     overflow:root.scrollWidth>W,
-     inBounds:all('.contact-actions button:not([hidden])').every(b=>{
-      const r=b.getBoundingClientRect()
-      return r.left>=0&&r.right<=W&&r.height>=44
-     })
-    }))
-    assert(!metrics.overflow&&metrics.inBounds,JSON.stringify({width,metrics}))
-    await p.screenshot({path:dir+'/'+width+'-contato-'+name+'.jpg',quality:94})
-   }
-   await p.setViewportSize({width:375,height:812})
-   await p.waitForFunction(()=>W===375)
+  const loc=s=>p.locator(s)
+  const click=s=>mobile?loc(s).tap():loc(s).click()
+  const fill=(s,text)=>loc(s).fill(text)
+  const next=()=>click('#avancar')
+  const path=dir+'/'+width+(online?'-simulado':'')
+  const check=async(stage)=>{
+   await p.waitForFunction(()=>!document.querySelector('.scene:not([hidden])').getAnimations({subtree:true}).length)
+   const info=await p.evaluate(()=>{
+    const form=document.querySelector('.form')
+    const active=[...form.querySelectorAll('.scene')].findIndex(e=>!e.hidden)
+    const targets=[...form.querySelectorAll('input,select,textarea,button')].filter(e=>e.offsetHeight)
+    return {active,min:Math.min(...targets.map(e=>Math.min(e.offsetHeight,e.offsetWidth))),
+     overflow:document.documentElement.scrollWidth>innerWidth||form.scrollWidth>form.clientWidth+1,
+     reduced:!form.getAnimations({subtree:true}).length,focus:document.activeElement.tagName}
+   })
+   assert.equal(info.active,stage)
+   assert(!info.overflow&&info.min>=44,JSON.stringify({width,stage,...info}))
+   if(online||width===820)assert(info.reduced)
+   if([375,1366].includes(width))await p.screenshot({path:path+'-passo'+(stage+1)+'.jpg',quality:93})
+   return info.min
   }
-  await p.locator('#dor').fill('   ')
-  await p.locator('#'+initial.primary).tap()
-  assert(await p.evaluate(()=>document.activeElement===field&&response.textContent.length>0&&drafts.length===0))
-  await p.locator('#dor').fill(story)
-  assert.deepEqual((await getState()).drafts,[])
-  for(const channel of buttons){
-   await p.locator('#'+channel).focus()
-   await p.keyboard.press('Enter')
-   const state=await getState()
-   assert.equal(state.story,story)
-   const draft=state.drafts.at(-1),link=new URL(draft.href)
-   assert(draft.rel.includes('noreferrer'))
-   if(channel==='email'){
-    assert.equal(link.protocol,'mailto:')
-    assert.equal(link.pathname,email)
-    assert.deepEqual([...link.searchParams.keys()],['subject','body'])
-    assert(link.searchParams.get('body').replaceAll('\r','').endsWith(story))
-   }else{
-    assert.equal(link.origin,'https://wa.me')
-    assert.equal(link.pathname,'/12025550140')
-    assert.deepEqual([...link.searchParams.keys()],['text'])
-    assert(link.searchParams.get('text').endsWith(story))
-    assert.equal(draft.target,'_blank')
-   }
+  await p.waitForFunction(()=>!run||previousPose===388)
+  const sizes=[await check(0)]
+  await next()
+  assert(await loc('#dor').evaluate(e=>document.activeElement===e&&e.getAttribute('aria-invalid')==='true'))
+  assert.equal(await loc('#dor').getAttribute('maxlength'),null)
+  if(!mobile){
+   await loc('.choices button:first-child').focus()
+   await p.keyboard.press('Space')
+   await p.keyboard.press('Tab')
+   assert(await loc('.choices button:nth-child(2)').evaluate(e=>e.matches(':focus-visible')&&getComputedStyle(e).outlineWidth==='3px'))
+   await p.screenshot({path:path+'-teclado.jpg',quality:93})
+   await p.keyboard.press('Space')
+  }else{
+   await click('.choices button:first-child')
+   await click('.choices button:nth-child(2)')
   }
-  await p.locator('#copiar').tap()
-  assert(await p.evaluate(()=>copied===field.value))
-  assert.equal((await getState()).drafts.length,buttons.length)
+  const extra=width===320||online?long:''
+  if(extra){
+   await loc('#dor').evaluate((el,t)=>{el.value=t;el.dispatchEvent(new Event('input',{bubbles:true}))},story+extra)
+  }else await fill('#dor',story)
+  await next()
+  sizes.push(await check(1))
+  await next()
+  assert(await loc('#ramo').evaluate(e=>document.activeElement===e))
+  await fill('#ramo','Comércio')
+  await fill('#area','Compras')
+  await loc('#frequencia').selectOption({label:'Todos os dias'})
+  await next()
+  sizes.push(await check(2))
+  await fill('#duvidas','Posso conferir tudo antes de aprovar?')
+  assert.equal(await loc('#nome').isVisible(),online)
+  if(online){
+   await fill('#nome','Teste')
+   await fill('#resposta','invalido')
+   await next()
+   assert(await loc('#resposta').evaluate(e=>document.activeElement===e))
+   await loc('#canal').selectOption('WhatsApp')
+   await fill('#resposta','(00) 00000-0000')
+  }
+  await next()
+  sizes.push(await check(3))
+  assert.equal(await loc('#avancar').innerText(),'Enviar')
+  assert.equal(await loc('#avancar').isDisabled(),!online)
+  assert.equal(await loc('#resumo em').count(),0)
+  assert((await loc('#resumo').textContent()).includes((story+extra).trim()))
+  if([375,1366].includes(width)){
+   await loc('#avancar').scrollIntoViewIfNeeded()
+   await p.screenshot({path:path+'-resumo.jpg',quality:93})
+  }
+  await click('#resumo section:nth-child(2) button')
+  assert.equal(await loc('#ramo').inputValue(),'Comércio')
+  await fill('#area','Conferência de pedidos')
+  await next()
+  assert((await loc('#resumo').textContent()).includes('Conferência de pedidos'))
+  const download=p.waitForEvent('download')
+  await click('#baixar')
+  const text=fs.readFileSync(await (await download).path(),'utf8')
+  assert(text.includes((story+extra).trim())&&text.includes('Repetir tarefas, Cobrar respostas')&&text.includes('Posso conferir'))
+  assert.equal(calls.length,0)
+  if(online){
+   await next()
+   await p.waitForFunction(()=>document.querySelector('[role=status]').textContent.includes('ainda não confirmou'))
+   assert(await loc('#avancar').isEnabled())
+   await next()
+   await p.waitForFunction(()=>document.querySelector('[role=status]').textContent.includes('Relato enviado'))
+   assert(await loc('#avancar').isDisabled())
+   assert.equal(calls.length,2)
+   assert.deepEqual(calls[0],calls[1])
+   assert.equal(calls[1].data.relato,(story+extra).trim())
+  }
   assert.deepEqual(errors,[])
-  results.push({name,channels:initial.channels,primary:initial.primary,drafts:buttons.length,errors})
-  console.log(name,'ok')
+  const row={width,height,minTouch:Math.min(...sizes),mode:online?'simulated':'local',download:text.length,
+   edit:true,validation:true,keyboard:!mobile,simulatedPosts:calls.length,errors}
+  console.log(row)
+  results.push(row)
   fs.writeFileSync(dir+'/contato.json',JSON.stringify(results,null,2))
   await p.close()
  }

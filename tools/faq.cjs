@@ -16,7 +16,7 @@ fs.mkdirSync(dir,{recursive:true})
   p.on('response',r=>{if(!r.ok())errors.push(r.url())})
   const shot=label=>p.screenshot({path:dir+'/'+width+'-faq-'+label+'.jpg',quality:94})
   const settle=()=>p.waitForFunction(()=>!pageFAQ.getAnimations({subtree:true}).length&&
-    (!run||Math.abs(displayY-scrollY)<1&&+pageFAQ.style.getPropertyValue('--list')>.99))
+    (!run||Math.abs(displayY-scrollY)<1&&getComputedStyle($('.questions')).opacity==='1'))
   await p.goto(url+(mobile?'#faq':''))
   if(!mobile){
    await p.locator('nav a[href="#faq"]').focus()
@@ -109,7 +109,9 @@ fs.mkdirSync(dir,{recursive:true})
   }
   await p.waitForURL('**/#contato')
   await p.waitForFunction(()=>!run||previousPose===388&&Math.abs(displayY-scrollY)<1)
-  assert(await p.evaluate(()=>field.placeholder===defaultHint&&field.getBoundingClientRect().top<innerHeight&&
+  assert(await p.evaluate(()=>field.placeholder===defaultHint&&
+   $('.choices button').getBoundingClientRect().bottom<=innerHeight&&
+   field.getBoundingClientRect().bottom+scrollY<=root.scrollHeight&&
    (!run||Math.abs(center(slots[2])[1]-center(thread)[1])<3.2)))
   await p.emulateMedia({reducedMotion:'reduce'})
   await p.waitForFunction(()=>!run&&!moving&&seat.querySelector('canvas')&&thread.hidden)
