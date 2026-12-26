@@ -770,6 +770,8 @@ for(const event of ['wheel','pointerdown','touchstart','keydown'])addEventListen
 },{passive:true})
 function syncPause(){
  root.classList.toggle('paused',locked)
+ // Leave a readable wordmark even if paused in the very first stroke.
+ if(locked||!moving)for(const brand of all('.brand'))brand.classList.remove('assinar','acender')
  pause.setAttribute('aria-pressed',locked||!moving)
  pause.setAttribute('aria-label',!moving?'Ativar animações':locked?'Retomar animações':'Pausar animações')
 }
@@ -805,6 +807,28 @@ thread.addEventListener('webglcontextlost',event=>{
  measure()
 },true)
 measure()
+// The header starts in CSS on the first paint. Sign the footer once, just
+// before it enters view. Reaching either link again only sends a light pulse.
+if('IntersectionObserver' in window){
+ const entrance=new IntersectionObserver(([entry])=>{
+  if(!entry.isIntersecting)return
+  entrance.disconnect()
+  if(moving&&!locked)entry.target.classList.add('assinar')
+ },{rootMargin:'0px 0px 16px'})
+ entrance.observe($('footer .brand'))
+}
+for(const brand of all('.brand')){
+ const illuminate=()=>{
+  if(!moving||locked||brand.getAnimations({subtree:true}).length)return
+  brand.classList.remove('assinar')
+  brand.classList.add('acender')
+ }
+ brand.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')illuminate()})
+ brand.addEventListener('focus',()=>{if(brand.matches(':focus-visible'))illuminate()})
+ brand.addEventListener('animationend',e=>{
+  if(e.animationName==='kv-onda'&&e.target.matches(':last-child'))brand.classList.remove('acender')
+ })
+}
 // The keyboard can temporarily shrink the layout viewport. Wait until the
 // field loses focus, but handle a real orientation change immediately.
 function resize(){
