@@ -1,3 +1,51 @@
+// The opening has its own knot and loose strands (-1 and -2). From the knot
+// the same three tubes turn into the four process drawings, then the sectors.
+// Two 8 × 9 sheets share the 71 samples between each pair of quarter turns.
+const bundleSheets=[
+ {from:-1,to:-1,columns:6,count:36,id:0},
+ {from:-1,to:-2,columns:6,count:36,id:36},
+ {from:-1,to:1,columns:8,count:71,id:389},
+ {from:1,to:3,columns:8,count:71,id:460},
+ ...Array.from({length:5},(_,i)=>({from:3+i,to:4+i,columns:7,count:49,id:144+49*i}))
+]
+function bundleCamera(phase,turn=0){
+ return {
+  yaw:.61*turn+(phase>3?.28:.34)*Math.sin(phase*Math.PI),
+  tilt:.18*Math.min(1,Math.max(0,-phase))
+ }
+}
+
+// The same curves locate the animated request and the metal controls.
+function processPath(mode,t,j){
+ const bez=(a,b,c,d,u)=>a*(1-u)**3+3*b*u*(1-u)**2+3*c*u*u*(1-u)+d*u**3
+ if(mode===0){
+  // Two turned rims and a single folded glass contour, pinched at the wait.
+  if(j!==1)return [(t-.5)*1.09,j===0?.615:-.615,.04]
+  const side=t<.5?1:-1
+  const s=t<.5?t*2:(t-.5)*2
+  const u=Math.min(s,1-s)*2
+  const x=u<.34?bez(0,.35,.414,.414,u/.34):bez(.414,.414,.085,.085,(u-.34)/.66)
+  const y=u<.34?bez(.476,.476,.49,.394,u/.34):bez(.394,.23,.135,0,(u-.34)/.66)
+  return [side*x,side*(s<.5?y:-y),-.04+.064*Math.sin(u*Math.PI)]
+ }
+ if(mode===1){
+  // One input, one decision, two possible destinations.
+  if(j===0)return [-.68+t*.56,0,0]
+  const u=j===1?1-t:t
+  return [bez(-.12,.40,.055,.596,u),(j===1?1:-1)*.418*u*u*(3-2*u),0]
+ }
+ if(mode===2){
+  // Cubic control points from kv-haste, kv-volta and kv-laco in index.html.
+  if(j===0)return [(6-25)*.031,(36*t-18)*.031,-.20]
+  const back=j===1,u=back?t:1-t
+  const v=u<.66?u/.66:(u-.66)/.34
+  const x=u<.66?bez(44,31,29,16.5,v):bez(16.5,10.8,7,7,v)
+  const y=u<.66?bez(5.5,5.5,32.7,32.7,v):bez(32.7,32.7,28.8,24,v)
+  return [(x-25)*.031,(24-y)*.031*(back?1:-1),(back?-.115:.165)*Math.sin(u*Math.PI)]
+ }
+ // Three independent rails. Keep the outer ends inside the circular scale.
+ return [(j===1?.5-t:t-.5)*1.31,[0,.43,-.43][j],0]
+}
 // Kovrek • uma malha contínua por filamento. MOTION: Percurso, Pulso, Assentamento.
 function makeBundle(canvas,compact=false,canvasOnly=false){
  const TAU=Math.PI*2, {cos,sin,PI}=Math
@@ -5,15 +53,8 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
  const sub=(a,b)=>a.map((v,k)=>v-b[k])
  const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u]
  const norm=a=>{const m=Math.hypot(...a)||1;return a.map(x=>x/m)}
- // Nó, vias, K, retorno, casa, pulso, sol, pergunta e fala. Os três fios percorrem
- // as novas silhuetas da direita para a esquerda, com o ápice no centro.
  const house=[[-.16,-.48],[-.36,-.48],[-.49,-.45],[-.52,-.32],[-.52,.04],[-.50,.16],[-.31,.34],[-.10,.52],[0,.56],[.10,.52],[.31,.34],[.50,.16],[.52,.04],[.52,-.32],[.49,-.45],[.36,-.48],[.16,-.48]]
  const pulse=[[-.75,0],[-.54,0],[-.39,0],[-.31,.11],[-.205,.42],[-.15,.49],[-.09,.36],[0,0],[.09,-.36],[.15,-.49],[.205,-.42],[.31,-.11],[.39,0],[.54,0],[.75,0]]
- const kPaths=[
- [[-.37,.61],[-.37,.32],[-.37,0],[-.37,-.32],[-.37,-.61]],
- [[-.36,-.08],[-.19,.04],[.06,.30],[.34,.60]],
- [[-.36,.1],[-.14,0],[.12,-.31],[.39,-.60]]
- ]
  const hook=[[0,-.245],[0,-.136],[.028,-.035],[.144,.065],[.276,.143],[.37,.255],[.398,.392],[.36,.533],[.259,.647],[.106,.703],[-.079,.707],[-.237,.658],[-.36,.55],[-.425,.405]]
  const speech=[[-.35,-.39],[-.49,-.63],[-.1,-.45],[.37,-.38],[.6,-.16],[.62,.2],[.44,.44],[0,.52],[-.46,.43],[-.62,.18],[-.59,-.18],[-.35,-.39]]
  function curve(points,t){
@@ -23,15 +64,20 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
  }
  function path(mode,t,j){
   const v=t*TAU,k=j-1
-  if(mode===0){
+  if(mode===-1){
    const r=.505+.208*cos(3*v)+k*.071
    return [r*cos(2*v+.38),r*sin(2*v+.38),.27*sin(3*v)+k*.065]
   }
-  if(mode===1)return [(t-.5)*1.46,.23*k+.19*sin(v-1.2)+.055*sin(v*2+k),.18*cos(v+k)]
-  if(mode===2)return [...curve(kPaths[j],t),.065*k+.025*sin(v)]
-  if(mode===3)return [(.59+.077*k)*sin(v),(.32+.052*k)*sin(v*2),.30*cos(v)]
-  // The first lobe of the infinity loop is on the right. Match it to the
-  // right eave so interpolating the two silhouettes never folds them flat.
+  if(mode===-2)return [(t-.5)*1.46,.23*k+.19*sin(v-1.2)+.055*sin(v*2+k),.18*cos(v+k)]
+  if(mode<=3){
+   // Reserve five rings at either end for the rounded tip. Leave a small
+   // distance between rings so the tangent also exists at the poles.
+   const round=!(mode===0&&j===1)
+   const left=round&&!(mode===2&&j===2)?5:0
+   const right=round&&!(mode===2&&j===1)?5:0
+   const u=Math.min(1,Math.max(0,(t*steps-left)/(steps-left-right)))
+   return processPath(mode,mix(u,t,.006),j)
+  }
   if(mode===4){
    const [x,y]=curve(house,1-t),r=1+k*.18
    return [x*r,y*r,.12*sin(v)+k*.073]
@@ -62,10 +108,10 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
   return [x*(1+k*.145),y*(1+k*.145),.06*k+.046*cos(v*2)]
  }
  const steps=compact?96:144,ring=compact?12:16,stride=8
- const base=Array.from({length:9},(_,m)=>Array.from({length:3},(_,j)=>Array.from({length:steps+1},(_,i)=>path(m,i/steps,j))))
+ const base=Array.from({length:11},(_,m)=>Array.from({length:3},(_,j)=>Array.from({length:steps+1},(_,i)=>path(m-2,i/steps,j))))
  const gl=canvasOnly?null:canvas.getContext('webgl2',{alpha:true,antialias:!compact,preserveDrawingBuffer:true})
  const flat=gl?null:canvas.getContext('2d')
- let program,timeLoc,viewLoc,vertex,mesh
+ let program,timeLoc,viewLoc,logoLoc,vertex,mesh
  const index=[]
  if(gl){
   const shader=(type,src)=>{
@@ -89,7 +135,7 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
   gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`
   precision highp float;
   in vec3 N; in vec3 P; in vec2 U;
-  uniform float beat;
+  uniform float beat, logo;
   out vec4 outColor;
   void main(){
     vec3 n=normalize(N),v=normalize(vec3(-P.xy*.2,1.));
@@ -101,6 +147,7 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
     vec3 c=mix(vec3(.27,.035,.009),vec3(1.,.32,.035),light);
     if(strand==1.) c=mix(vec3(.42,.034,.005),vec3(1.,.50,.095),light);
     if(strand==2.) c=mix(vec3(.21,.030,.009),vec3(1.,.215,.026),light);
+    if(strand==1.)c=mix(c,mix(vec3(.21,.030,.009),vec3(1.,.215,.026),light),logo*smoothstep(.53,.94,U.x));
     c*=.94+.06*groove;
     c+=vec3(1.,.42,.12)*edge*.86;
     float top=exp(-pow(abs(r.y-.65)*6.,2.));
@@ -118,6 +165,7 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
   gl.useProgram(program)
   timeLoc=gl.getUniformLocation(program,'beat')
   viewLoc=gl.getUniformLocation(program,'view')
+  logoLoc=gl.getUniformLocation(program,'logo')
   mesh=new Float32Array(3*(steps+1)*(ring+1)*stride)
   vertex=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vertex)
   gl.bufferData(gl.ARRAY_BUFFER,mesh.byteLength,gl.DYNAMIC_DRAW)
@@ -133,9 +181,9 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(index),gl.STATIC_DRAW)
   gl.enable(gl.DEPTH_TEST)
  }
- const thickness=[.069,.054,.119,.071,.049,.054,.059,.066,.061]
+ const thickness=[.054,.069,.058,.046,.144,.053,.049,.054,.059,.066,.061]
  const section=Array.from({length:ring+1},(_,l)=>[cos(l*TAU/ring),sin(l*TAU/ring)])
- let last='',geometryPhase=-1
+ let last='',geometryPhase=null
  // Model-space tubes are shared across every camera angle of the same pose.
  function project(yaw,tilt,rotation,beat){
   const a=cos(yaw),b=sin(yaw),c=cos(tilt),d=sin(tilt),e=cos(rotation),f=sin(rotation)
@@ -146,6 +194,7 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
    b*e+a*d*f,b*f-a*d*e,a*c
   ])
   gl.uniform1f(timeLoc,beat)
+  gl.uniform1f(logoLoc,Math.max(0,1-Math.abs(geometryPhase-2)))
   gl.drawElements(gl.TRIANGLES,index.length,gl.UNSIGNED_SHORT,0)
  }
  return function draw(phase,yaw,tilt,rotation,beat){
@@ -153,12 +202,14 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
   if(frame===last)return
   last=frame
   if(gl&&phase===geometryPhase)return project(yaw,tilt,rotation,beat)
-  const mode=Math.min(base.length-2,Math.floor(phase)),u=phase-mode
-  const radius=mix(thickness[mode],thickness[mode+1],u)
+  const mode=Math.min(base.length-2,Math.floor(phase)+2),u=phase+2-mode
+  const process=Math.max(0,Math.min(1,phase+1,4-phase))
+  const stem=Math.max(0,1-Math.abs(phase-2))
   const ca=cos(yaw),sa=sin(yaw),cb=cos(tilt),sb=sin(tilt),cc=cos(rotation),sc=sin(rotation)
   let head=0
   const segments=flat?[]:null
   for(let j=0;j<3;j++){
+   const radius=mix(thickness[mode],thickness[mode+1],u)+(j===0?.018*stem:0)
    const rows=base[mode][j].map((p,i)=>{
     const q=base[mode+1][j][i]
     const x=mix(p[0],q[0],u),y=mix(p[1],q[1],u),z=mix(p[2],q[2],u)
@@ -170,24 +221,31 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
     // Project the same curves without WebGL. Paint the nearest segment last.
    for(let i=1;i<=steps;i++){
     const a=rows[i-1],b=rows[i]
-    segments.push({a,b,z:a[2]+b[2],j,i})
+    segments.push({a,b,z:a[2]+b[2],j,i,radius})
    }
    continue
    }
-   const gap=Math.min(phase,Math.abs(3-phase),8-phase)
+   const gap=Math.min(Math.abs(phase+1),8-phase,j===1?Math.abs(phase):Infinity)
    const seal=Math.max(0,1-gap/.06)
    let side=[0,0,1]
    rows.forEach((p,i)=>{
     const tangent=norm(sub(rows[Math.min(i+1,steps)],rows[Math.max(i-1,0)]))
     const up=norm(cross(tangent,side))
     side=norm(cross(up,tangent))
-    const cap=Math.min(1,.08+.92*seal+Math.min(i,steps-i)*.5)
+    // Round over the open ends so the logo keeps its soft terminals. The
+    // closed contour of the hourglass and the original knot need no cap.
+    const edge=Math.min(i,steps-i)
+    const joint=j===1&&i>steps/2||j===2&&i<steps/2
+    const angle=process*(1-seal)*(joint?1-stem:1)*Math.max(0,1-edge/5)*PI*.5
+    const tip=sin(angle)*(i<steps/2?-1:1)
+    const cap=mix(Math.min(1,.08+.92*seal+edge*.5),cos(angle),process)
     for(let l=0;l<=ring;l++){
      const [c,s]=section[l]
      for(let k=0;k<3;k++){
       const n=side[k]*c+up[k]*s
-      mesh[head+k]=p[k]+radius*cap*n
-      mesh[head+3+k]=n
+      const normal=cap*n+tip*tangent[k]
+      mesh[head+k]=p[k]+radius*normal
+      mesh[head+3+k]=mix(n,normal,process)
      }
      mesh[head+6]=i/steps
      mesh[head+7]=j+l/ring*.9999
@@ -200,7 +258,7 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
    flat.clearRect(0,0,canvas.width,canvas.height)
    flat.lineCap='round'
    const project=([x,y,z])=>[r*(1+x/(1-z*.2)),r*(1-y/(1-z*.2))]
-   for(const {a,b,j,i} of segments.sort((a,b)=>a.z-b.z)){
+   for(const {a,b,j,i,radius} of segments.sort((a,b)=>a.z-b.z)){
     const [x,y]=project(a),[X,Y]=project(b)
     const k=r*radius/(Math.hypot(x-X,y-Y)||1)
     const nx=(Y-y)*k,ny=(x-X)*k

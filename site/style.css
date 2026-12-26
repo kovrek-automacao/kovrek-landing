@@ -596,3 +596,17 @@ footer .brand{width:144px}
  40%{transform:translateY(-2.4px);fill:var(--kv-brilho,#c73e06)}
 }
 footer .brand{--kv-brilho:#ffb686}
+
+/* Detalhes da escultura, presos ao mesmo eixo da malha de cobre. */
+#thread .process-details{position:absolute;inset:0;z-index:1}
+.static .dial{display:none}
+.static .steps{grid-column:1/-1;justify-self:center;width:min(100%,990px)}
+.static .answer>div{display:flex;justify-content:space-between;align-items:center;gap:3%}
+.static .answer p{max-width:36em}
+.process-still{width:clamp(100px,17vw,180px);height:auto;flex-shrink:0;align-self:flex-start;
+ border-radius:50%;border:1px solid #f8a37366;margin:0 1px 24px 0;background:radial-gradient(#9b401e66,transparent 70%)}
+@media(max-width:800px){
+ .static .steps{max-width:560px}
+ .static .answer p{padding-left:0;padding-right:0}
+ .process-still{width:clamp(84px,26vw,130px)}
+}
