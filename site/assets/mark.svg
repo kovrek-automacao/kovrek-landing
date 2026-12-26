@@ -1,1 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 36"><path fill="#221915" d="M0 1h10v34H0z"/><path d="M34 5 19 18l15 13" stroke="#d84209" stroke-linecap="round" stroke-linejoin="round" stroke-width="9" fill="none"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 51 50" fill="none" stroke-linecap="round" stroke-width="9.6">
+ <defs>
+  <linearGradient id="kv-vertical" gradientUnits="userSpaceOnUse" x1="6" y1="1" x2="6" y2="47">
+   <stop offset="0" stop-color="#ff7528"/><stop offset="0.23" stop-color="#df4409"/><stop offset="0.48" stop-color="#9c2600"/><stop offset="0.68" stop-color="#af2f00"/><stop offset="1" stop-color="#f8610b"/>
+  </linearGradient>
+  <linearGradient id="kv-dobra" gradientUnits="userSpaceOnUse" x1="7" y1="24" x2="44" y2="24">
+   <stop offset="0" stop-color="#e74606"/><stop offset="0.19" stop-color="#ff8526"/><stop offset="0.36" stop-color="#e64c08"/><stop offset="0.53" stop-color="#8d1c00"/><stop offset="0.78" stop-color="#e54a04"/><stop offset="1" stop-color="#ff842c"/>
+  </linearGradient>
+  <linearGradient id="kv-frente" gradientUnits="userSpaceOnUse" x1="7" y1="24" x2="44" y2="24">
+   <stop offset="0" stop-color="#e74606"/><stop offset="0.19" stop-color="#ff8526"/><stop offset="0.48" stop-color="#ff6415"/><stop offset="0.84" stop-color="#cd3100"/><stop offset="1" stop-color="#ea4c0b"/>
+  </linearGradient>
+ </defs>
+ <path d="M6 42V6" stroke="url(#kv-vertical)" stroke-width="10.8"/>
+ <path d="M44 5.5C31 5.5 29 32.7 16.5 32.7C10.8 32.7 7 28.8 7 24" stroke="url(#kv-dobra)"/>
+ <path d="M7 24C7 19.2 10.8 15.3 16.5 15.3C29 15.3 31 42.5 44 42.5" stroke="url(#kv-frente)"/>
+</svg>
