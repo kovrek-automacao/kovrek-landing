@@ -4,6 +4,8 @@ const root=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const thread=$('#thread')
 let surface=$('#thread canvas')
+const parts=makeProcessDetails()
+thread.append(parts.canvas)
 const hosted=['https:','http:'].includes(location.protocol)
 function softwareRenderer(){
  const gl=surface.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true})
@@ -27,15 +29,16 @@ function prepareSheet(i){
  if(sheets[i])return
  const img=sheets[i]=new Image()
  img.decoding='async'
- img.src='assets/feixe-'+i+'.webp'+(i>=7?'?v=faq1':i>=4?'?v=setores5':'')
+ img.src='assets/feixe-'+i+'.webp'+(i>=2&&i<=4?'?v=processo1':i>=7?'?v=faq1':i>=4?'?v=setores5':'')
  img.decode().then(()=>{img.ready=true}).catch(()=>{})
 }
 function baked(phase,turn,rotation){
- const sheet=phase===0?0:Math.min(8,Math.ceil(phase))
- const grid=sheet<4?6:7
- const frame=Math.round((grid*grid-1)*(sheet?phase-sheet+1:turn))
- const id=sheet<4?sheet*36+frame:144+(sheet-4)*49+frame
- if(!compact||!sheets[sheet]?.ready){
+ if(!compact)return false
+ const sheet=phase===-1?0:phase< -1?1:phase<=1?2:phase<=3?3:Math.min(8,Math.ceil(phase))
+ const {from,to,columns:grid,count,id:start}=bundleSheets[sheet]
+ const frame=Math.round((count-1)*(sheet?(phase-from)/(to-from):turn))
+ const id=start+frame
+ if(!sheets[sheet]?.ready){
   if(preview&&!preview.hidden){preview.hidden=true;surface.style.display=''}
   return false
  }
@@ -421,13 +424,27 @@ function reflowPosition(y,before,after){
  if(i<=0)return 0
  return mix(after[i-1],after[i],(y-before[i-1])/(before[i]-before[i-1]))
 }
+function still(slot,phase,step=false){
+ draw(phase,step?0:.1,step?0:.09,0,.5)
+ const copy=document.createElement('canvas')
+ copy.width=copy.height=step?280:surface.width
+ copy.setAttribute('aria-hidden','true')
+ const ctx=copy.getContext('2d')
+ ctx.drawImage(surface,0,0,copy.width,copy.height)
+ if(step){
+  copy.className='process-still'
+  parts.paint(phase,2400,0)
+  if(!parts.canvas.hidden)ctx.drawImage(parts.canvas,0,0,copy.width,copy.height)
+ }
+ slot.append(copy)
+}
 function measure(preserve=false){
  const priorY=readY
  const old=anchors
  const wasRunning=run
  // The static canvases have intrinsic pixel dimensions. They would stretch
  // the contact grid if measured after switching to the animated layout.
- for(const el of all('.slot canvas,.sample canvas,.question-seat canvas'))el.remove()
+ for(const el of all('.slot canvas,.sample canvas,.question-seat canvas,.process-still'))el.remove()
  const width=root.clientWidth
  viewportHeight=root.clientHeight
  // Short screens keep the opening, but use normal document flow for the story.
@@ -448,6 +465,15 @@ function measure(preserve=false){
  // Recompute after collapsing inactive answers; never use the all-open height.
  cache=[]
  dial(run?(wasRunning?active:0):2,run&&stageStart!==null)
+ if(!run){
+  // In normal flow every description keeps its own illustration.
+  answers.forEach((answer,i)=>still(answer.firstElementChild,i,true))
+  parts.canvas.hidden=true
+  if(!moving)still(slots[0],-1)
+  still(slots[2],8)
+  panels.forEach((p,i)=>still(p.sample,4+i))
+  still(seat,7)
+ }
  slotsAt=slots.map(center)
  slotsAt[0][1]-=pin.getBoundingClientRect().top
  slotsAt[1][1]-=stage.getBoundingClientRect().top
@@ -482,16 +508,7 @@ function measure(preserve=false){
  cache=[]
  thread.hidden=!moving;dots.hidden=!run
  loadFrames()
- if(!run){
-  slots.concat(panels.map(p=>p.sample),seat).forEach((slot,i)=>{
-   if(moving&&i===0)return
-   draw([0,2,8,4,5,6,7][i],.1,.09,0,.5)
-   const copy=document.createElement('canvas')
-   copy.width=copy.height=surface.width
-   copy.getContext('2d').drawImage(surface,0,0)
-   slot.append(copy)
-  })
- }
+
  render()
 }
 // MOTION • Leitura. O padrão tem ruído determinístico e volta pelo mesmo caminho.
@@ -528,15 +545,39 @@ function aperture(p){
 }
 // MOTION • Percurso. O quarto de volta determina conjuntamente a resposta e a malha.
 const arc=$('.progress circle'),lamp=$('.status i')
-let stageStart=null
-function dial(value,visible){
+let stageStart=null,settling=null
+// If the visitor stops partway through a turn, finish the selected drawing.
+// Only the dial moves. A new gesture picks up the pose that was on screen,
+// absorbing the offset over the next half turn without reversing direction.
+function dialPosition(value){
+ if(Number.isInteger(value)||locked){
+  settling=null
+  return Math.round(value)
+ }
+ if(!settling)settling={input:value,pose:value,from:value,at:elapsed}
+ const state=settling
+ const delta=value-state.input
+ if(delta){
+  const decay=Math.max(0,1-2*Math.abs(delta))**2
+  const offset=(state.pose-state.input)*decay
+  const next=delta>0?Math.max(state.pose,value+offset):Math.min(state.pose,value+offset)
+  const distance=Math.min(value%1,1-value%1)
+  state.from=state.pose=Math.min(value+distance,Math.max(value-distance,next))
+  state.input=value
+  state.at=elapsed
+ }else{
+  state.pose=mix(state.from,Math.round(state.from),ramp(elapsed-state.at,120,530))
+ }
+ return state.pose
+}
+function dial(value,visible,phase=value){
  const was=active
  active=Math.round(value)
  // The ring follows the gesture continuously. Once a marker takes the lead,
  // finish opening its answer even if the user stops halfway through the turn.
  stage.classList.toggle('turning',visible&&stageStart!==null&&!locked)
  if(!visible)stageStart=null
- else if(was!==active||stageStart===null)stageStart=elapsed
+ else if(was!==active||stageStart===null||Math.abs(phase-active)>.18)stageStart=elapsed
  if(cache[1]!==value){
   cache[1]=value
   ring.style.transform='rotate('+value*90+'deg)'
@@ -584,7 +625,7 @@ function render(y=scrollY){
  const beat=moving?ease((elapsed%7200)/7200):1
  const out=smooth(d,.02,.56),enter=ramp(d,.45,.91)
  const bloom=ramp(d,2.94,3.48),open=smooth(d,3.05,3.85)
- const value=run?stops.slice(0,3).reduce((v,s)=>v+ramp(d,s+.14,s+1.02),0):2
+ const value=dialPosition(run?stops.slice(0,3).reduce((v,s)=>v+ramp(d,s+.14,s+1.02),0):2)
  const story=sectorTime(y)
  if(run||!cache[4]){
   const dotsVisible=run?smooth(story.close,.965,1):1
@@ -619,11 +660,13 @@ function render(y=scrollY){
   else signals.hidden=true
  }
  aperture(open)
- dial(value,run&&d>=3.48&&d<8.54)
+ const {loose,turn,sway}=opening(elapsed,d)
+ const unfolding=ramp(d,3.30,3.94)
+ const phase=run&&d>3.30?unfolding-1+value+story.arrival+story.turn+story.ask+story.close:-1-loose
+ dial(value,run&&d>=3.48&&d<8.54,phase)
  const disableStage=run&&(open<.48||story.arrival>.48)
  if(stage.inert!==disableStage)stage.inert=disableStage
  if(moving&&(run||scrollY<intro.offsetHeight)){
-  const {loose,turn,sway}=opening(elapsed,d)
   if(compact&&((d>.75&&!sheets[2])||(d>5&&!sheets[4])))loadFrames()
   const approach=ramp(d,0,.84)
   const middle=[W*.5,H*.205,Math.min(W*.38,H*.27)]
@@ -672,17 +715,18 @@ function render(y=scrollY){
     pose=blend(pose,target,close)
    }
   }
-  const phase=loose+(run?value:0)+morph
   const size=pose[2]
   const baseSize=run?420:Math.min(W,420)
   thread.style.transform='translate3d('+(pose[0]-size/2)+'px,'+(pose[1]-size/2+3*breathe)+'px,0) scale('+(size/baseSize)+')'
   thread.style.setProperty('--shadow',1-enter)
+  const inDial=unfolding*(1-story.arrival)
   const rotation=(1-start)*-.48+sway+approach*1.6*(1-open)+(.08-.047*Math.sin(Math.PI*morph/5))*breathe+bank
   const camera=mix(turn,1,Math.sin(Math.PI*approach))
   if(!baked(phase,camera,rotation)){
-   const yaw=.13*breathe+.61*camera+(phase>3 ? .28 : .34)*Math.sin(phase*Math.PI)
-   draw(phase,yaw,.18*(1-ramp(value,1,2))+.06*breathe,rotation,beat)
+   const {yaw,tilt}=bundleCamera(phase,camera)
+   draw(phase,yaw+.13*breathe*(1-inDial),tilt+.06*breathe*(1-inDial),rotation,beat)
   }
+  if(run)parts.paint(phase,locked?2400:stageStart===null?0:elapsed-stageStart,rotation)
  }
 }
 tabs.forEach((el,i)=>{
@@ -753,7 +797,11 @@ function tick(now){
  requestAnimationFrame(tick)
 }
 toggles.forEach((el,i)=>el.onclick=()=>{
- if(run){go(stops[i]*H);return}
+ if(run){
+  if(i===active&&!locked&&elapsed-stageStart>2300)stageStart=elapsed
+  go(stops[i]*H)
+  return
+ }
  setAnswer(i,el.getAttribute('aria-expanded')!=='true')
  scrollMax=root.scrollHeight-viewportHeight
  anchors=readingAnchors()
