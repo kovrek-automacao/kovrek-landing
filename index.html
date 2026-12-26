@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="assets/mark.svg">
 <title>Kovrek — Automação sob medida</title>
-<link rel="stylesheet" href="style.css?v=orbita1">
+<link rel="stylesheet" href="style.css?v=conversa1">
 </head>
 <body id="inicio">
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -21,7 +21,6 @@
   <symbol id="estoque" viewBox="0 0 32 32"><path d="m3 10 13-7 13 7-13 7zM3 10v13l13 7V17m-6-11 13 7m-3 8h9m-9 5h5"/></symbol>
   <symbol id="assinatura" viewBox="0 0 32 32"><path d="M12 27H4V5h15v5M9 11h5m-5 5h3m3 8 1-5L26 9l4 4-10 10zm8-12 4 4M15 28h14"/></symbol>
   <symbol id="seta" viewBox="0 0 32 32"><path d="M6 26 26 6M7 6h19v19"/></symbol>
-  <symbol id="copias" viewBox="0 0 32 32"><path d="M7 21H4V4h17v3M11 11h17v17H11zM15 17h9m-9 5h6"/></symbol>
  </defs>
 </svg>
 <header>
@@ -170,27 +169,86 @@
 </section>
 <section id="contato">
  <div class="invitation">
-  <div class="slot" aria-hidden="true"></div>
+  <div class="slot" aria-hidden="true"><span class="typing"><i></i><i></i><i></i></span></div>
   <h2>Vamos<br><em>conversar?</em></h2>
   <div class="pricing">
    <h3>Valor <em>sob consulta.</em></h3>
-   <p>Não há preço fixo. Definimos com você o que automatizar e calculamos o orçamento conforme as etapas, as regras e as exceções da sua rotina.</p>
+   <p>O orçamento é feito sob medida, conforme as etapas, regras e exceções da sua rotina.</p>
   </div>
  </div>
- <div class="form">
-  <label for="dor">Qual tarefa toma mais tempo no seu dia?</label>
-  <p id="orientacao">Conte como ela começa e onde costuma travar. Evite dados sensíveis.</p>
-  <textarea id="dor" aria-describedby="orientacao destino" placeholder="Na minha rotina, preciso…"></textarea>
+ <form class="form" aria-label="Mapeamento da sua rotina" method="post" novalidate hidden>
+  <div class="map-head">
+   <small id="passo">01 / 04 · O desafio</small>
+   <div class="route" aria-hidden="true">
+    <svg viewBox="0 0 300 36" preserveAspectRatio="none">
+     <path id="cordao" pathLength="3" d="M0 18C24 18 28 4 46 12S80 18 100 18S128 4 146 12S180 18 200 18S228 4 246 12S280 18 300 18"/>
+     <use href="#cordao"/>
+    </svg>
+    <i></i><i></i><i></i><i></i><b></b>
+   </div>
+  </div>
+  <div class="scene">
+   <h3 tabindex="-1" aria-describedby="passo">O que mais toma <em>seu tempo?</em></h3>
+   <p id="orientacao">Marque o que atrasa seu dia ou escreva do seu jeito.</p>
+   <div class="choices" role="group" aria-label="O que atrasa sua rotina">
+    <button type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#duplicidade"/></svg>Repetir tarefas</button>
+    <button type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#retorno"/></svg>Cobrar respostas</button>
+    <button type="button" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M16 25H6a2 2 0 0 1-2-2V8h9l3 4h12v4M5 12h11"/><circle cx="21" cy="21" r="5"/><path d="m25 25 4 4"/></svg>Procurar dados</button>
+    <button type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#aprovacao"/></svg>Esperar aprovação</button>
+   </div>
+   <label for="dor">Onde a tarefa costuma travar?</label>
+   <textarea id="dor" rows="3" aria-describedby="orientacao cuidado" placeholder="Na minha rotina, preciso…"></textarea>
+   <p class="hint" id="cuidado">Evite nomes de clientes e dados sensíveis.</p>
+  </div>
+  <div class="scene" hidden>
+   <h3 tabindex="-1" aria-describedby="passo">Onde isso <em>acontece?</em></h3>
+   <p>Se você trabalha por conta própria, vale contar o que faz e pular o nome da empresa.</p>
+   <label for="empresa">Empresa <span>(opcional)</span></label>
+   <input id="empresa" autocomplete="organization" placeholder="Nome da empresa">
+   <label for="ramo">Qual é o seu ramo de atividade?</label>
+   <input id="ramo" placeholder="Ex. comércio ou saúde" required>
+   <label for="area">Qual área ou parte do trabalho tem esse atraso?</label>
+   <input id="area" placeholder="Ex. compras ou atendimento" required>
+   <label for="frequencia">Com que frequência? <span>(opcional)</span></label>
+   <select id="frequencia">
+    <option value="">Escolha uma opção</option>
+    <option>Várias vezes por dia</option><option>Todos os dias</option>
+    <option>Toda semana</option><option>Todo mês</option><option>De vez em quando</option>
+   </select>
+  </div>
+  <div class="scene" hidden>
+   <h3 tabindex="-1" aria-describedby="passo">O que você quer <em>mudar?</em></h3>
+   <p>Pense no que faria diferença amanhã. Pode ser ter menos retrabalho ou saber quem precisa responder.</p>
+   <label for="objetivo">O que facilitaria seu dia? <span>(opcional)</span></label>
+   <textarea id="objetivo" rows="2" placeholder="Seria ótimo se…"></textarea>
+   <label for="duvidas">O que gostaria de perguntar? <span>(opcional)</span></label>
+   <textarea id="duvidas" rows="2" placeholder="Tenho dúvidas sobre…"></textarea>
+   <div id="retorno-cliente" hidden>
+    <label for="nome">Como podemos chamar você?</label>
+    <input id="nome" autocomplete="given-name" placeholder="Seu nome">
+    <label for="canal">Como podemos falar com você?</label>
+    <select id="canal"><option>E-mail</option><option>WhatsApp</option></select>
+    <label for="resposta">Seu e-mail</label>
+    <input id="resposta" type="email" autocomplete="email">
+   </div>
+  </div>
+  <div class="scene" hidden>
+   <h3 tabindex="-1" aria-describedby="passo">É isso <em>mesmo?</em></h3>
+   <p>Confira seu relato. Você pode voltar a qualquer parte para ajustar o que quiser.</p>
+   <div id="resumo"></div>
+  </div>
+  <p id="aviso" role="alert"></p>
+  <p id="destino" class="hint">O envio ainda está indisponível. Você pode baixar o resumo ao final.</p>
   <div class="contact-actions">
-   <button type="button" class="pill primary" id="email" hidden>Abrir e-mail <svg aria-hidden="true"><use href="#seta"/></svg></button>
-   <button type="button" class="pill" id="whatsapp" hidden>WhatsApp <svg aria-hidden="true"><use href="#seta"/></svg></button>
-   <button type="button" class="pill primary" id="copiar">Copiar meu relato <svg aria-hidden="true"><use href="#copias"/></svg></button>
+   <button type="button" id="voltar" hidden>Voltar</button>
+   <button type="button" id="baixar" hidden>Baixar resumo</button>
+   <button type="submit" class="pill primary" id="avancar" aria-describedby="destino"><span>Continuar</span><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M3 16h25M18 6l10 10-10 10"/></svg></button>
   </div>
-  <p id="destino">Seu texto fica nesta página. Copiar o relato não o envia à Kovrek.</p>
   <p role="status"></p>
- </div>
+ </form>
+ <noscript>Ative o JavaScript para montar o resumo da sua rotina.</noscript>
 </section>
 </main>
 <footer><a class="brand" href="#inicio"><svg><use href="#marca"/></svg>Kovrek</a><a href="#faq">Dúvidas</a><a href="#inicio">Voltar ao início ↑</a></footer>
-<script src="feixe.js?v=faq1"></script><script src="contato.js"></script><script src="app.js?v=orbita1"></script>
+<script src="feixe.js?v=faq1"></script><script src="contato.js?v=conversa1"></script><script src="conversa.js?v=conversa1"></script><script src="app.js?v=conversa1"></script>
 </body></html>

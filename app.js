@@ -287,13 +287,11 @@ function sectorTime(y){
  const t=(y-sectorTop)/H
  const arrival=ramp(t,0,1)
  const turn=ramp(t,1.28,2.31)+ramp(t,2.61,3.64)
- const ask=ramp(y,faqTop-H,faqTop)
- // A tall stack needs room for the browser to bring its last control
- // into view without also starting the transition to the contact form.
- const overflow=Math.max(0,bottom-H-faqTop)
- const close=ramp(y,bottom-H+Math.max(1,Math.min(overflow,H*.29)),bottom)
- const read=Math.min(Math.max(y-faqTop,0),overflow)
- return {t,arrival,turn,ask,close,read}
+ // From the last example on, content moves 1:1 with the viewport.
+ // Only the sculpture samples this timeline. No scroll compensation.
+ const ask=smooth(y,Math.round(faqTop-H),Math.round(faqTop))
+ const close=smooth(y,Math.round(bottom-H),Math.round(bottom))
+ return {t,arrival,turn,ask,close}
 }
 function sectorMotion({t,arrival,turn,ask}){
  if(!run){
@@ -318,7 +316,7 @@ function sectorMotion({t,arrival,turn,ask}){
   panels.forEach(({el},i)=>el.inert=i!==index)
  }
  if(t<.52||ask>.7)sectorSince=elapsed
- const reveal=smooth(arrival,.52,1)*(1-smooth(ask,0,.34))
+ const reveal=smooth(arrival,.52,1)*(1-smooth(ask,.04,.4))
  const at=Math.min(4.96,Math.max(0,t))
  if(at!==sectorFrame){
   sectorFrame=at
@@ -330,7 +328,7 @@ function sectorMotion({t,arrival,turn,ask}){
    showcase.style.clipPath='circle('+(radius*arrival)+'px at '+cx+'px '+cy+'px)'
   }else showcase.style.clipPath='none'
   showcase.style.setProperty('--reveal',reveal)
-  showcase.style.opacity=1-smooth(ask,.64,.98)
+  orbit.style.opacity=1-smooth(ask,.1,.53)
   rail.style.setProperty('--rail',turn*100+'%')
   const spin=Math.sin(turn*Math.PI)
   orbit.style.transform='scale('+(1+.075*spin*spin)+')'
@@ -377,27 +375,18 @@ questions.forEach(item=>item.addEventListener('toggle',()=>{
  questionTurn=Math.ceil(fromTurn+.01)
  questionAt=elapsed
 }))
-function questionMotion({ask,close,read}){
- if(!run){
-  for(const el of [pageFAQ,art,contact,trail,comet,...gleams])el.removeAttribute('style')
-  return
+const faqTitle=$('.faq-title')
+function questionMotion({ask,close}){
+ // Wait for the strands to clear the title. Never hide or translate the list.
+ const ready=run&&W>800?smooth(ask,.935,1):1
+ if(cache[5]!==ready){
+  cache[5]=ready
+  faqTitle.style.opacity=ready
+  faqTitle.style.transform='translateX('+(-24*(1-ready))+'px)'
  }
- // Keep the text in normal flow if the reader opens multiple answers.
- // Only the entry and exit hold the page still, for one viewport each.
- const offset=ask>0&&close<1?scrollY-faqTop-read:0
- if(cache[5]!==ask||cache[6]!==close||cache[7]!==read||cache[8]!==offset){
-  cache[5]=ask;cache[6]=close;cache[7]=read;cache[8]=offset
-  const visible=ask>0&&close<1
-  pageFAQ.style.transform=offset?'translateY('+offset+'px)':''
-  art.style.transform=visible&&W>800?'translateY('+read+'px)':''
-  pageFAQ.style.opacity=smooth(ask,.20,.58)*(1-smooth(close,.09,.65))
-  // Let the sculpture clear each column before the type comes into focus.
-  pageFAQ.style.setProperty('--title',smooth(ask,.54,.83)*(1-smooth(close,.02,.24)))
-  pageFAQ.style.setProperty('--list',smooth(ask,.69,.96)*(1-smooth(close,.08,.49)))
-  pageFAQ.style.pointerEvents=ask<.8||close>.27?'none':''
-  contact.style.opacity=smooth(close,.52,.93)
-  contact.style.transform=close>.52&&close<1?'translateY('+(scrollY-bottom+.11*H*(1-close))+'px)':''
-  contact.style.pointerEvents=close<.65?'none':''
+ if(!run){
+  for(const el of [trail,comet,...gleams])el.removeAttribute('style')
+  return
  }
  if(ask<=0||close>=1)return
  const pulse=Math.sin(Math.PI*ramp(elapsed-questionAt,0,1080))
@@ -423,7 +412,7 @@ function readingAnchors(){
  const steps=run?stops.map(d=>d*H):toggles.map(el=>top(el)-H*.28)
  const middle=run?H*1.7:top(manifest)
  const scenes=run?sectorStops.map(d=>sectorTop+d*H):examples.map(el=>top(el))
- const positions=[0,middle,...steps,...scenes,faqTop,scrollMax]
+ const positions=[0,middle,...steps,...scenes,faqTop,bottom,scrollMax]
  return positions.map(y=>Math.min(scrollMax,Math.max(0,y)))
 }
 function reflowPosition(y,before,after){
@@ -439,8 +428,6 @@ function measure(preserve=false){
  // The static canvases have intrinsic pixel dimensions. They would stretch
  // the contact grid if measured after switching to the animated layout.
  for(const el of all('.slot canvas,.sample canvas,.question-seat canvas'))el.remove()
- contact.style.transform=''
- pageFAQ.style.transform=art.style.transform=''
  const width=root.clientWidth
  viewportHeight=root.clientHeight
  // Short screens keep the opening, but use normal document flow for the story.
@@ -479,7 +466,7 @@ function measure(preserve=false){
  sectorTop=industry.getBoundingClientRect().top+scrollY
  faqTop=faq.getBoundingClientRect().top+scrollY
  questionCenter=center(seat)
- questionCenter[1]-=faqTop-scrollY
+ questionCenter[1]-=W>800?art.getBoundingClientRect().top:faqTop-scrollY
  orbitWidth=seat.parentElement.getBoundingClientRect().width
  bottom=contact.getBoundingClientRect().top+scrollY
  sectorCenter=center($('.pivot'))
@@ -600,6 +587,12 @@ function render(y=scrollY){
  const value=run?stops.slice(0,3).reduce((v,s)=>v+ramp(d,s+.14,s+1.02),0):2
  const story=sectorTime(y)
  if(run||!cache[4]){
+  const dotsVisible=run?smooth(story.close,.965,1):1
+  if(cache[6]!==dotsVisible){
+   cache[6]=dotsVisible
+   typing.style.opacity=dotsVisible
+   typing.classList.toggle('live',dotsVisible>0)
+  }
   sectorMotion(story)
   questionMotion(story)
  }
@@ -643,21 +636,41 @@ function render(y=scrollY){
   if(d>=3.27)pose=blend(pose,slotsAt[1],ramp(d,3.27,3.93))
   let morph=0,bank=0
   if(run&&story.arrival>0){
-   const {arrival,turn,ask,close,read}=story
+   const {arrival,turn,ask,close}=story
    morph=arrival+turn+ask+close
    pose=blend(pose,sectorCenter,arrival)
    const question=questionCenter.slice()
-   if(W<=800)question[1]=Math.max(-question[2]*.56,question[1]-read)
+   const landing=faqTop-y
+   pose[1]-=Math.max(0,H-landing)
+   question[1]+=Math.max(0,landing)
    pose=blend(pose,question,ask)
-   pose[1]-=Math.sin(ask*Math.PI)*H*.082
-   // Small push-in on the turn. The silhouette always stays in the orbit.
+   if(ask>0&&ask<1){
+    // Carry the sun above the first line of the FAQ on the diagonal.
+    const arc=Math.sin(ask*Math.PI)
+    pose[2]*=1-.38*arc
+    pose[1]-=H*(W>800?.095:.035)*arc
+    if(W>800)pose[0]-=arc*W*.07
+   }
    const accent=Math.sin(Math.PI*morph)
    pose[2]*=1+.085*accent*accent
    bank=.11*accent
    const target=slotsAt[2].slice()
-   target[1]-=Math.max(bottom,y)
-   pose=blend(pose,target,1-Math.pow(1-close,1.4))
-   pose[1]+=Math.sin(close*Math.PI)*H*.021
+   target[1]-=y
+   if(y>=faqTop&&W<=800){
+    // Follow the copper dot down the outside margin, never across an answer.
+    const away=smooth(y,faqTop,faqTop+H*.17)
+    const back=smooth(y,bottom-H*.44,bottom-H*.12)
+    const edge=[W*.024,H*(.046+.346*smooth(y,faqTop+H*.17,faqTop+H*.61)),W*.037]
+    pose[1]-=Math.min(y-faqTop,H*.095)
+    pose=blend(pose,edge,away)
+    // Pick up the vertical motion a little earlier than the return in size.
+    const height=mix(pose[1],target[1],smooth(y,bottom-H*.48,bottom-H*.17))
+    pose=blend(pose,target,back)
+    pose[1]=height
+   }else{
+    pose[1]-=Math.max(0,y-bottom+H)
+    pose=blend(pose,target,close)
+   }
   }
   const phase=loose+(run?value:0)+morph
   const size=pose[2]
@@ -717,19 +730,24 @@ function tick(now){
   // Smooth wheel notches inside sticky scenes. Native scrolling, anchor jumps,
   // touches and the normal-flow layout retain their own positions.
   const delta=Math.abs(actual-displayY)
-  const follow=run&&!jump&&!locked&&!touchScroll&&actual>0&&actual<=bottom+4&&delta>.35
+  const follow=run&&!jump&&!locked&&!touchScroll&&actual>0&&actual<faqTop-H&&delta>.35
   if(follow&&actual>=sectorTop-H*.25&&(delta<H*.55||wheelActive)){
    // Two damped steps soften both ends of a wheel notch. The DOM and mesh
    // sample the same position; native touch inertia needs no second filter.
    const k=1-Math.exp(-dt/48)
    wheelY=mix(wheelY,actual,k)
    displayY=mix(displayY,wheelY,k)
+   // Release the wheel filter before the native boundary, in both directions.
+   const release=smooth(actual,faqTop-H*1.32,faqTop-H)
+   wheelY=mix(wheelY,actual,release)
+   displayY=mix(displayY,actual,release)
   }else{
    displayY=follow&&delta<H*.55?mix(displayY,actual,1-Math.exp(-dt/46)):actual
    wheelY=displayY
    wheelActive=false
   }
-  if(!locked||jump||frame!==displayY)render(displayY)
+  const outside=run&&actual>slotsAt[2][1]+slotsAt[2][2]
+  if((!locked&&!outside)||jump||frame!==displayY)render(displayY)
   frame=displayY
  }
  requestAnimationFrame(tick)
@@ -766,80 +784,11 @@ pause.onclick=()=>{
  locked=!locked
  syncPause()
 }
-const field=$('textarea'),response=$('[role=status]')
+const typing=$('.typing'),field=$('#dor')
 const hints=['Ao agendar uma visita, precisamos…','Ao remarcar uma consulta, precisamos…','Ao preparar uma proposta solar, precisamos…']
 const defaultHint=field.placeholder
 $('.tell').onclick=()=>field.placeholder=defaultHint
-// Tab can reach a summary while the scroll position is still mid-transition.
-// Keep the native disclosure controls discoverable and land on readable text.
-faq.addEventListener('focusin',e=>{
- if(!run||!e.target.matches(':focus-visible'))return
- const end=bottom-H
- if(scrollY>=faqTop-1&&scrollY<=end+1)return
- const target=scrollY<faqTop?faqTop:end
- scrollTo(0,target)
- displayY=wheelY=scrollY
- render()
-})
-contact.addEventListener('focusin',()=>{
- if(!run||scrollY>=bottom-1)return
- scrollTo(0,bottom)
- displayY=wheelY=scrollY
- render()
-})
 examples.forEach((card,i)=>card.querySelector('a').onclick=()=>field.placeholder=hints[i])
-// No external request on page load, on input or when copying. Construct a
-// draft only after the visitor chooses an available contact channel.
-function channels(config={}){
- const email=String(config.email||'').trim()
- const phone=String(config.whatsapp||'').replace(/[\s().-]/g,'').replace(/^\+/,'')
- return {
-  email:/^[\w+-]+(?:\.[\w+-]+)*@(?:[\w-]+\.)+[a-z]{2,}$/i.test(email)?email:'',
-  whatsapp:/^[1-9]\d{7,14}$/.test(phone)?phone:''
- }
-}
-const recipients=channels(window.contatoKovrek)
-const copy=$('#copiar')
-const channelHint=$('#destino')
-if(recipients.email||recipients.whatsapp){
- copy.className='copy-link'
- channelHint.textContent='O relato abre no aplicativo escolhido. Revise a mensagem e confirme o envio por lá.'
-}
-if(!recipients.email)$('#whatsapp').classList.add('primary')
-function hasStory(){
- if(field.value.trim())return true
- response.textContent='Descreva a tarefa para continuar.'
- field.focus()
- return false
-}
-function draftLink(channel,story){
- const recipient=recipients[channel]
- if(!recipient||!story.trim())return ''
- const text='Olá, equipe da Kovrek! Quero conversar sobre uma automação sob medida.\n\n'+story.trim()
- if(channel==='whatsapp')return 'https://wa.me/'+recipient+'?text='+encodeURIComponent(text)
- const subject=encodeURIComponent('Automação sob medida • Meu relato')
- return 'mailto:'+recipient+'?subject='+subject+'&body='+encodeURIComponent(text.replace(/\r?\n/g,'\r\n'))
-}
-for(const channel of ['email','whatsapp']){
- if(!recipients[channel])continue
- const button=$('#'+channel)
- button.hidden=false
- button.onclick=()=>{
-  if(!hasStory())return
-  const link=document.createElement('a')
-  link.href=draftLink(channel,field.value)
-  link.rel='noopener noreferrer'
-  if(channel==='whatsapp')link.target='_blank'
-  link.click()
-  response.textContent='Se o aplicativo não abrir, copie o relato para usar depois.'
- }
-}
-field.addEventListener('input',()=>{response.textContent=''})
-copy.onclick=async()=>{
- if(!hasStory())return
- try{await navigator.clipboard.writeText(field.value);response.textContent='Relato copiado. Nenhum dado foi enviado.'}
- catch{field.select();response.textContent='Texto selecionado. Use a opção Copiar do seu dispositivo.'}
-}
 function useCanvas(){
  const replacement=document.createElement('canvas')
  replacement.width=replacement.height=innerWidth<=800?320:432
@@ -859,21 +808,26 @@ measure()
 // The keyboard can temporarily shrink the layout viewport. Wait until the
 // field loses focus, but handle a real orientation change immediately.
 function resize(){
- if(root.clientWidth===W&&document.activeElement===field)return
+ if(root.clientWidth===W&&contact.contains(document.activeElement))return
  if(root.clientWidth===W&&root.clientHeight===viewportHeight)return
  stop()
  measure(true)
 }
 addEventListener('resize',resize)
-field.addEventListener('blur',()=>requestAnimationFrame(resize))
+contact.addEventListener('focusout',()=>requestAnimationFrame(resize))
 addEventListener('scroll',()=>{
  if(!run&&root.clientHeight===viewportHeight)readY=scrollY
 },{passive:true})
 if('ResizeObserver' in window){
- const observer=new ResizeObserver(()=>{
-  if(document.activeElement!==field&&root.scrollHeight-viewportHeight!==scrollMax)measure()
- })
- observer.observe($('#contato'))
+ // Reposition the bubble without reinitialising the other scenes on each
+ // form step, textarea resize or review edit.
+ new ResizeObserver(()=>{
+  slotsAt[2]=center(slots[2])
+  slotsAt[2][1]+=scrollY
+  scrollMax=root.scrollHeight-viewportHeight
+  anchors=readingAnchors()
+  render()
+ }).observe(contact)
  // Only the contact anchors move while an answer unfolds. Rebuilding the
  // whole scene here would also reset the wheel filter on every frame.
  new ResizeObserver(()=>{
