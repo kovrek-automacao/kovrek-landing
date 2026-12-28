@@ -74,6 +74,11 @@ fs.mkdirSync(dir,{recursive:true})
    const start=sectorTop-.2*H
    for(let y=start;y<bottom+1;y+=12){
     scrollTo(0,y);render()
+    // Before the reveal the layer is transparent and may retain a cached pose.
+    if(+thread.style.opacity===0){
+     if(!stage.contains(relay)||!relay.offsetWidth)throw Error('Missing process diagram')
+     continue
+    }
     const pt=center(thread)
     const prev=points.at(-1)
     if(prev)maxDelta=Math.max(maxDelta,Math.hypot(pt[0]-prev.pt[0],pt[1]-prev.pt[1]))

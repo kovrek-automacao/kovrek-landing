@@ -32,16 +32,20 @@ async function swipe(session,width,height,direction){
   const gesture=await p.context().newCDPSession(p)
   const move=direction=>mobile?swipe(gesture,width,height,direction):p.mouse.wheel(0,direction*310)
   await p.evaluate(()=>scrollTo(0,6.3*H))
-  await p.waitForFunction(()=>active===2&&sheets[3]?.ready)
+  await p.waitForFunction(()=>active===2&&stageStart!==null&&+thread.style.opacity===0)
   if(width===375){
    // Pause in the middle of a drag for longer than the settling animation.
    // The shape may settle only after the finger leaves the screen.
    const touch=(type,y)=>gesture.send('Input.dispatchTouchEvent',{
     type,touchPoints:y?[{x:180,y}]:[]
    })
+   const origin=await p.evaluate(()=>scrollY)
    await touch('touchStart',600)
    for(let i=1;i<=9;i++)await touch('touchMove',600-i*42)
-   await p.waitForFunction(()=>touching&&scrollY===displayY&&settling?.pose>2.1&&settling.pose<2.9)
+   // CDP can acknowledge the ninth move before the compositor commits it.
+   // Wait for displacement beyond eight moves before measuring the hold.
+   await p.waitForFunction(start=>touching&&scrollY-start>8*42&&scrollY===displayY&&
+    settling?.pose>2.1&&settling.pose<2.9,origin)
    const hold=await p.evaluate(()=>[scrollY,settling.pose])
    await p.waitForTimeout(700)
    assert.deepEqual(await p.evaluate(()=>[scrollY,settling.pose]),hold)
@@ -65,7 +69,7 @@ async function swipe(session,width,height,direction){
    await p.waitForFunction(size=>viewportHeight===size.height&&W===size.width,size)
    await p.waitForTimeout(380)
    const state=await p.evaluate(()=>{
-    const box=toggles[2].getBoundingClientRect()
+    const box=(run?toggles[2]:answers[2]).getBoundingClientRect()
     const slotError=Math.abs(slotsAt[2][1]-center(slots[2])[1]-scrollY)
     return {W,H,y:scrollY,active:active+1,run,slotError,readable:box.top>=0&&box.bottom<=innerHeight&&answers[2].offsetHeight>0}
    })
@@ -98,12 +102,17 @@ async function swipe(session,width,height,direction){
    elapsed=5400
    const failures=[],seen=new Set()
    let count=0
-   // Sweep from the dial through the panels and into the contact area.
+   // Sweep from the stepper through the panels and into the contact area.
    const start=7.5*H
    for(let i=0;i<=160;i++){
     const y=start+(scrollMax-start)*i/160
     scrollTo(0,y)
     render()
+    if(+thread.style.opacity===0){
+     if(!relay.offsetWidth||!answers[active].offsetHeight)failures.push([i,'missing relay'])
+     count++
+     continue
+    }
     const [x,cy,size]=center(thread)
     // On short screens the entire invitation scrolls out before the footer.
     // The bubble must leave together with its slot rather than stick on screen.
@@ -147,6 +156,10 @@ async function swipe(session,width,height,direction){
   for(const d of [0,.32,2.25,3.4,3.98,4.56,5.14,5.72,6.30,6.88,7.46,8.34,8.95,9.7,10.28,11.03,11.6,12.4,12.87,13.37,16]){
    scrollTo(0,d*H)
    render()
+   if(+thread.style.opacity===0){
+    if(!relay.offsetWidth||!answers[active].offsetHeight)throw Error('Missing step')
+    continue
+   }
    gl.readPixels(0,0,surface.width,surface.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
    let filled=0,border=0
    for(let i=3;i<pixels.length;i+=4)if(pixels[i]){

@@ -24,8 +24,8 @@ const fs=require('node:fs'),{chromium}=require('playwright')
     if(scrollY/H>=3.88&&scrollY/H<=7.90){
      stages.add(active+1)
      if(!labels[active].classList.contains('active')||toggles[active].getAttribute('aria-expanded')!=='true')wrong++
-     const a=thread.getBoundingClientRect(),b=slots[1].getBoundingClientRect()
-     offset=Math.max(offset,Math.abs(a.y+a.height/2-b.y-b.height/2))
+     const a=relay.getBoundingClientRect(),b=slots[1].getBoundingClientRect()
+     offset=Math.max(offset,Math.abs(a.x+a.width/2-b.x-b.width/2))
     }
     if(now-start>13000)break
     scrollTo(0,Math.min(1,(now-start)/12500)*max)

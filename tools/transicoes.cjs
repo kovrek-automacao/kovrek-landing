@@ -39,7 +39,9 @@ fs.mkdirSync(dir,{recursive:true})
      clip:document.body.scrollWidth-innerWidth,
      focus:active+1,open:toggles.findIndex(e=>e.getAttribute('aria-expanded')==='true')+1,
      marker:labels.findIndex(e=>e.classList.contains('active'))+1,
-     offset:Math.abs(center(slots[1])[1]-center(thread)[1]),
+     offset:Math.abs(center(slots[1])[0]-center(relay)[0]),
+     hiddenWire:+thread.style.opacity===0&&parts.canvas.hidden,
+     branch:branches.map(b=>b.getAttribute('aria-pressed')),
      status:status.textContent,
      limit:Math.max(...toggles.map(e=>e.getBoundingClientRect().bottom))-innerHeight
     }
@@ -54,7 +56,7 @@ fs.mkdirSync(dir,{recursive:true})
     if(d>=3.98&&d<=7.46){
      assert.equal(q.open,q.marker)
      assert.equal(q.open,q.focus)
-     assert(q.offset<3.6)
+     assert(q.hiddenWire&&q.offset<3.6)
      offset=Math.max(offset,q.offset)
      assert(q.limit<=0,'Clipped steps at '+width+' × '+height)
     }
@@ -69,7 +71,8 @@ fs.mkdirSync(dir,{recursive:true})
     await jump(3.98,7000)
     const first=await jump(6.3,8200)
     const last=await jump(6.3,10800)
-    assert.notEqual(first.status,last.status)
+    assert.equal(first.status,last.status)
+    assert.deepEqual(last.branch,['true','false'])
     await p.waitForFunction(()=>!stage.getAnimations({subtree:true}).length)
     await shot('etapa')
     await jump(8.2,13500)
