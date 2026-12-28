@@ -2,7 +2,7 @@
 // The layer is also painted onto the four stills for reduced motion.
 function makeProcessDetails(){
  const canvas=document.createElement('canvas')
- canvas.width=canvas.height=600
+ canvas.width=canvas.height=matchMedia('(max-width: 800px)').matches?384:560
  canvas.className='process-details'
  canvas.hidden=true
  const ctx=canvas.getContext('2d')
@@ -156,7 +156,8 @@ function makeProcessDetails(){
   const key=i+':'+time
   if(key===previous)return
   previous=key
-  ctx.setTransform(300,0,0,300,300,300)
+  const r=canvas.width/2
+  ctx.setTransform(r,0,0,r,r,r)
   ctx.clearRect(-1,-1,2,2)
   scenes[i](time)
  }

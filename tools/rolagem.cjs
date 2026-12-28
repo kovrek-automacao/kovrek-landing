@@ -32,7 +32,25 @@ async function swipe(session,width,height,direction){
   const gesture=await p.context().newCDPSession(p)
   const move=direction=>mobile?swipe(gesture,width,height,direction):p.mouse.wheel(0,direction*310)
   await p.evaluate(()=>scrollTo(0,6.3*H))
-  await p.waitForFunction(()=>active===2&&sheets.filter(s=>s.ready).length===9)
+  await p.waitForFunction(()=>active===2&&sheets[3]?.ready)
+  if(width===375){
+   // Pause in the middle of a drag for longer than the settling animation.
+   // The shape may settle only after the finger leaves the screen.
+   const touch=(type,y)=>gesture.send('Input.dispatchTouchEvent',{
+    type,touchPoints:y?[{x:180,y}]:[]
+   })
+   await touch('touchStart',600)
+   for(let i=1;i<=9;i++)await touch('touchMove',600-i*42)
+   await p.waitForFunction(()=>touching&&scrollY===displayY&&settling?.pose>2.1&&settling.pose<2.9)
+   const hold=await p.evaluate(()=>[scrollY,settling.pose])
+   await p.waitForTimeout(700)
+   assert.deepEqual(await p.evaluate(()=>[scrollY,settling.pose]),hold)
+   await touch('touchEnd')
+   await p.waitForFunction(()=>!touching&&settling?.pose===active)
+   assert.equal(await p.evaluate(()=>scrollY),hold[0])
+   await p.evaluate(()=>scrollTo(0,6.3*H))
+   await p.waitForFunction(()=>active===2&&scrollY===displayY&&settling===null)
+  }
   await move(1)
   await p.waitForFunction(()=>scrollY>6.45*H)
   const peak=await p.evaluate(()=>scrollY)
@@ -72,6 +90,9 @@ async function swipe(session,width,height,direction){
     width+' blank half-turn '+d+' '+JSON.stringify(text))
    if(d===4.56)await p.screenshot({path:folder+'/'+width+'-meia-volta.jpg',quality:90})
   }
+  // The synchronous frame sweep cannot wait for a future scene's network response.
+  await p.evaluate(()=>[3,4,5,6,7,8].forEach(i=>prepareSheet(i)))
+  await p.waitForFunction(()=>[3,4,5,6,7,8].every(i=>sheets[i]?.ready))
   const sequence=await p.evaluate(()=>{
    manual=true
    elapsed=5400

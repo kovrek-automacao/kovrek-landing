@@ -23,7 +23,7 @@ fs.mkdirSync(dir,{recursive:true})
    await p.keyboard.press('Enter')
    await p.waitForURL('**/#faq')
   }
-  await p.waitForFunction(()=>!run||previousPose===339&&sheets.filter(s=>s.ready).length===9)
+  await p.waitForFunction(()=>!run||previousPose===339&&sheets[7]?.ready)
   await settle()
   const start=await p.evaluate(()=>{
    const r=questions[0].getBoundingClientRect()
@@ -38,6 +38,9 @@ fs.mkdirSync(dir,{recursive:true})
   assert(start.first&&start.visible&&start.count===5&&start.minimum>=44&&!start.overflow&&start.offset<3.2&&Math.abs(start.anchor)<1)
   await shot('inicio')
   if(width===1366||width===375){
+   // The synchronous frame sweep cannot wait for a future scene's network response.
+   await p.evaluate(()=>[6,7,8].forEach(i=>prepareSheet(i)))
+   await p.waitForFunction(()=>[6,7,8].every(i=>sheets[i]?.ready))
    const scan=await p.evaluate(()=>{
     manual=true
     elapsed=5510

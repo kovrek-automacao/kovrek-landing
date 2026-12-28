@@ -25,7 +25,7 @@ async function swipe(cdp,dy){
   const session=await page.context().newCDPSession(page)
   page.on('pageerror',e=>errors.push(e.message))
   await page.goto(url+'#faq')
-  await page.waitForFunction(()=>previousPose===339&&sheets.filter(s=>s.ready).length===9)
+  await page.waitForFunction(()=>previousPose===339&&sheets[7]?.ready)
   const sample=()=>page.evaluate(()=>({
    y:scrollY,top:document.querySelector('summary').getBoundingClientRect().top,
    c:contact.getBoundingClientRect().top,delay:Math.abs(displayY-scrollY)

@@ -15,11 +15,11 @@ fs.mkdirSync(dir,{recursive:true})
   p.on('pageerror',err=>errors.push(err.message))
   p.on('response',r=>{if(r.status()>=400)errors.push(r.url())})
   await p.goto(url+'#setores')
-  await p.waitForFunction(()=>sheets.filter(s=>s.ready).length===9&&Math.abs(displayY-scrollY)<1)
+  await p.waitForFunction(()=>sheets[4]?.ready&&Math.abs(displayY-scrollY)<1)
   const row={width,height,errors}
   const check=async i=>{
    await p.waitForFunction(i=>!jump&&sectorIndex===i&&tabs[i].getAttribute('aria-pressed')==='true',i)
-   await p.waitForFunction(()=>elapsed-sectorSince>300&&displayY===scrollY)
+   await p.waitForFunction(()=>elapsed-sectorSince>300&&displayY===scrollY&&sheets[4+sectorIndex]?.ready&&!preview.hidden)
    const state=await p.evaluate(i=>{
     const {el,caption,request,reply}=panels[i]
     const a=caption.getBoundingClientRect(),r=request.getBoundingClientRect(),s=reply.getBoundingClientRect()
@@ -63,6 +63,9 @@ fs.mkdirSync(dir,{recursive:true})
   else await p.keyboard.press('End')
   await check(2)
   await p.screenshot({path:dir+'/'+width+'-solar.jpg',quality:92})
+  // The synchronous frame sweep cannot wait for a future scene's network response.
+  await p.evaluate(()=>[3,4,5,6,7,8].forEach(i=>prepareSheet(i)))
+  await p.waitForFunction(()=>[3,4,5,6,7,8].every(i=>sheets[i]?.ready))
   const scan=await p.evaluate(()=>{
    manual=true
    elapsed=5400

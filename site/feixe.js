@@ -8,6 +8,11 @@ const bundleSheets=[
  {from:1,to:3,columns:8,count:71,id:460},
  ...Array.from({length:5},(_,i)=>({from:3+i,to:4+i,columns:7,count:49,id:144+49*i}))
 ]
+// Offline renderer and player must agree on the transparent border left
+// out of each WebP cell. The optical size stays constant on both paths.
+function frameFormat(small){
+ return small?{size:272,inset:12,suffix:'-m'}:{size:352,inset:16,suffix:''}
+}
 function bundleCamera(phase,turn=0){
  return {
   yaw:.61*turn+(phase>3?.28:.34)*Math.sin(phase*Math.PI),
@@ -51,7 +56,16 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
  const TAU=Math.PI*2, {cos,sin,PI}=Math
  const mix=(a,b,t)=>a+(b-a)*t
  const sub=(a,b)=>a.map((v,k)=>v-b[k])
- const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u]
+ // Reuse the same three vectors for the whole mesh. Normalizing a fresh
+ // array at each ring used to create thousands of objects per scroll frame.
+ const tangent=[0,0,0],up=[0,0,0],side=[0,0,1]
+ function unit(out,x,y,z){
+  const m=Math.hypot(x,y,z)||1
+  out[0]=x/m;out[1]=y/m;out[2]=z/m
+ }
+ function perpendicular(out,a,b){
+  unit(out,a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
+ }
  const norm=a=>{const m=Math.hypot(...a)||1;return a.map(x=>x/m)}
  const house=[[-.16,-.48],[-.36,-.48],[-.49,-.45],[-.52,-.32],[-.52,.04],[-.50,.16],[-.31,.34],[-.10,.52],[0,.56],[.10,.52],[.31,.34],[.50,.16],[.52,.04],[.52,-.32],[.49,-.45],[.36,-.48],[.16,-.48]]
  const pulse=[[-.75,0],[-.54,0],[-.39,0],[-.31,.11],[-.205,.42],[-.15,.49],[-.09,.36],[0,0],[.09,-.36],[.15,-.49],[.205,-.42],[.31,-.11],[.39,0],[.54,0],[.75,0]]
@@ -108,7 +122,11 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
   return [x*(1+k*.145),y*(1+k*.145),.06*k+.046*cos(v*2)]
  }
  const steps=compact?96:144,ring=compact?12:16,stride=8
- const base=Array.from({length:11},(_,m)=>Array.from({length:3},(_,j)=>Array.from({length:steps+1},(_,i)=>path(m-2,i/steps,j))))
+ const base=new Array(11)
+ function shape(m){
+  return base[m]??=Array.from({length:3},(_,j)=>Array.from({length:steps+1},(_,i)=>path(m-2,i/steps,j)))
+ }
+ const tubes=Array.from({length:3},()=>Array.from({length:steps+1},()=>[0,0,0]))
  const gl=canvasOnly?null:canvas.getContext('webgl2',{alpha:true,antialias:!compact,preserveDrawingBuffer:true})
  const flat=gl?null:canvas.getContext('2d')
  let program,timeLoc,viewLoc,logoLoc,vertex,mesh
@@ -183,7 +201,8 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
  }
  const thickness=[.054,.069,.058,.046,.144,.053,.049,.054,.059,.066,.061]
  const section=Array.from({length:ring+1},(_,l)=>[cos(l*TAU/ring),sin(l*TAU/ring)])
- let last='',geometryPhase=null
+ const last=[]
+ let geometryPhase=null
  // Model-space tubes are shared across every camera angle of the same pose.
  function project(yaw,tilt,rotation,beat){
   const a=cos(yaw),b=sin(yaw),c=cos(tilt),d=sin(tilt),e=cos(rotation),f=sin(rotation)
@@ -198,40 +217,44 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
   gl.drawElements(gl.TRIANGLES,index.length,gl.UNSIGNED_SHORT,0)
  }
  return function draw(phase,yaw,tilt,rotation,beat){
-  const frame=[phase,yaw,tilt,rotation,beat].join()
-  if(frame===last)return
-  last=frame
+  if(phase===last[0]&&yaw===last[1]&&tilt===last[2]&&rotation===last[3]&&beat===last[4])return
+  last[0]=phase;last[1]=yaw;last[2]=tilt;last[3]=rotation;last[4]=beat
   if(gl&&phase===geometryPhase)return project(yaw,tilt,rotation,beat)
   const mode=Math.min(base.length-2,Math.floor(phase)+2),u=phase+2-mode
   const process=Math.max(0,Math.min(1,phase+1,4-phase))
   const stem=Math.max(0,1-Math.abs(phase-2))
   const ca=cos(yaw),sa=sin(yaw),cb=cos(tilt),sb=sin(tilt),cc=cos(rotation),sc=sin(rotation)
   let head=0
+  const from=shape(mode),to=shape(mode+1)
   const segments=flat?[]:null
   for(let j=0;j<3;j++){
    const radius=mix(thickness[mode],thickness[mode+1],u)+(j===0?.018*stem:0)
-   const rows=base[mode][j].map((p,i)=>{
-    const q=base[mode+1][j][i]
+   const rows=tubes[j]
+   for(let i=0;i<=steps;i++){
+    const p=from[j][i],q=to[j][i],v=rows[i]
     const x=mix(p[0],q[0],u),y=mix(p[1],q[1],u),z=mix(p[2],q[2],u)
-    if(gl)return [x,y,z]
-    const a=x*ca+z*sa,b=y*cb-(z*ca-x*sa)*sb
-    return [a*cc-b*sc,a*sc+b*cc,y*sb+(z*ca-x*sa)*cb]
-   })
+    if(gl){v[0]=x;v[1]=y;v[2]=z}
+    else{
+     const a=x*ca+z*sa,b=y*cb-(z*ca-x*sa)*sb
+     v[0]=a*cc-b*sc;v[1]=a*sc+b*cc;v[2]=y*sb+(z*ca-x*sa)*cb
+    }
+   }
    if(flat){
     // Project the same curves without WebGL. Paint the nearest segment last.
-   for(let i=1;i<=steps;i++){
-    const a=rows[i-1],b=rows[i]
-    segments.push({a,b,z:a[2]+b[2],j,i,radius})
-   }
-   continue
+    for(let i=1;i<=steps;i++){
+     const a=rows[i-1],b=rows[i]
+     segments.push({a,b,z:a[2]+b[2],j,i,radius})
+    }
+    continue
    }
    const gap=Math.min(Math.abs(phase+1),8-phase,j===1?Math.abs(phase):Infinity)
    const seal=Math.max(0,1-gap/.06)
-   let side=[0,0,1]
-   rows.forEach((p,i)=>{
-    const tangent=norm(sub(rows[Math.min(i+1,steps)],rows[Math.max(i-1,0)]))
-    const up=norm(cross(tangent,side))
-    side=norm(cross(up,tangent))
+   side[0]=side[1]=0;side[2]=1
+   for(let i=0;i<=steps;i++){
+    const p=rows[i],a=rows[Math.min(i+1,steps)],b=rows[Math.max(i-1,0)]
+    unit(tangent,a[0]-b[0],a[1]-b[1],a[2]-b[2])
+    perpendicular(up,tangent,side)
+    perpendicular(side,up,tangent)
     // Round over the open ends so the logo keeps its soft terminals. The
     // closed contour of the hourglass and the original knot need no cap.
     const edge=Math.min(i,steps-i)
@@ -240,7 +263,7 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
     const tip=sin(angle)*(i<steps/2?-1:1)
     const cap=mix(Math.min(1,.08+.92*seal+edge*.5),cos(angle),process)
     for(let l=0;l<=ring;l++){
-     const [c,s]=section[l]
+     const c=section[l][0],s=section[l][1]
      for(let k=0;k<3;k++){
       const n=side[k]*c+up[k]*s
       const normal=cap*n+tip*tangent[k]
@@ -251,7 +274,7 @@ function makeBundle(canvas,compact=false,canvasOnly=false){
      mesh[head+7]=j+l/ring*.9999
      head+=stride
     }
-   })
+   }
   }
   if(flat){
    const r=canvas.width/2

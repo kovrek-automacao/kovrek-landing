@@ -97,7 +97,7 @@ small{font:700 12px Arial;letter-spacing:.13em;text-transform:uppercase;color:va
 .ring{inset:5%;border:1px solid #f8a37366}
 .ring:before{content:'';inset:3%;background:repeating-conic-gradient(#f5ceab9e 0 .45deg,transparent .45deg 4deg);mask:radial-gradient(closest-side,transparent 95%,black 96%)}
 .dial:after{position:absolute;content:'';top:7%;left:calc(50% - 5px);height:10px;width:10px;border-radius:50%;background:#ff9454;box-shadow:0 0 20px 4px #ff740d}
-.dial span{position:absolute;transform:translate(-50%,-50%);font-weight:700;font-size:15px;color:#e6c2a8}
+.dial span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-weight:700;font-size:15px;color:#e6c2a8}
 .dial span.active{color:#ffac75}
 .status{position:absolute;top:106%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:15px;color:#ffdfc4;gap:10px}
 .status i,.reply:before{content:'';border-radius:50%;background:#ff8d43;box-shadow:0 0 12px #ff74136b;width:9px;height:9px}
@@ -438,7 +438,8 @@ footer{position:relative;z-index:7}
 .run .orbit{--radius:calc(var(--diam)*.42);opacity:var(--reveal)}
 .run .lead,.run .selections{opacity:var(--reveal);transform:translateY(calc(22px * (1 - var(--reveal))))}
 .run .example[inert] .caption{pointer-events:none}
-.run .showcase:not([inert]) .orbit{will-change:transform}
+.run .showcase:not([inert]) :is(.orbit,.orbit-bed,.orbit i){will-change:transform}
+.run .showcase:not([inert]) .example:not([inert]) :is(.caption,.sample){will-change:opacity,transform}
 .run .example:not([inert]) .caption{z-index:1}
 
 /* A última órbita leva os exemplos às perguntas e, depois, à conversa. */
@@ -610,3 +611,9 @@ footer .brand{--kv-brilho:#ffb686}
  .static .answer p{padding-left:0;padding-right:0}
  .process-still{width:clamp(84px,26vw,130px)}
 }
+
+/* Keep the halftone, tick marks and moving labels on their own layers.
+   Movement of the dial should never repaint the entire pinned background. */
+.run .stage:not([inert]):before,.run .stage:not([inert]) :is(.ring,.dial span),
+.motion .haze,.motion #thread canvas{will-change:transform}
+.run .steps,.run .dial,.run .orbit{contain:layout style}

@@ -25,7 +25,11 @@ fs.mkdirSync(dir,{recursive:true})
   })
   const result={width,height,full,errors}
   if(full){
-   await p.waitForFunction(()=>sheets.filter(s=>s.ready).length===4)
+   await p.waitForFunction(()=>sheets[0]?.ready)
+   assert(await p.evaluate(()=>!sheets.slice(2).some(Boolean)),'Unexpected download at the manifesto')
+   // The synchronous frame sweep cannot wait for a future scene's network response.
+   await p.evaluate(()=>[0,1,2,3,4,5,6,7,8].forEach(i=>prepareSheet(i)))
+   await p.waitForFunction(()=>[0,1,2,3,4,5,6,7,8].every(i=>sheets[i]?.ready))
    const jump=async(y,time=5600)=>p.evaluate(([y,time])=>{
     elapsed=time
     animations.forEach(a=>a.currentTime=time)
@@ -66,6 +70,7 @@ fs.mkdirSync(dir,{recursive:true})
     const first=await jump(6.3,8200)
     const last=await jump(6.3,10800)
     assert.notEqual(first.status,last.status)
+    await p.waitForFunction(()=>!stage.getAnimations({subtree:true}).length)
     await shot('etapa')
     await jump(8.2,13500)
     await p.waitForFunction(()=>sheets.filter(s=>s.ready).length===9)

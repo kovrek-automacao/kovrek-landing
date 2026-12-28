@@ -11,25 +11,35 @@ const fs=require('node:fs'),{chromium}=require('playwright')
   window.src=surface
  })
  for(let j=Number(process.argv[2]||0);j<=Number(process.argv[3]||8);j++){
-  const data=await page.evaluate(j=>{
-   const sheet=document.createElement('canvas'),n=360
+  const files=await page.evaluate(j=>{
    const {from,to,columns,count}=bundleSheets[j]
-   sheet.width=n*columns
-   sheet.height=n*Math.ceil(count/columns)
-   const ctx=sheet.getContext('2d')
-   ctx.imageSmoothingQuality='high'
+   const outputs=[false,true].map(small=>{
+    const {size,inset,suffix}=frameFormat(small),tile=size-2*inset
+    const sheet=document.createElement('canvas')
+    sheet.width=tile*columns
+    sheet.height=tile*Math.ceil(count/columns)
+    const ctx=sheet.getContext('2d')
+    ctx.imageSmoothingQuality='high'
+    return {sheet,ctx,size,inset,suffix,tile}
+   })
    for(let i=0;i<count;i++){
     const t=i/(count-1),phase=from+(to-from)*t
     const {yaw,tilt}=bundleCamera(phase,j===0?t:0)
-    const light=j===1?t:Math.max(0,phase)
-    paint(phase,yaw,tilt,0,.18+light*.16)
-    ctx.drawImage(src,i%columns*n,Math.floor(i/columns)*n,n,n)
+    paint(phase,yaw,tilt,0,.18+(j===1?t:Math.max(0,phase))*.16)
+    for(const {ctx,size,inset,tile} of outputs){
+     const crop=src.width*inset/size,span=src.width-2*crop
+     ctx.drawImage(src,crop,crop,span,span,i%columns*tile,Math.floor(i/columns)*tile,tile,tile)
+    }
    }
-   return sheet.toDataURL('image/webp',.88).split(',')[1]
+   return outputs.map(({sheet,suffix})=>({
+    suffix,data:sheet.toDataURL('image/webp',.76).split(',')[1]
+   }))
   },j)
-  const path='site/assets/feixe-'+j+'.webp'
-  fs.writeFileSync(path,Buffer.from(data,'base64'))
-  console.log(path,fs.statSync(path).size)
+  for(const {suffix,data} of files){
+   const path='site/assets/feixe-'+j+suffix+'.webp'
+   fs.writeFileSync(path,Buffer.from(data,'base64'))
+   console.log(path,fs.statSync(path).size)
+  }
  }
  await browser.close()
 })().catch(e=>{console.error(e);process.exit(1)})

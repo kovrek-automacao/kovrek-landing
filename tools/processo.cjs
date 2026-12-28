@@ -17,7 +17,7 @@ fs.mkdirSync(dir,{recursive:true})
   await p.locator('.actions a[href="#processo"]').focus()
   await p.keyboard.press('Enter')
   await p.waitForFunction(()=>!jump&&document.activeElement===toggles[0])
-  await p.waitForFunction(()=>sheets[2]?.ready&&sheets[3]?.ready)
+  await p.waitForFunction(()=>sheets[2]?.ready)
   assert(await p.evaluate(()=>toggles[0].matches(':focus-visible')&&getComputedStyle(toggles[0]).outlineStyle!=='none'))
   await p.screenshot({path:dir+'/'+width+'-foco.jpg'})
   for(let i=1;i<4;i++){
@@ -31,6 +31,7 @@ fs.mkdirSync(dir,{recursive:true})
   else await p.keyboard.press('Enter')
   await p.waitForFunction(()=>status.textContent===changes[3][0]&&!parts.canvas.hidden)
   await p.waitForFunction(()=>!jump&&status.textContent===changes[3][1])
+  await p.waitForFunction(()=>sheets[3]?.ready)
   const report=await p.evaluate(()=>{
    manual=true
    const check=(ok,why)=>{if(!ok)throw Error(why)}
