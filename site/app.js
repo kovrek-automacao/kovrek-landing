@@ -4,12 +4,10 @@ const root=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const thread=$('#thread')
 let surface=$('#thread canvas')
-const parts=makeProcessDetails()
-thread.append(parts.canvas)
 // Keep a single atlas scale through rotation. Limit the mobile GPU buffer
 // independently of devicePixelRatio, especially on high density displays.
 const smallScreen=matchMedia('(max-width: 800px)').matches
-const atlas=frameFormat(smallScreen)
+const formats=bundleSheets.map((_,i)=>frameFormat(smallScreen,i))
 if(smallScreen)surface.width=surface.height=504
 const hosted=['https:','http:'].includes(location.protocol)
 function softwareRenderer(){
@@ -49,7 +47,7 @@ async function prepareSheet(i,priority='auto'){
  const item=sheets[i]={ready:false}
  try{
   // Keep the small compressed data for the return gesture.
-  downloads[i]??=fetch('assets/feixe-'+i+atlas.suffix+'.webp?v=leve1',{priority})
+  downloads[i]??=fetch('assets/feixe-'+i+formats[i].suffix+'.webp?v=vidro1',{priority})
    .then(response=>response.ok?response.blob():null)
   const blob=await downloads[i]
   if(!blob||sheets[i]!==item)return
@@ -60,8 +58,7 @@ async function prepareSheet(i,priority='auto'){
  }catch{} // The procedural version stays available if a download fails.
 }
 // Three decoded sheets cover the current transition and both neighbours.
-// The loose strands (1) precede the knot (0) in scroll order.
-const order=[1,0,2,3,4,5,6,7,8]
+const order=[4,5,6,7,8]
 function warm(i,priority){
  if(sheets[i])return
  const loaded=order.filter(j=>sheets[j])
@@ -73,22 +70,18 @@ function warm(i,priority){
  }
  prepareSheet(i,priority)
 }
-function baked(phase,turn,rotation,d){
+function baked(phase,rotation){
  if(!compact)return false
- const sheet=phase===-1?0:phase< -1?1:phase<=1?2:phase<=3?3:Math.min(8,Math.ceil(phase))
- const {from,to,columns:grid,count,id:start}=bundleSheets[sheet]
- const frame=Math.round((count-1)*(sheet?(phase-from)/(to-from):turn))
+ const sheet=Math.min(8,Math.ceil(phase))
+ const {columns:grid,count,id:start}=bundleSheets[sheet]
+ const frame=frameAt(bundleSheets[sheet],phase)
  const id=start+frame
  if(hosted){
   warm(sheet,'high')
-  if(sheet===1){
-   if(elapsed>450||d>.15)warm(0,'auto')
-  }else if(sheet===0){
-   if(d>2.15)warm(2,'low')
-  }else if(frame>=(count-1)*.59&&sheet<8){
+  if(frame>=(count-1)*.59&&sheet<8){
    warm(sheet+1,'low')
   }else if(frame<(count-1)*.43){
-   const prior=sheet===2?0:sheet-1
+   const prior=sheet-1
    if(downloads[prior])warm(prior,'low')
   }
  }
@@ -98,12 +91,12 @@ function baked(phase,turn,rotation,d){
  }
  if(!preview){
   preview=document.createElement('canvas')
-  preview.width=preview.height=atlas.size
   previewPen=preview.getContext('2d',{willReadFrequently:true})
   thread.append(preview)
  }
  if(previousPose!==id){
-  const {size,inset}=atlas,tile=size-2*inset
+  const {size,inset}=formats[sheet],tile=size-2*inset
+  if(preview.width!==size)preview.width=preview.height=size
   previewPen.clearRect(0,0,size,size)
   previewPen.drawImage(sheets[sheet].image,tile*(frame%grid),tile*Math.floor(frame/grid),tile,tile,inset,inset,tile,tile)
   previousPose=id
@@ -125,26 +118,34 @@ function budget(delta){
  surface.width=surface.height=smallScreen?352:480
 }
 const pin=$('.pin'),intro=$('.intro'),manifest=$('.manifest'),headline=$('.manifest h2')
-const offer=$('.offer'),cards=all('.note'),haze=$('.haze')
-const notes=document.createElement('div')
-notes.className='notes'
-notes.setAttribute('aria-hidden','true')
-document.body.append(notes)
-const slots=all('.slot'),stage=$('.stage'),ring=$('.ring'),labels=all('.dial span')
+const explore=$('.explore'),sculpture=$('.sculpture')
+const promptText=$('.manifest p')
+const offer=$('.offer'),note=$('.note')
+const slots=all('.slot'),stage=$('.stage'),labels=all('.step b')
+const relay=$('.relay'),back=$('.back'),forward=$('.forward')
 const toggles=all('.step button'),answers=all('.answer'),status=$('.status strong')
 const examples=all('.example'),pause=$('#pause')
-const dots=$('#dots'),pen=dots.getContext('2d')
-const changes=[
- ['Visita a confirmar','Aguardando responsável'],
- ['Identificando o pedido','Corretor identificado'],
- ['Organizando a visita','Pedido encaminhado'],
- ['Revisando exceções','Regra ajustada']
+const messages=[
+ 'Escolha Sim ou Não para acompanhar o pedido.',
+ 'A equipe define quem recebe cada visita.',
+ 'O corretor recebe o pedido e confirma o horário.',
+ 'A equipe resolve as exceções.'
 ]
 const flows=[
- ['Pedido recebido','Buscando responsável','Enviado ao corretor'],
- ['Pedido recebido','Conferindo agenda','Recepção avisada'],
- ['Pedido recebido','Conferindo dados','Dados a completar']
+ ['Pedido recebido','Buscando responsável','Pedido para o corretor'],
+ ['Reagendamento solicitado','Verificando horários','Horário livre para a recepção'],
+ ['Proposta solicitada','Conferindo dados','Dados a completar']
 ]
+// Keep the accessible name intact while the first line assembles.
+const title=$('h1 span')
+title.parentElement.setAttribute('aria-label',title.textContent+' '+$('h1 em').textContent)
+title.replaceChildren(...Array.from(title.textContent,(letter,i)=>{
+ const glyph=document.createElement('span')
+ glyph.style.setProperty('--index',i)
+ glyph.textContent=letter===' '?'\u00a0':letter
+ return glyph
+}))
+const summary=$('.listen'),grain=$('.grainient')
 const words=headline.textContent.split(' ').map(s=>{
  const el=document.createElement('span')
  el.textContent=s
@@ -158,173 +159,140 @@ const ramp=(x,a,b)=>clamp(ease(clamp((x-a)/(b-a))))
 const smooth=(x,a,b)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 const mix=(a,b,t)=>a+(b-a)*t
 const blend=(a,b,t)=>a.map((v,k)=>mix(v,b[k],t))
-const stops=[3.98,5.14,6.30,7.46]
-let W,H,run,moving,optIn=false,points=[],cache=[],slotsAt=[],bottom,scrollMax,displayY=scrollY,frame=0,locked=false
+// Reserve one reading stop inside the intro. The remaining chapters keep
+// their original spacing and the sector/FAQ positions come from the DOM.
+const filmSpan=1.4,filmStop=3.95
+const stops=[3.98,5.14,6.30,7.46].map(x=>x+filmSpan)
+intro.style.setProperty('--film-span',Math.round(filmSpan*100)+'svh')
+const film=$('#filme'),player=film.querySelector('video'),watch=film.querySelector('button')
+const filmSkip=$('.film-skip')
+player.hidden=true
+watch.hidden=false
+watch.onclick=()=>{
+ watch.hidden=true
+ player.hidden=false
+ player.focus({preventScroll:true})
+ player.play().catch(()=>{}) // Native controls remain available if playback is blocked.
+}
+filmSkip.onclick=event=>{
+ if(!run)return
+ event.preventDefault()
+ go(filmStop*H)
+ jump.focus=watch.hidden?player:watch
+}
+function pauseFilm(){
+ if(!player.paused&&!document.fullscreenElement&&!player.webkitDisplayingFullscreen&&!document.pictureInPictureElement)player.pause()
+}
+if('IntersectionObserver' in window){
+ new IntersectionObserver(([entry])=>{
+  if(!entry.isIntersecting)pauseFilm()
+ }).observe(film)
+}
+let W,H,run,moving,optIn=false,cache=[],slotsAt=[],bottom,scrollMax,displayY=scrollY,frame=0,locked=false
 let elapsed=0,previous=performance.now(),jump=null,manual=false,active=0
-// Os três cartões compartilham o relógio do nó. Na passagem pelo fundo
-// trocamos apenas o cartão que acabou de perder o foco.
-const labelsAtStart=cards.map(el=>[
- el.querySelector('use').getAttribute('href'),
- el.querySelector('small').textContent,el.querySelector('span').textContent
-])
-const bottlenecks=labelsAtStart.concat([
+const bottlenecks=[
+ ['#visita','Imobiliária','Visita a confirmar'],
+ ['#agenda','Clínica','Consulta a remarcar'],
+ ['#sol','Energia solar','Proposta pendente'],
+ ['#pessoa','Comercial','Lead sem retorno'],
  ['#duplicidade','Cadastro','Dados duplicados'],
  ['#cobranca','Financeiro','Fatura em atraso'],
- ['#retorno','Atendimento','Retorno em atraso'],
+ ['#retorno','Atendimento','Mensagem sem resposta'],
+ ['#caminhao','Logística','Entrega sem rastreio'],
  ['#assinatura','Contratos','Falta assinatura'],
  ['#aprovacao','Compras','Pedido sem aval'],
- ['#estoque','Estoque','Saldo divergente']
-])
+ ['#estoque','Estoque','Saldo divergente'],
+ ['#time','Recursos humanos','Admissão incompleta'],
+ ['#suporte','Suporte','Chamado sem equipe'],
+ ['#relogio','Projetos','Prazo vencido'],
+ ['#fiscal','Fiscal','Nota fiscal rejeitada'],
+ ['#regra','Operações','Tarefa sem responsável']
+]
 // The animated layer stays decorative. Screen readers get a stable summary
 // of the examples without live announcements on every turn.
 const cardSummary=document.createElement('p')
 cardSummary.className='examples-text'
 cardSummary.textContent='Exemplos de tarefas e gargalos. '+bottlenecks.map(([,area,task])=>area+', '+task.toLowerCase()+'.').join(' ')
 offer.after(cardSummary)
-const turnMs=4500,travelMs=2070,firstHold=900
-const lanes=[0,2,1] // alto, esquerda, direita → sentido horário
-const cardSizes=[]
-function setCard(el,index){
- if(el.dataset.example===String(index))return
- const [icon,area,task]=bottlenecks[index]
- el.querySelector('use').setAttribute('href',icon)
- el.querySelector('small').textContent=area
- el.querySelector('span').textContent=task
- el.dataset.example=index
-}
-function circulate(time,out){
- const age=Math.max(0,time-firstHold)
- const lap=Math.floor(age/turnMs),local=age%turnMs
- const t=smooth(local,turnMs-travelMs,turnMs)
- const swing=Math.sin(t*Math.PI)
- const [cx,,size]=slotsAt[0]
- const phone=W<=800,tight=phone&&size<370
- const margin=phone?Math.max(10,W*.026):Math.max(14,W*.021)
- const push=tight?5:Math.min(size*.03,14)
- const early=smooth(t,0,.11)*(1-smooth(t,.26,.48))
- const late=smooth(t,.37,.64)*(1-smooth(t,.9,1))
- const points=cards.map((el,i)=>{
-  const position=lanes[i]+lap,leg=position%3
-  const index=(i+3*Math.floor((position+(t>=.5?1:0))/3))%bottlenecks.length
-  setCard(el,index)
-  // Measure only on a new label or viewport, never on each orbit frame.
-  const [w,h]=cardSizes[index]??=[el.offsetWidth,el.offsetHeight]
-  const half=w/2+3
-  const left=Math.max(-size*(phone ? .35 : .18),size/2-cx+(phone?margin:W*.495))+half
-  const right=Math.min(size*(phone?1.35:1.18),size/2+W-cx-margin)-half
-  const top=Math.max(h/2+10,size*.09),base=size-h/2+(tight?5:-size*.03)
-  const near=base-(tight?72:size*(phone ? .17 : .12))
-  const drift=Math.sin(time*Math.PI/2600+i*2.1)
-  // On narrow phones the two nearest labels pass side by side. Move
-  // one out of the other's lane before exchanging their vertical order.
-  const aside=tight?[early+late,late,early][leg]:0
-  const back=leg===2?ramp(t,.16,.49)*(1-ramp(t,.51,.84)):0
-  let x,y,angle
-  if(leg===0){
-   x=right-push*(1-swing)+aside*5
-   y=mix(top,base,t*t*(2-t))
-   angle=mix(6,4,t)-7*swing
-  }else if(leg===1){
-   x=mix(right-push,left+push,tight?1-(1-t)**3:t*(1.7-.7*t))-aside*10
-   y=mix(base,near,t)+size*.095*swing
-   angle=mix(4,-5,t)
-  }else{
-   x=mix(left+push,right-push,tight?t**3:t*t)-push*swing-aside*7
-   y=mix(near,top,t*(2-t))
-   angle=mix(-5,6,t)-4*swing
-  }
-  x+=drift*2
-  y+=drift*Math.min(size*.013,7)
-  const entry=ramp(time,280+i*320,1130+i*320)
-  const fade=smooth(out,.12+.08*i,.82+.08*i)
-  const scale=(.84+.16*entry)*(1+(leg===1 ? .035 : 0)*swing-.38*back-.1*aside)
-  const alpha=entry*(1-smooth(back,.46,.99))*(1-fade)
-  const blur=(1-entry)*4+out*5+back*5
-  const dx=mix(x,size/2,out*.14),dy=y-out*mix(48,94,y/size)+22*(1-entry)
-  el.style.transform='translate3d('+dx+'px,'+dy+'px,0) translate(-50%,-50%) rotate('+angle+'deg) scale('+scale+')'
-  el.style.opacity=alpha
-  el.style.filter=blur>.05?'blur('+blur+'px)':'none'
-  el.style.zIndex=leg===1?2:1
-  return {leg,x:512*dx/size,y:512*dy/size}
- })
- requests(time,out,points,local,lap)
-}
-
-// O pulso acompanha o cartão até o nó, depois traz o próximo exemplo.
-const signals=$('.signals'),spark=signals.getContext('2d')
-function cubic(path,t){
- const u=1-t
- const sample=i=>u*u*u*path[i]+3*u*t*(u*path[i+2]+t*path[i+4])+t*t*t*path[i+6]
- return [sample(0),sample(1)]
-}
-function requests(time,out,points,local,lap){
- signals.hidden=out>=.93
- if(signals.hidden)return
- spark.clearRect(0,0,512,512)
- signals.style.opacity=1-smooth(out,0,.93)
- for(let i=0;i<3;i++){
-  const {leg,x,y}=points[i]
-  const passing=local>turnMs-travelMs
-  const handoff=(local-turnMs+travelMs)*2/travelMs
-  const outward=passing&&handoff>1
-  const age=passing?(leg===2?handoff%1:0):lap===0?(time-380-i*460)/1450:(leg===0?(local-300)/1600:0)
-  const power=smooth(age,0,.21)*(1-smooth(age,.66,1))
-  cards[i].style.setProperty('--signal',power)
-  if(!power)continue
-  const endX=256+(x-256)*.25,endY=256+(y-256)*.24
-  const arcX=(y-256)*.58,arcY=(256-x)*.58
-  const line=[x,y,mix(x,endX,.28)+arcX,mix(y,endY,.28)+arcY,
-    mix(x,endX,.72)+arcX,mix(y,endY,.72)+arcY,endX,endY]
-  const path=outward?[...line.slice(6),...line.slice(4,6),...line.slice(2,4),x,y]:line
-  const head=smooth(age,0,.95)
-  const tail=ramp(age,.19,1)
-  // Curva de ataque, partículas em três planos e reflexo do ponto de chegada.
-  spark.globalAlpha=power*.34
-  spark.strokeStyle='#e46718'
-  spark.lineWidth=1.3
-  spark.beginPath()
-  spark.moveTo(...path.slice(0,2))
-  spark.bezierCurveTo(...path.slice(2))
-  spark.stroke()
-  for(let j=38;j>=0;j--){
-   const u=j/38
-   const [x,y]=cubic(path,mix(head,tail,u))
-   const drift=Math.sin(j*19.1)*Math.sin(Math.PI*u)*12
-   const r=j===0?4.5:(1-u)*2.4+.65
-   spark.globalAlpha=power*(1-u*.86)
-   spark.fillStyle=j%3?'#ff8929':'#ae3707'
-   spark.beginPath()
-   spark.arc(x+drift,y+drift*Math.cos(j*7),r,0,Math.PI*2)
-   spark.fill()
-   if(!j){
-    const glow=spark.createRadialGradient(x,y,0,x,y,19)
-    glow.addColorStop(0,'#fffef5')
-    glow.addColorStop(.2,'#ffedba')
-    glow.addColorStop(.38,'#ff8b32ad')
-    glow.addColorStop(1,'#ff802300')
-    spark.fillStyle=glow
-    spark.fillRect(x-19,y-19,38,38)
-   }
+const turnMs=6200,cardMs=turnMs/2
+const glyph=note.querySelector('use'),area=note.querySelector('small'),problem=note.querySelector('strong')
+const badge=note.querySelector('.glass-icon'),caption=note.querySelector('div')
+let balloon
+function circulate(time){
+ const index=Math.floor(time/cardMs)%bottlenecks.length
+ const local=moving?time%cardMs:1000
+ if(note.dataset.example!==String(index)){
+  const [icon,label,task]=bottlenecks[index]
+  glyph.setAttribute('href',icon)
+  area.textContent=label
+  problem.textContent=task
+  note.dataset.example=index
+  balloon=null
+ }
+ const reading=local>=960&&local<=cardMs-360
+ if(reading&&balloon?.reading)return
+ // Measure only when the label or viewport changes. Leave room for the spring
+ // and for the longer examples on the side facing the headline.
+ const [cx,,size]=slotsAt[0],mobile=W<=800
+ const side=index%2?-1:1,vertical=[-1,1,1,-1][index%4]
+ if(!balloon){
+  const half=note.offsetWidth/2
+  const room=mobile?W/2:side>0?W-cx:size*.54
+  const reach=room-half-(mobile?26:38)
+  const topLimit=mobile ? Math.max(0,size/2-52) : size*.345
+  balloon={
+   iconShift:half-badge.offsetLeft-badge.offsetWidth/2,
+   x:side*Math.max(0,Math.min(size*(mobile ? .16 : .31),reach)),
+   y:vertical<0 ? -Math.min(topLimit,size*.345) : size*(mobile ? .385 : .345)
   }
  }
+ balloon.reading=reading
+ // The icon surfaces first. The glass expands around it as the card
+ // banks outwards, overshoots its resting point and settles for reading.
+ const rise=smooth(local,0,350)
+ const unfold=smooth(local,190,565)
+ const textIn=smooth(local,440,625)
+ const travel=1.055*smooth(local,50,675)-.055*smooth(local,675,960)
+ const arc=Math.sin(Math.PI*smooth(local,35,700))
+ const exit=smooth(local,cardMs-360,cardMs)
+ const bend=vertical<0 ? -size*.045 : mobile ? size*.055 : Math.abs(balloon.x)*.32
+ const x=balloon.x*(travel+.08*exit)+side*bend*arc
+ const y=balloon.y*travel+size*(.035*(1-rise)-.08*arc-.045*exit)
+ const tilt=side*(-10*arc+2*(smooth(local,460,680)-smooth(local,680,945))+4*exit)
+ const scale=.16+.74*rise+.16*unfold-.06*smooth(local,565,860)-.09*exit
+ note.style.opacity=smooth(local,0,155)*(1-exit)
+ note.style.transform='translate(-50%,-50%) translate3d('+x+'px,'+y+'px,0) rotate('+tilt+'deg) scale('+scale+')'
+ note.style.setProperty('--fold',1-unfold)
+ badge.style.transform='translateX('+balloon.iconShift*(1-unfold)+'px)'
+ caption.style.opacity=textIn
+ caption.style.transform='translateY('+6*(1-textIn)+'px)'
 }
 
 // Setores. A posição da roda controla a troca inteira. Só o pulso que
 // percorre a conversa pode terminar quando o visitante para de rolar.
-const industry=$('.industries'),showcase=$('.showcase'),contact=$('#contato')
+const gallery=$('#galeria'),industry=$('.industries'),showcase=$('.showcase'),contact=$('#contato')
 const faq=$('#faq'),pageFAQ=$('.faq-page'),art=$('.faq-art'),seat=$('.question-seat')
-const trail=$('.trail'),comet=$('.comet'),gleams=all('.gleam')
+const answerLines=all('.answer-lines path')
 const questions=all('.questions details')
-let faqTop,questionCenter,orbitWidth,questionAt=-3000,questionTurn=0,fromTurn=0
+let faqTop,questionCenter
+const sectorMenu=$('.sector-menu')
 const tabs=all('.selections button'),rail=$('.selections')
-const orbit=$('.orbit'),trace=$('.orbit .trace'),runner=$('.orbit i'),rays=$('.orbit .rays')
+const orbit=$('.orbit'),sectorOrb=$('.sector-orb'),sunbeams=$('.sunbeams')
+const outcomeIcons=['pessoa','agenda','fiscal']
+function showReply(panel,index,step){
+ const label=flows[index][step]
+ if(panel.response.textContent===label)return
+ panel.response.textContent=label
+ panel.icon.setAttribute('href','#'+['inbox','buscar',outcomeIcons[index]][step])
+}
 const sectorStops=[1.04,2.37,3.70]
 const panels=examples.map(el=>{
  const chat=el.querySelector('.chat')
- return {el,chat,message:chat.textContent,reply:el.querySelector('.reply'),
+ const reply=el.querySelector('.reply')
+ return {el,chat,message:chat.textContent,reply,response:reply.querySelector('span'),icon:reply.querySelector('use'),
   caption:el.querySelector('.caption'),request:el.querySelector('.request'),sample:el.querySelector('.sample')}
 })
-let sectorTop,sectorCenter,sectorIndex=-1,sectorSince=0,sectorFrame,priorSector=-1
+let galleryTop,menuTop,sectorTop,sectorCenter,sectorIndex=-1,sectorSince=0,sectorFrame,priorSector=-1
 function sectorTime(y){
  const t=(y-sectorTop)/H
  const arrival=ramp(t,0,1)
@@ -339,12 +307,13 @@ function sectorTime(y){
 function sectorMotion({t,arrival,turn,ask}){
  if(!run){
   showcase.removeAttribute('style')
+  sunbeams.removeAttribute('style')
   showcase.inert=false
   panels.forEach(({el,caption,chat,request,reply,sample},i)=>{
    el.inert=false
    for(const item of [caption,request,reply,sample])item.removeAttribute('style')
    chat.textContent=panels[i].message
-   reply.textContent=flows[i][2]
+   showReply(panels[i],i,2)
   })
   sectorIndex=-1
   return
@@ -354,12 +323,17 @@ function sectorMotion({t,arrival,turn,ask}){
  if(change){
   priorSector=sectorIndex
   sectorIndex=index
-  sectorSince=elapsed
+  sectorSince=locked?elapsed-2800:elapsed
   tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',i===index))
   panels.forEach(({el},i)=>el.inert=i!==index)
  }
  if(t<.52||ask>.7)sectorSince=elapsed
- const reveal=smooth(arrival,.52,1)*(1-smooth(ask,.04,.4))
+ const reveal=smooth(t,0,.23)*(1-smooth(ask,.04,.4))
+ // The Orb shares the page clock, even after the messages have settled.
+ if(arrival>.45&&ask<.53){
+  window.kovrekSectorOrb?.(elapsed,turn)
+  if(!sectorOrb.classList.contains('ready'))orbit.style.setProperty('--spin',elapsed*.055+'deg')
+ }
  const at=Math.min(4.96,Math.max(0,t))
  if(at===sectorFrame&&(arrival<=0||ask>=1||elapsed-sectorSince>=2600&&cache[9]))return
  cache[9]=elapsed-sectorSince>=2600
@@ -368,19 +342,15 @@ function sectorMotion({t,arrival,turn,ask}){
   const inert=arrival<.72||ask>.18
   if(showcase.inert!==inert)showcase.inert=inert
   showcase.style.visibility=arrival<=0||ask>=1?'hidden':'visible'
-  if(arrival>0&&arrival<1){
-   const [cx,cy]=slotsAt[1]
-   const radius=Math.hypot(Math.max(cx,W-cx),Math.max(cy,H-cy))
-   showcase.style.clipPath='circle('+(radius*arrival)+'px at '+cx+'px '+cy+'px)'
-  }else showcase.style.clipPath='none'
   showcase.style.setProperty('--reveal',reveal)
-  orbit.style.opacity=1-smooth(ask,.1,.53)
+  showcase.style.setProperty('--cards-in',locked?1:smooth(arrival,.31,.86))
+  orbit.style.opacity=smooth(arrival,.45,.96)*(1-smooth(ask,.1,.53))
   rail.style.setProperty('--rail',turn*100+'%')
   const spin=Math.sin(turn*Math.PI)
-  orbit.style.transform='scale('+(1+.075*spin*spin)+')'
+  rail.style.setProperty('--stretch',1+.32*spin*spin)
   const sun=smooth(turn,1.5,2)
-  rays.style.opacity=sun
-  rays.style.transform='scale('+(.74+.26*sun)+')'
+  sunbeams.style.opacity=sun
+  sunbeams.style.transform='scale('+(.74+.26*sun)+')'
   panels.forEach(({caption,request,reply},i)=>{
    const slide=clamp(Math.abs(turn-i)*2)*Math.sign(turn-i)
    caption.style.transform='translateY('+((1-reveal)*18-slide*8)+'px)'
@@ -397,53 +367,39 @@ function sectorMotion({t,arrival,turn,ask}){
   const weight=i===index?smooth(age,55,250):i===priorSector?1-smooth(age,0,100):0
   caption.style.opacity=sample.style.opacity=weight*reveal
  })
- const travel=ramp(age,350,2040)
- const progress=travel
- const ink=1-smooth(Math.abs(turn-index),.29,.50)
- trace.style.opacity=runner.style.opacity=ink
- const angle=(234+180*progress)*Math.PI/180
- trace.style.strokeDashoffset=1-progress
- runner.style.transform='translate(-50%,-50%) rotate('+angle+'rad) translateX(var(--radius))'
  const step=age<530?0:age<1970?1:2
- if(panel.reply.textContent!==flows[index][step])panel.reply.textContent=flows[index][step]
- const hit=smooth(age,1780,2000)*(1-smooth(age,2000,2590))
- panel.reply.style.setProperty('--ping',hit*7+'px')
+ showReply(panel,index,step)
+ const sent=smooth(age,60,410),received=smooth(age,230,565)
+ panel.request.style.scale=.94+.06*sent
+ panel.reply.style.opacity=received
+ panel.reply.style.scale=.9+.1*received
+ const hit=smooth(age,1840,2020)*(1-smooth(age,2020,2440))
+ panel.reply.style.setProperty('--confirm',1+.15*hit)
 }
 
-// The arc is the same tilted ellipse as the engraved line in the artwork.
-// Reading is untimed. Only the small orbit reacts when a question opens.
-function currentTurn(){
- return mix(fromTurn,questionTurn,ramp(elapsed-questionAt,0,1080))
-}
-questions.forEach(item=>item.addEventListener('toggle',()=>{
- if(!item.open||!moving||locked||!run)return
- fromTurn=currentTurn()
- questionTurn=Math.ceil(fromTurn+.01)
- questionAt=elapsed
+// Keep native details and independent answers. Arrows move focus, Enter
+// and Space keep the browser's disclosure behaviour.
+const summaries=questions.map(item=>item.querySelector('summary'))
+summaries.forEach((summary,i)=>summary.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return
+ const target={ArrowDown:Math.min(summaries.length-1,i+1),ArrowUp:Math.max(0,i-1),Home:0,End:summaries.length-1}[e.key]
+ if(target===undefined)return
+ e.preventDefault()
+ summaries[target].focus()
 }))
+
 const faqTitle=$('.faq-title')
-function questionMotion({ask,close}){
- // Wait for the strands to clear the title. Never hide or translate the list.
- const ready=run&&W>800?smooth(ask,.935,1):1
- if(cache[5]!==ready){
-  cache[5]=ready
-  faqTitle.style.opacity=ready
-  faqTitle.style.transform='translateX('+(-24*(1-ready))+'px)'
- }
- if(!run){
-  for(const el of [trail,comet,...gleams])el.removeAttribute('style')
-  return
- }
- if(ask<=0||close>=1)return
- const pulse=Math.sin(Math.PI*ramp(elapsed-questionAt,0,1080))
- const path=1-smooth(ask,.58,1)+close
- trail.style.strokeDashoffset=path
- const angle=2*Math.PI*(currentTurn()-path)-.25+.1*Math.sin(elapsed/1600)
- const dx=215*Math.cos(angle),dy=86*Math.sin(angle),tilt=-19*Math.PI/180
- const x=(dx*Math.cos(tilt)-dy*Math.sin(tilt))*orbitWidth/500
- const y=(dx*Math.sin(tilt)+dy*Math.cos(tilt))*orbitWidth/500
- comet.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px) scale('+(1+.38*pulse)+')'
- gleams.forEach((el,i)=>el.style.transform='scale('+(.92+.16*Math.sin(elapsed/700+i*Math.PI)+pulse*.3)+')')
+function questionMotion({ask}){
+ // The entrances follow the same scroll coordinate as the sculpture.
+ // Never leave a row hidden if scrolling stops or animation is paused.
+ const arrival=run&&!locked?ask:1
+ if(cache[5]===arrival)return
+ cache[5]=arrival
+ const ready=W>800?.68+.32*smooth(arrival,.76,1):1
+ faqTitle.style.opacity=ready
+ faqTitle.style.transform='translateX('+(-18*(1-ready))+'px)'
+ $('.questions').style.setProperty('--arrival',smooth(arrival,.32,.95))
+ answerLines.forEach((line,i)=>line.style.strokeDashoffset=1-smooth(arrival,.32+i*.1,.99))
 }
 
 function center(el){
@@ -452,13 +408,13 @@ function center(el){
 }
 // A change in viewport height must preserve the scene, even when rotating the
 // phone switches the sticky timeline to the short, unpinned layout.
-let anchors,viewportHeight,dialRadius,readY=scrollY
+let anchors,viewportHeight,readY=scrollY
 function readingAnchors(){
  const top=el=>el.getBoundingClientRect().top+scrollY
- const steps=run?stops.map(d=>d*H):toggles.map(el=>top(el)-H*.28)
+ const steps=run?stops.map(d=>d*H):answers.map(el=>top(el)-H*.28)
  const middle=run?H*1.7:top(manifest)
  const scenes=run?sectorStops.map(d=>sectorTop+d*H):examples.map(el=>top(el))
- const positions=[0,middle,...steps,...scenes,faqTop,bottom,scrollMax]
+ const positions=[0,middle,run?filmStop*H:top(film),...steps,top(gallery),top(sectorMenu),...scenes,faqTop,bottom,scrollMax]
  return positions.map(y=>Math.min(scrollMax,Math.max(0,y)))
 }
 function reflowPosition(y,before,after){
@@ -467,18 +423,12 @@ function reflowPosition(y,before,after){
  if(i<=0)return 0
  return mix(after[i-1],after[i],(y-before[i-1])/(before[i]-before[i-1]))
 }
-function still(slot,phase,step=false){
- draw(phase,step?0:.1,step?0:.09,0,.5)
+function still(slot,phase){
+ draw(phase,.1,.09,0,.5)
  const copy=document.createElement('canvas')
- copy.width=copy.height=step?280:surface.width
+ copy.width=copy.height=surface.width
  copy.setAttribute('aria-hidden','true')
- const ctx=copy.getContext('2d')
- ctx.drawImage(surface,0,0,copy.width,copy.height)
- if(step){
-  copy.className='process-still'
-  parts.paint(phase,2400,0)
-  if(!parts.canvas.hidden)ctx.drawImage(parts.canvas,0,0,copy.width,copy.height)
- }
+ copy.getContext('2d').drawImage(surface,0,0)
  slot.append(copy)
 }
 function measure(preserve=false){
@@ -487,7 +437,7 @@ function measure(preserve=false){
  const wasRunning=run
  // The static canvases have intrinsic pixel dimensions. They would stretch
  // the contact grid if measured after switching to the animated layout.
- for(const el of all('.slot canvas,.sample canvas,.question-seat canvas,.process-still'))el.remove()
+ for(const el of all('.slot canvas:not(.knot,.orb),.sample canvas,.question-seat canvas'))el.remove()
  const width=root.clientWidth
  viewportHeight=root.clientHeight
  // Short screens keep the opening, but use normal document flow for the story.
@@ -498,46 +448,30 @@ function measure(preserve=false){
  root.classList.toggle('run',run)
  root.classList.toggle('static',!run)
  W=root.clientWidth;H=run?stage.getBoundingClientRect().height:viewportHeight
- dots.width=W;dots.height=run?pin.clientHeight:H
- points=[]
- const pitch=Math.max(12,Math.round(W/73))
- for(let x=-pitch;x<W+pitch;x+=pitch)for(let y=0;y<dots.height+pitch;y+=pitch){
-  const noise=Math.sin(x*73.1+y*93.6)*7301
-  points.push([x,y,Math.hypot(x-W/2,y-H/2),noise-Math.floor(noise),pitch])
- }
- dialRadius=$('.dial').getBoundingClientRect().width*.49
  // Recompute after collapsing inactive answers; never use the all-open height.
  cache=[]
- dial(run?(wasRunning?active:0):2,run&&stageStart!==null)
+ updateSteps(run?(wasRunning?active:0):2,run&&stageStart!==null)
  if(!run){
   // In normal flow every description keeps its own illustration.
-  answers.forEach((answer,i)=>still(answer.firstElementChild,i,true))
-  parts.canvas.hidden=true
-  if(!moving)still(slots[0],-1)
   still(slots[2],8)
   panels.forEach((p,i)=>still(p.sample,4+i))
   still(seat,7)
  }
+ balloon=null
  slotsAt=slots.map(center)
  slotsAt[0][1]-=pin.getBoundingClientRect().top
  slotsAt[1][1]-=stage.getBoundingClientRect().top
  slotsAt[2][1]+=scrollY
- const [x,y,size]=slotsAt[0]
- cardSizes.length=0
- if(moving){
-  if(cards[0].parentElement!==notes)notes.append(...cards)
-  Object.assign(notes.style,{width:size+'px',height:size+'px',left:(x-size/2)+'px',top:(y-size/2)+'px'})
- }else{
-  if(cards[0].parentElement===notes)signals.before(...cards)
-  cards.forEach((el,i)=>{setCard(el,i);el.removeAttribute('style')})
- }
  // The model stays on one optical axis. Measure its seat relative to the
  // pinned scene, even when loading from a hash or going backwards.
- sectorTop=industry.getBoundingClientRect().top+scrollY
+ // A galeria rola normalmente. A entrada dos exemplos começa uma tela
+ // antes da seção para que o desenho acompanhe a subida do painel.
+ galleryTop=gallery.getBoundingClientRect().top+scrollY
+ menuTop=sectorMenu.getBoundingClientRect().top+scrollY
+ sectorTop=industry.getBoundingClientRect().top+scrollY-(run?H:0)
  faqTop=faq.getBoundingClientRect().top+scrollY
  questionCenter=center(seat)
  questionCenter[1]-=W>800?art.getBoundingClientRect().top:faqTop-scrollY
- orbitWidth=seat.parentElement.getBoundingClientRect().width
  bottom=contact.getBoundingClientRect().top+scrollY
  sectorCenter=center($('.pivot'))
  sectorCenter[1]-=showcase.getBoundingClientRect().top
@@ -550,48 +484,56 @@ function measure(preserve=false){
  }
  displayY=wheelY=scrollY
  cache=[]
- thread.hidden=!moving;dots.hidden=!run
+ thread.hidden=!run
  render()
 }
-// MOTION • Leitura. O padrão tem ruído determinístico e volta pelo mesmo caminho.
-function aperture(p){
+// The background is one continuous layer. Fade the film into the process
+// without covering either scene with the old dotted wipe.
+function aperture(p,arrival){
+ const opacity=run?p*(1-arrival):1
+ if(cache[8]!==opacity){stage.style.opacity=opacity;cache[8]=opacity}
  if(cache[0]===p)return
  cache[0]=p
  intro.style.visibility=p===1?'hidden':''
- stage.inert=run&&p<.48
- dots.hidden=p===0||p===1
- pin.style.maskImage=''
- if(dots.hidden)return
- const band=Math.min(W,H)*.19
- const radius=(Math.hypot(W/2,dots.height-H/2)+band)*p
- const cut=radius-.51*band
- pin.style.maskImage='radial-gradient(circle at 50% '+H/2+'px,transparent '+cut+'px,black '+(cut+band*.25)+'px)'
- pen.clearRect(0,0,W,dots.height)
- for(const [x,y,d,n,pitch] of points){
-  const age=(radius-d)/band+(n-.5)*.35
-  if(age<=0||age>=1)continue
-  const r=pitch*(.37+n*.62)*smooth(age,0,.28)
-  const core=r*smooth(age,.3,.92)
-  pen.globalAlpha=1-smooth(age,.73,1)
-  pen.fillStyle=n<.17?'#ff9251':'#fff9ed'
-  pen.beginPath()
-  if(pen.roundRect){
-   pen.roundRect(x-r/2,y-r/2,r,r,r*.19)
-   if(core)pen.roundRect(x-core/2,y-core/2,core,core,core*.12)
-  }else{
-   pen.rect(x-r/2,y-r/2,r,r)
-   if(core)pen.rect(x-core/2,y-core/2,core,core)
-  }
-  pen.fill('evenodd')
- }
+ pin.style.opacity=1-p
 }
-// MOTION • Percurso. O quarto de volta determina conjuntamente a resposta e a malha.
-const arc=$('.progress circle'),lamp=$('.status i')
+// Adapt the liquid transfer in Gooey Nav to a low, continuous ink stroke.
+// Both ends travel on the scroll timeline. The centre thins as they separate.
+const stepInk=$('.step-ink'),inkLine=stepInk.querySelector('path'),chapterCount=$('.chapter-count b')
+function drawStepInk(value){
+ const spread=Math.sin(value*Math.PI)**2
+ const center=50+100*value
+ const reach=45+Math.min(26*spread,100*value,100*(3-value))
+ const left=center-reach,right=center+reach
+ const waist=1.8*spread
+ stepInk.style.setProperty('--at',value*100+'%')
+ inkLine.setAttribute('d',`M${left} 4 Q${center} ${4+waist*2} ${right} 4
+  a2 2 0 0 1 0 4 Q${center} ${8-waist*2} ${left} 8 a2 2 0 0 1 0-4Z`)
+}
+
+// Draw the chosen connection from the K to the recipient and leave it visible.
+const pulses=all('.routes .flow'),branches=all('.branch')
+let selectedPath=-1
+function choosePath(index){
+ selectedPath=index
+ branches.forEach((el,i)=>el.setAttribute('aria-pressed',i===index))
+}
+branches.forEach((el,i)=>{
+ el.disabled=false
+ el.onclick=()=>{
+  choosePath(i)
+  status.textContent=i?'A equipe escolhe quem vai atender.':'O corretor recebe o pedido para confirmar o horário.'
+  stageStart=elapsed-(locked?1400:560)
+  cache[7]=null
+  if(locked&&run)drawRoutes(1400)
+  else wake()
+ }
+})
 let stageStart=null,settling=null
-// If the visitor stops partway through a turn, finish the selected drawing.
-// Only the dial moves. A new gesture picks up the pose that was on screen,
+// Finish the step indicator after a partial scroll. A new gesture
+// picks up the progress that was on screen,
 // absorbing the offset over the next half turn without reversing direction.
-function dialPosition(value){
+function stepProgress(value){
  if(Number.isInteger(value)||locked){
   settling=null
   return Math.round(value)
@@ -616,70 +558,79 @@ function dialPosition(value){
  }
  return state.pose
 }
-function dial(value,visible,phase=value){
- const was=active
+// Scroll, pointer and keyboard share a single step selection. Keep the
+// branches and the decision visible even while the pulse travels.
+function updateSteps(value,visible){
+ const changed=active!==Math.round(value)
  active=Math.round(value)
- // The ring follows the gesture continuously. Once a marker takes the lead,
- // finish opening its answer even if the user stops halfway through the turn.
- stage.classList.toggle('turning',visible&&stageStart!==null&&!locked)
  if(!visible)stageStart=null
- else if(was!==active||stageStart===null||Math.abs(phase-active)>.18)stageStart=elapsed
+ else if(changed||stageStart===null)stageStart=elapsed-(locked?1400:0)
  if(cache[1]!==value){
   cache[1]=value
-  ring.style.transform='rotate('+value*90+'deg)'
-  stage.style.setProperty('--drift',value*12+'px')
-  arc.style.strokeDashoffset=3-value
+  drawStepInk(value)
+ }
+ if(cache[10]!==active){
+  cache[10]=active
+  chapterCount.textContent=String(active+1).padStart(2,'0')
+  choosePath(run&&active>=2?active-2:-1)
+  status.textContent=run?messages[active]:'A equipe decide quem confirma o horário.'
+  back.disabled=active===0
+  forward.firstElementChild.textContent=active===3?'Ver exemplos':'Próxima etapa'
   toggles.forEach((el,i)=>{
-   const open=!run||i===active
-   const focus=run?1-clamp(Math.abs(value-i)):1
-   if(el.getAttribute('aria-expanded')!==String(open))setAnswer(i,open)
-   const angle=(value-i)*Math.PI/2
-   const x=dialRadius*Math.sin(angle),y=-dialRadius*Math.cos(angle)
-   labels[i].style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) scale('+(1+.48*smooth(focus,.38,1))+')'
-   labels[i].classList.toggle('active',i===active)
+   const current=active===i
+   const open=!run||current
+   el.setAttribute('aria-expanded',open)
+   if(current)el.setAttribute('aria-current','step')
+   else el.removeAttribute('aria-current')
+   answers[i].hidden=!open
+   labels[i].classList.toggle('active',current)
   })
  }
- if(!visible&&run)return
- const age=run&&!locked?Math.min(3000,elapsed-stageStart):3000
- if(cache[7]===age&&was===active)return
- cache[7]=age
- const done=age>=1750
- const text=changes[active][Number(done)]
- if(status.textContent!==text)status.textContent=text
- const entry=smooth(age,0,290)
- const change=smooth(age,1560,1750)-smooth(age,1750,1960)
- status.style.opacity=(.75+.25*entry)*(1-.75*change)
- status.style.transform='translateY('+((1-entry)*8+change*(done?6:-6))+'px)'
- const pulse=smooth(age%1750,0,1200)
- lamp.style.setProperty('--glow',age<2950?(1-pulse)*.85:0)
- lamp.style.setProperty('--spread',.4+1.25*pulse)
+ if(!visible)return
+ const age=locked?1400:Math.min(1400,elapsed-stageStart)
+ if(cache[7]===age&&!changed)return
+ drawRoutes(age)
 }
-// At rest the view travels around the knot, even on the pre-rendered path.
-// As scrolling begins, hand control back to the original camera continuously.
+function drawRoutes(age){
+ cache[7]=age
+ pulses.forEach((el,i)=>{
+  const t=i===0?smooth(age,0,540):smooth(age,560,1180)
+  const routed=i===0||i===selectedPath+1||selectedPath<0&&active===1
+  el.style.strokeDashoffset=1-t
+  el.style.opacity=routed?1:0
+  if(i>0)branches[i-1].style.setProperty('--received',routed?smooth(age,970,1180)-smooth(age,1180,1400):0)
+ })
+ relay.style.setProperty('--energy',smooth(age,230,540)-smooth(age,550,1100))
+ relay.style.setProperty('--sent',1-smooth(age,0,520))
+}
+// Resume the same turn when scrolling back to the opening.
+let heldAt=null,skipped=0
 function opening(time,d){
- const strength=1-ramp(d,0,.64)
- const loose=(1-ramp(time,120,2220))*strength
- const orbit=(time-2220)*Math.PI/3500
- const turn=.47*(1-Math.cos(orbit))*strength*(1-loose)
- const sway=.28*Math.sin(orbit)*strength*(1-loose)
- return {loose,turn,sway}
+ if(time<skipped||time<heldAt){heldAt=null;skipped=0}
+ if(d>.55)heldAt??=time
+ else if(heldAt!==null){
+  skipped+=time-heldAt
+  heldAt=null
+ }
+ const clock=Math.max(0,(heldAt??time)-skipped)
+ return clock
 }
 function render(y=scrollY){
  readY=scrollY
  const d=run?y/H:0
- const start=moving?ramp(elapsed,0,1640):1
  const breathe=moving?Math.sin(elapsed*Math.PI/2700):0
  const beat=moving?ease((elapsed%7200)/7200):1
- const out=smooth(d,.02,.56),enter=ramp(d,.45,.91)
- const bloom=ramp(d,2.94,3.48),open=smooth(d,3.05,3.85)
- // A small swipe should move the dial immediately. Keep the reading
+ const out=smooth(d,.06,.58),enter=smooth(d,.34,.83)
+ const chapter=d-filmSpan
+ const open=smooth(chapter,3.14,3.8)
+ // A small swipe should move the step indicator immediately. Keep the reading
  // positions and the distance to the next chapter unchanged.
  let progress=0
  for(let i=0;i<3;i++){
   const s=stops[i]
   progress+=W<=800?smooth(d,s+.045,s+1.115):ramp(d,s+.14,s+1.02)
  }
- const value=dialPosition(run?progress:2)
+ const value=stepProgress(run?progress:2)
  const story=sectorTime(y)
  if(run||!cache[4]){
   const dotsVisible=run?smooth(story.close,.965,1):1
@@ -692,96 +643,124 @@ function render(y=scrollY){
   questionMotion(story)
  }
  cache[4]=true
- if(cache[2]!==Math.min(d,3.85)){
-  cache[2]=Math.min(d,3.85)
+ if(cache[2]!==Math.min(d,3.85+filmSpan)){
+  cache[2]=Math.min(d,3.85+filmSpan)
   if(offer.inert!==(run&&d>.34))offer.inert=run&&d>.34
+  explore.inert=offer.inert
+  explore.style.opacity=1-out
+  sculpture.style.opacity=grain.style.opacity=1-out
   offer.style.opacity=1-out
-  offer.style.filter=out>0&&out<1?'blur('+out*12+'px)':'none'
-  offer.style.transform='translateY('+(-84*out)+'px)'
-  haze.style.transform='translateY('+out*24+'px)'
-  manifest.style.opacity=run?enter*(1-smooth(d,3.12,3.78)):1
-  headline.style.transform='translateY('+(32*(1-enter)*(run?1:0))+'px) scale('+(1+.10*bloom)+')'
+  offer.style.transform='translateY('+(-out*H*.57)+'px)'
+  const reveal=run?smooth(d,2.99,3.46):1
+  film.style.opacity=reveal
+  film.style.transform=run&&!locked?'translateY('+((1-reveal)*26)+'px)':''
+  film.style.setProperty('--poster-in',run&&!locked?smooth(d,3.12,3.5):1)
+  film.inert=run&&(reveal<.85||open>.04)
+  filmSkip.inert=run&&d>3.32
+  if(film.inert)pauseFilm()
+  manifest.inert=run&&(d<.7||d>3.12)
+  manifest.style.opacity=run?enter*(1-smooth(d,2.80,3.17)):1
+  manifest.style.transform=run?'translateY('+(H*(.52*(1-enter)-.45*smooth(d,2.80,3.17)))+'px)':''
+  const promptIn=run?smooth(d,.63,.92):1
+  promptText.style.opacity=promptIn
+  promptText.style.transform='translateY('+((1-promptIn)*16)+'px)'
+  const cardsIn=run?smooth(d,.7,1.18):1
+  summary.style.setProperty('--flow',run?smooth(d,.87,1.87):1)
+  summary.style.setProperty('--appear',cardsIn)
   words.forEach((el,i)=>{
-   const light=run?smooth(d,.76+i*1.32/(words.length-1),.96+i*1.32/(words.length-1)):1
+   const light=run&&!locked?smooth(d,.41+i*.39/(words.length-1),.8+i*.39/(words.length-1)):1
    el.style.setProperty('--lit',100*light+'%')
+   el.style.transform='translateY('+((1-light)*.38)+'em) scaleY('+(1+.1*(1-light))+')'
   })
  }
- if(out<1||cache[3]!==out){
-  cache[3]=out
-  notes.style.visibility=out===1?'hidden':''
-  notes.style.opacity=1-out
-  if(moving)circulate(elapsed,out)
-  else signals.hidden=true
+ const clock=opening(elapsed,run?d:y/H)
+ if(out<1&&y<H&&(cache[3]!==clock||!moving)){
+  cache[3]=clock
+  circulate(clock)
+  if(moving)grain.style.transform='translate3d('+4*Math.sin(clock/5800)+'%,'+3*Math.sin(clock/7700)+'%,0)'
+  else grain.style.removeProperty('transform')
  }
- aperture(open)
- const {loose,turn,sway}=opening(elapsed,d)
- const unfolding=ramp(d,3.30,3.94)
- const phase=run&&d>3.30?unfolding-1+value+story.arrival+story.turn+story.ask+story.close:-1-loose
- dial(value,run&&d>=3.48&&d<8.54,phase)
+ if(!locked){
+  const crossing=moving?smooth(y,galleryTop-H,menuTop):.5
+  if(cache[11]!==crossing){
+   cache[11]=crossing
+   gallery.style.setProperty('--crossing',8-16*crossing+'%')
+  }
+ }
+ window.kovrekGallery?.(elapsed)
+ window.kovrekVisuals?.(elapsed,clock,turnMs,out<1&&y<H,bottom<y+H)
+ aperture(open,story.arrival)
+ const phase=4+story.turn+story.ask+story.close
+ updateSteps(value,run&&chapter>=3.48&&story.arrival<.6)
  const disableStage=run&&(open<.48||story.arrival>.48)
  if(stage.inert!==disableStage)stage.inert=disableStage
- if(moving&&(run||scrollY<intro.offsetHeight)){
-  const approach=ramp(d,0,.84)
-  const middle=[W*.5,H*.205,Math.min(W*.38,H*.27)]
-  let pose=blend(slotsAt[0],middle,approach)
-  pose[1]+=Math.min(55,H*.06)*(1-start)-Math.sin(Math.PI*approach)*H*.07
-  pose[2]*=(.84+.16*start+.26*Math.sin(Math.PI*loose))*(1+Math.sin(approach*Math.PI)*.48)
-  // Keep the knot inside the viewport on the arc to the manifesto.
-  pose[1]=Math.max(pose[1],pose[2]*.43)
-  pose=blend(pose,[W*.5,H*.5,Math.min(W,H)*1.09],bloom)
-  if(d>=3.27)pose=blend(pose,slotsAt[1],ramp(d,3.27,3.93))
-  let morph=0,bank=0
-  if(run&&story.arrival>0){
-   const {arrival,turn,ask,close}=story
-   morph=arrival+turn+ask+close
-   pose=blend(pose,sectorCenter,arrival)
-   const question=questionCenter.slice()
-   const landing=faqTop-y
-   pose[1]-=Math.max(0,H-landing)
-   question[1]+=Math.max(0,landing)
-   pose=blend(pose,question,ask)
-   if(ask>0&&ask<1){
-    // Carry the sun above the first line of the FAQ on the diagonal.
-    const arc=Math.sin(ask*Math.PI)
-    pose[2]*=1-.38*arc
-    pose[1]-=H*(W>800?.095:.035)*arc
-    if(W>800)pose[0]-=arc*W*.07
-   }
-   const accent=Math.sin(Math.PI*morph)
-   pose[2]*=1+.085*accent*accent
-   bank=.11*accent
-   const target=slotsAt[2].slice()
-   target[1]-=y
-   if(y>=faqTop&&W<=800){
-    // Follow the copper dot down the outside margin, never across an answer.
-    const away=smooth(y,faqTop,faqTop+H*.17)
-    const back=smooth(y,bottom-H*.44,bottom-H*.12)
-    const edge=[W*.024,H*(.046+.346*smooth(y,faqTop+H*.17,faqTop+H*.61)),W*.037]
-    pose[1]-=Math.min(y-faqTop,H*.095)
-    pose=blend(pose,edge,away)
-    // Pick up the vertical motion a little earlier than the return in size.
-    const height=mix(pose[1],target[1],smooth(y,bottom-H*.48,bottom-H*.17))
-    pose=blend(pose,target,back)
-    pose[1]=height
-   }else{
-    pose[1]-=Math.max(0,y-bottom+H)
-    pose=blend(pose,target,close)
-   }
+ if(run){
+  const opacity=smooth(story.arrival,.52,.98)
+  thread.style.opacity=opacity
+  if(!opacity){
+   if(compact&&hosted&&chapter>6.8)warm(4,'low')
+   return
+  }
+  let pose=sectorCenter.slice()
+  const morph=story.arrival+story.turn+story.ask+story.close
+  const {arrival,ask,close}=story
+  pose[1]+=Math.max(0,sectorTop+H-scrollY)
+  pose[2]*=.82+.18*arrival
+  const question=questionCenter.slice()
+  const landing=faqTop-y
+  pose[1]-=Math.max(0,H-landing)
+  question[1]+=Math.max(0,landing)
+  pose=blend(pose,question,ask)
+  if(ask>0&&ask<1){
+   // Carry the sun above the first line of the FAQ on the diagonal.
+   const arc=Math.sin(ask*Math.PI)
+   pose[2]*=1-.38*arc
+   pose[1]-=H*(W>800?.095:.035)*arc
+   if(W>800)pose[0]-=arc*W*.07
+  }
+  const accent=Math.sin(Math.PI*morph)
+  pose[2]*=1+.085*accent*accent
+  const bank=.11*accent
+  const target=slotsAt[2].slice()
+  target[1]-=y
+  if(y>=faqTop&&W<=800){
+   // Keep the model clear of the answers on compact screens.
+   const away=smooth(y,faqTop,faqTop+H*.24)
+   const back=smooth(y,bottom-H*.44,bottom-H*.12)
+   const edge=[W*.024,H*(.086+.31*smooth(y,faqTop+H*.24,faqTop+H*.61)),W*.037]
+   pose[1]-=Math.min(y-faqTop,H*.095)
+   pose=blend(pose,edge,away)
+   // Pick up the vertical motion a little earlier than the return in size.
+   const height=mix(pose[1],target[1],smooth(y,bottom-H*.48,bottom-H*.17))
+   pose=blend(pose,target,back)
+   pose[1]=height
+  }else{
+   pose[1]-=Math.max(0,y-bottom+H)
+   pose=blend(pose,target,close)
   }
   const size=pose[2]
-  const baseSize=run?420:Math.min(W,420)
-  thread.style.transform='translate3d('+(pose[0]-size/2)+'px,'+(pose[1]-size/2+3*breathe)+'px,0) scale('+(size/baseSize)+')'
-  if(cache[8]!==enter){thread.style.setProperty('--shadow',1-enter);cache[8]=enter}
-  const inDial=unfolding*(1-story.arrival)
-  const rotation=(1-start)*-.48+sway+approach*1.6*(1-open)+(.08-.047*Math.sin(Math.PI*morph/5))*breathe+bank
-  const camera=mix(turn,1,Math.sin(Math.PI*approach))
-  if(!baked(phase,camera,rotation,d)){
-   const {yaw,tilt}=bundleCamera(phase,camera)
-   draw(phase,yaw+.13*breathe*(1-inDial),tilt+.06*breathe*(1-inDial),rotation,beat)
+  thread.style.transform='translate3d('+(pose[0]-size/2)+'px,'+(pose[1]-size/2+3*breathe)+'px,0) scale('+(size/420)+')'
+  const rotation=(.08-.047*Math.sin(Math.PI*morph/5))*breathe+bank
+  if(story.turn>1.5&&story.ask<.4){
+   sunbeams.style.rotate=-rotation+'rad'
+   sunbeams.style.translate='0 '+3*breathe+'px'
   }
-  if(run)parts.paint(phase,locked?2400:stageStart===null?0:elapsed-stageStart,rotation)
+  if(!baked(phase,rotation)){
+   const camera=bundleCamera(phase)
+   const float=.06*breathe*story.arrival
+   draw(phase,camera.yaw+2*float,camera.tilt+float,camera.rotation+rotation,beat)
+  }
  }
 }
+// Normal flow uses the link's native fragment. In pinned mode select the matching pose.
+all('.sector-links a').forEach((link,i)=>{
+ link.onclick=event=>{
+  if(!run||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
+  event.preventDefault()
+  go(sectorTop+sectorStops[i]*H)
+  jump.focus=tabs[i]
+ }
+})
 tabs.forEach((el,i)=>{
  el.onclick=()=>go(sectorTop+sectorStops[i]*H)
  el.onkeydown=e=>{
@@ -792,15 +771,32 @@ tabs.forEach((el,i)=>{
   tabs[next].click()
  }
 })
-function setAnswer(i,open){
- toggles[i].setAttribute('aria-expanded',open)
- answers[i].setAttribute('aria-hidden',!open)
- answers[i].style.gridTemplateRows=open?'1fr':'0fr'
+function selectStep(i){
+ if(!run)return
+ if(i===active){
+  stageStart=elapsed-(locked?1400:0)
+  cache[7]=null
+  choosePath(i>=2?i-2:-1)
+  status.textContent=messages[i]
+  if(locked)drawRoutes(1400)
+ }
+ go(stops[i]*H)
+}
+back.onclick=()=>{
+ selectStep(active-1)
+ if(active===1&&back.matches(':focus-visible'))jump.focus=toggles[0]
+}
+forward.onclick=()=>{
+ if(active<3)selectStep(active+1)
+ else{
+  go(sectorTop+sectorStops[0]*H)
+  jump.focus=tabs[0]
+ }
 }
 function go(position){
  if(!run)return
  const delta=position-scrollY
- const duration=clamp(Math.abs(delta)/(H*4))*820+520
+ const duration=locked?1:clamp(Math.abs(delta)/(H*4))*450+350
  jump={y:scrollY,delta,duration,at:performance.now()}
  wake()
 }
@@ -850,25 +846,30 @@ function tick(now){
    wheelY=displayY
    wheelActive=false
   }
-  const outside=run&&actual>slotsAt[2][1]+slotsAt[2][2]
-  if((!locked&&!outside)||jump||frame!==displayY)render(displayY)
+  if(!locked||jump||frame!==displayY)render(displayY)
   frame=displayY
  }
  if(!locked||jump)wake()
 }
-toggles.forEach((el,i)=>el.onclick=()=>{
- if(run){
-  if(i===active&&!locked&&elapsed-stageStart>2300)stageStart=elapsed
-  go(stops[i]*H)
-  return
+toggles.forEach((el,i)=>{
+ el.onclick=()=>selectStep(i)
+ el.onkeydown=e=>{
+  const target={ArrowRight:(i+1)%4,ArrowLeft:(i+3)%4,Home:0,End:3}[e.key]
+  if(target===undefined)return
+  e.preventDefault()
+  toggles[target].focus({preventScroll:true})
+  selectStep(target)
  }
- setAnswer(i,el.getAttribute('aria-expanded')!=='true')
- scrollMax=root.scrollHeight-viewportHeight
- anchors=readingAnchors()
 })
 all('a[href="#processo"]').forEach(el=>el.onclick=e=>{
  if(run){e.preventDefault();go(stops[0]*H);jump.focus=toggles[0]}
 })
+explore.onclick=e=>{
+ if(!run)return
+ e.preventDefault()
+ go(2.42*H)
+ jump.focus=manifest
+}
 let touchScroll=false,touching=false,wheelActive=false
 function trackTouches(event){touching=event.touches?.length>0}
 for(const event of ['touchstart','touchend','touchcancel'])addEventListener(event,trackTouches,{passive:true})
@@ -881,6 +882,8 @@ for(const event of ['wheel','pointerdown','touchstart','keydown'])addEventListen
 function syncPause(){
  root.classList.toggle('paused',locked)
  // Leave a readable wordmark even if paused in the very first stroke.
+ // A pause during the opening must not leave the headline or CTA invisible.
+ if(locked)for(const animation of offer.getAnimations({subtree:true}))if(animation.animationName)animation.finish()
  if(locked||!moving)for(const brand of all('.brand'))brand.classList.remove('assinar','acender')
  if(moving&&!locked){previous=performance.now();wake()}
  pause.setAttribute('aria-pressed',locked||!moving)
@@ -889,6 +892,7 @@ function syncPause(){
 pause.onclick=()=>{
  if(reduced.matches){
   optIn=!optIn
+  heldAt=null;skipped=0
   elapsed=0
   stop()
   measure(true)
@@ -896,6 +900,8 @@ pause.onclick=()=>{
  }
  locked=!locked
  syncPause()
+ cache[2]=sectorFrame=undefined
+ render()
 }
 const typing=$('.typing'),field=$('#dor')
 const hints=['Ao agendar uma visita, precisamos…','Ao remarcar uma consulta, precisamos…','Ao preparar uma proposta solar, precisamos…']
@@ -917,7 +923,34 @@ thread.addEventListener('webglcontextlost',event=>{
  useCanvas()
  measure()
 },true)
+if(typeof setupGallery==='function'){
+ gallery.hidden=false
+ setupGallery()
+}
 measure()
+addEventListener('load',()=>render(),{once:true})
+// The first font swap can move a deep link by several lines in normal flow.
+// Re-anchor only on initial load, before the visitor starts interacting.
+const initialHash=location.hash
+function alignScene(target){
+ if(!run)return
+ const index=examples.indexOf(target)
+ if(index<0&&target!==film)return
+ scrollTo(0,(target===film?filmStop*H:sectorTop+sectorStops[index]*H))
+ displayY=wheelY=scrollY
+ render()
+}
+addEventListener('hashchange',()=>alignScene(document.getElementById(location.hash.slice(1))))
+document.fonts.ready.then(()=>{
+ const target=initialHash&&initialHash===location.hash&&!touchScroll&&!wheelActive&&!jump
+  ?document.getElementById(initialHash.slice(1)):null
+ measure(!target)
+ alignScene(target)
+ if(target&&['galeria','explorar-setores','faq','setores','contato','processo'].includes(target.id)){
+  target.scrollIntoView({block:'start'})
+  render()
+ }
+})
 // The header starts in CSS on the first paint. Sign the footer once, just
 // before it enters view. Reaching either link again only sends a light pulse.
 if('IntersectionObserver' in window){
@@ -962,6 +995,7 @@ addEventListener('resize',resize)
 contact.addEventListener('focusout',()=>requestAnimationFrame(resize))
 addEventListener('scroll',()=>{
  if(locked)wake()
+ if(!moving&&bottom<scrollY+H)window.kovrekVisuals?.(0,0,turnMs,false,true)
  if(!run&&root.clientHeight===viewportHeight)readY=scrollY
 },{passive:true})
 if('ResizeObserver' in window){
@@ -977,7 +1011,6 @@ if('ResizeObserver' in window){
  // Only the contact anchors move while an answer unfolds. Rebuilding the
  // whole scene here would also reset the wheel filter on every frame.
  new ResizeObserver(()=>{
-  if(!run)return
   const next=faqTop+pageFAQ.getBoundingClientRect().height
   if(Math.abs(next-bottom)<.1)return
   slotsAt[2][1]+=next-bottom
@@ -990,6 +1023,7 @@ if('ResizeObserver' in window){
 reduced.addEventListener('change',()=>{
  optIn=false
  locked=false
+ heldAt=null;skipped=0
  elapsed=0
  stop()
  measure(true)

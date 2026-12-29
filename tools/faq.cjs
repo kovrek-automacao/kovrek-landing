@@ -6,7 +6,7 @@ const dir=process.argv[3]||'review/faq/testes'
 fs.mkdirSync(dir,{recursive:true})
 
 ;(async()=>{
- const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--disable-webgl']})
+ const b=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-webgl']})
  const results=[]
  for(const [width,height] of [[320,568],[768,1024],[1366,820],[375,812],[360,640]]){
   const mobile=width<=800,errors=[]
@@ -120,6 +120,8 @@ fs.mkdirSync(dir,{recursive:true})
   await p.waitForFunction(()=>!run&&!moving&&seat.querySelector('canvas')&&thread.hidden)
   await p.locator('footer [href="#faq"]').click()
   await p.waitForURL('**/#faq')
+  await settle()
+  await p.waitForFunction(()=>Math.abs(scrollY-faqTop)<1&&$('header').classList.contains('scrolled'))
   const still=await shot('reduzido')
   await p.waitForTimeout(300)
   assert(still.equals(await p.screenshot({type:'jpeg',quality:94})))

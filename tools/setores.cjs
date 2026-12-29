@@ -6,7 +6,7 @@ const url=process.argv[2]||'http://127.0.0.1:4317/'
 const dir=process.argv[3]||'review/setores/testes'
 fs.mkdirSync(dir,{recursive:true})
 ;(async()=>{
- const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--disable-webgl']})
+ const b=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-webgl']})
  const results=[]
  for(const [width,height] of [[1366,820],[375,812],[360,640],[768,1024],[1024,640]]){
   const mobile=width<=768
@@ -20,6 +20,9 @@ fs.mkdirSync(dir,{recursive:true})
   const check=async i=>{
    await p.waitForFunction(i=>!jump&&sectorIndex===i&&tabs[i].getAttribute('aria-pressed')==='true',i)
    await p.waitForFunction(()=>elapsed-sectorSince>300&&displayY===scrollY&&sheets[4+sectorIndex]?.ready&&!preview.hidden)
+   const icons=p.locator('.example').nth(i).locator('.glass-icon use')
+   assert.equal(await icons.count(),6)
+   assert(await icons.evaluateAll(nodes=>nodes.every(n=>document.querySelector(n.getAttribute('href')))))
    const state=await p.evaluate(i=>{
     const {el,caption,request,reply}=panels[i]
     const a=caption.getBoundingClientRect(),r=request.getBoundingClientRect(),s=reply.getBoundingClientRect()
@@ -64,8 +67,8 @@ fs.mkdirSync(dir,{recursive:true})
   await check(2)
   await p.screenshot({path:dir+'/'+width+'-solar.jpg',quality:92})
   // The synchronous frame sweep cannot wait for a future scene's network response.
-  await p.evaluate(()=>[3,4,5,6,7,8].forEach(i=>prepareSheet(i)))
-  await p.waitForFunction(()=>[3,4,5,6,7,8].every(i=>sheets[i]?.ready))
+  await p.evaluate(()=>[4,5,6,7,8].forEach(i=>prepareSheet(i)))
+  await p.waitForFunction(()=>[4,5,6,7,8].every(i=>sheets[i]?.ready))
   const scan=await p.evaluate(()=>{
    manual=true
    elapsed=5400
@@ -74,6 +77,11 @@ fs.mkdirSync(dir,{recursive:true})
    const start=sectorTop-.2*H
    for(let y=start;y<bottom+1;y+=12){
     scrollTo(0,y);render()
+    // Before the reveal the layer is transparent and may retain a cached pose.
+    if(+thread.style.opacity===0){
+     if(!stage.contains(relay)||!relay.offsetWidth)throw Error('Missing process diagram')
+     continue
+    }
     const pt=center(thread)
     const prev=points.at(-1)
     if(prev)maxDelta=Math.max(maxDelta,Math.hypot(pt[0]-prev.pt[0],pt[1]-prev.pt[1]))

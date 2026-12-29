@@ -1,0 +1,10 @@
+{
+  "name": "kovrek-landing",
+  "private": true,
+  "scripts": {
+    "preview": "node tools/preview.cjs",
+    "build": "esbuild src/visuals.js --bundle --minify --legal-comments=inline --target=es2020 --outfile=site/assets/visuals.js"
+  },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

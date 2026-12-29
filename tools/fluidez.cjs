@@ -1,7 +1,7 @@
 // Sample wall-clock rAF cadence during a scroll. No manual rendering or frame stepping.
 const fs=require('node:fs'),{chromium}=require('playwright')
 ;(async()=>{
- const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
  const stats=[]
  for(const [width,height] of [[1366,820],[375,812]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:width===375})
@@ -21,11 +21,11 @@ const fs=require('node:fs'),{chromium}=require('playwright')
     if(previous)times.push(now-previous)
     previous=now
     overflow=Math.max(overflow,document.body.scrollWidth-innerWidth)
-    if(scrollY/H>=3.88&&scrollY/H<=7.90){
+    if(scrollY/H>=stops[0]-.10&&scrollY/H<=stops[3]+.44){
      stages.add(active+1)
      if(!labels[active].classList.contains('active')||toggles[active].getAttribute('aria-expanded')!=='true')wrong++
-     const a=thread.getBoundingClientRect(),b=slots[1].getBoundingClientRect()
-     offset=Math.max(offset,Math.abs(a.y+a.height/2-b.y-b.height/2))
+     const a=relay.getBoundingClientRect(),b=slots[1].getBoundingClientRect()
+     offset=Math.max(offset,Math.abs(a.x+a.width/2-b.x-b.width/2))
     }
     if(now-start>13000)break
     scrollTo(0,Math.min(1,(now-start)/12500)*max)

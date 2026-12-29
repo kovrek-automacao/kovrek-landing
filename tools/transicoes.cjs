@@ -7,7 +7,7 @@ const url=process.argv[2]||'http://127.0.0.1:4317/'
 const dir=process.argv[3]||'review/motion'
 fs.mkdirSync(dir,{recursive:true})
 ;(async()=>{
- const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--disable-webgl']})
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-webgl']})
  const results=[]
  for(const [width,height] of [[375,812],[1366,820],[320,568],[360,640],[768,1024],[1920,650]]){
   const p=await browser.newPage({viewport:{width,height},hasTouch:width<=768})
@@ -25,21 +25,23 @@ fs.mkdirSync(dir,{recursive:true})
   })
   const result={width,height,full,errors}
   if(full){
-   await p.waitForFunction(()=>sheets[0]?.ready)
-   assert(await p.evaluate(()=>!sheets.slice(2).some(Boolean)),'Unexpected download at the manifesto')
+   await p.waitForFunction(()=>$('.knot').offsetWidth>0)
+   assert(await p.evaluate(()=>!sheets.some(Boolean)),'Unexpected download at the manifesto')
    // The synchronous frame sweep cannot wait for a future scene's network response.
-   await p.evaluate(()=>[0,1,2,3,4,5,6,7,8].forEach(i=>prepareSheet(i)))
-   await p.waitForFunction(()=>[0,1,2,3,4,5,6,7,8].every(i=>sheets[i]?.ready))
+   await p.evaluate(()=>[4,5,6,7,8].forEach(i=>prepareSheet(i)))
+   await p.waitForFunction(()=>[4,5,6,7,8].every(i=>sheets[i]?.ready))
    const jump=async(y,time=5600)=>p.evaluate(([y,time])=>{
     elapsed=time
     animations.forEach(a=>a.currentTime=time)
-    scrollTo(0,H*y);render()
+    scrollTo(0,H*(y>=3.4?y+filmSpan:y));render()
     return {
-     notes:cards.some(e=>e.getClientRects().length&&getComputedStyle(e).opacity!=='0'),
+     notes:Number(sculpture.style.opacity)>0&&Number(note.style.opacity)>0,
      clip:document.body.scrollWidth-innerWidth,
      focus:active+1,open:toggles.findIndex(e=>e.getAttribute('aria-expanded')==='true')+1,
      marker:labels.findIndex(e=>e.classList.contains('active'))+1,
-     offset:Math.abs(center(slots[1])[1]-center(thread)[1]),
+     offset:Math.abs(center(slots[1])[0]-center(relay)[0]),
+     hiddenWire:+thread.style.opacity===0&&sculpture.style.opacity==="0",
+     branch:branches.map(b=>b.getAttribute('aria-pressed')),
      status:status.textContent,
      limit:Math.max(...toggles.map(e=>e.getBoundingClientRect().bottom))-innerHeight
     }
@@ -54,7 +56,7 @@ fs.mkdirSync(dir,{recursive:true})
     if(d>=3.98&&d<=7.46){
      assert.equal(q.open,q.marker)
      assert.equal(q.open,q.focus)
-     assert(q.offset<3.6)
+     assert(q.hiddenWire&&q.offset<3.6)
      offset=Math.max(offset,q.offset)
      assert(q.limit<=0,'Clipped steps at '+width+' × '+height)
     }
@@ -69,11 +71,12 @@ fs.mkdirSync(dir,{recursive:true})
     await jump(3.98,7000)
     const first=await jump(6.3,8200)
     const last=await jump(6.3,10800)
-    assert.notEqual(first.status,last.status)
+    assert.equal(first.status,last.status)
+    assert.deepEqual(last.branch,['true','false'])
     await p.waitForFunction(()=>!stage.getAnimations({subtree:true}).length)
     await shot('etapa')
     await jump(8.2,13500)
-    await p.waitForFunction(()=>sheets.filter(s=>s.ready).length===9)
+    await p.waitForFunction(()=>sheets.filter(s=>s.ready).length===5)
     await jump(9.15,14400);await p.waitForTimeout(400);await shot('conversa')
     await jump(9.15,18700);await shot('resposta')
     await jump(20,20200);await shot('contato')
@@ -84,9 +87,9 @@ fs.mkdirSync(dir,{recursive:true})
     result.keyboardResize=true
    }
   }else{
-   await p.evaluate(()=>{scrollTo(0,0);elapsed=3400;animations.forEach(a=>a.finish());render()})
+   await p.evaluate(()=>{scrollTo(0,0);elapsed=3400;animations.filter(a=>Number.isFinite(a.effect.getTiming().iterations)).forEach(a=>a.finish());render()})
    await shot('baixa')
-   assert(await p.evaluate(()=>moving&&!thread.hidden&&answers.every(a=>a.offsetHeight>0)))
+   assert(await p.evaluate(()=>moving&&thread.hidden&&sculpture.offsetWidth>0&&answers.every(a=>a.offsetHeight>0)))
   }
   await p.emulateMedia({reducedMotion:'reduce'})
   await p.waitForFunction(()=>!moving&&!run&&thread.hidden)

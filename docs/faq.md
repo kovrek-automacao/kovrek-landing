@@ -7,7 +7,7 @@ A Kovrek atende pessoas físicas e jurídicas de qualquer setor, inclusive quem 
 - Logo após os três exemplos, o horizonte do sol se enrola e vira o ponto da interrogação. Os arcos formam o gancho. A lista acompanha a rolagem nativa. No desktop, a arte fica à esquerda enquanto as respostas abertas ocupam mais de uma tela. No celular, os fios se recolhem na margem para não cobrir a leitura.
 - A primeira resposta começa aberta para esclarecer quem pode contratar. As demais ajudam a identificar tarefas repetitivas, explicar um caso, escolher o que precisa de aprovação e entender o orçamento. Cada resposta pode ficar aberta para comparação.
 - O fim da lista leva ao relato. A interrogação vira o balão de conversa e o campo aceita uma descrição em primeira pessoa. A [conversa guiada](contato.md) permite rever e baixar o resumo.
-- A rolagem controla a transformação nos dois sentidos. O toque, Enter ou Espaço abre cada resposta. Com movimento reduzido, a arte é estática e a leitura segue a ordem do documento.
+- A rolagem controla a transformação nos dois sentidos. Toque, Enter ou Espaço alternam a resposta. As setas para cima e para baixo movem o foco entre perguntas. Início e Fim levam à primeira e à última pergunta. Com movimento reduzido, a arte é estática e a leitura segue a ordem do documento.
 
 ## Verificação local
 

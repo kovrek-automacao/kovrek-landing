@@ -8,7 +8,7 @@ const endpoint='https://teste.invalid/relatos'
 const story='Quando um pedido chega, preciso conferir os dados e cobrar uma aprovação.'
 const long='\n<em>Rascunho</em> & dúvidas — '.repeat(1800)
 ;(async()=>{
- const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--disable-webgl']})
+ const b=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-webgl']})
  const results=[]
  for(const [width,height,online] of [[375,812,false],[1366,820,false],[375,812,true],[320,568,false],[820,680,false]]){
   const errors=[],calls=[],mobile=width<=800

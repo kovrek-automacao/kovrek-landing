@@ -3,7 +3,7 @@ const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('nod
 const folder='review/abertura'
 fs.mkdirSync(folder,{recursive:true})
 ;(async()=>{
- const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--disable-webgl']})
+ const b=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-webgl']})
  const results=[]
  for(const [width,height,reducedMotion='no-preference'] of [[1366,820],[375,812],[1024,550],[375,812,'reduce']]){
   const page=await b.newPage({viewport:{width,height},reducedMotion})
@@ -17,31 +17,37 @@ fs.mkdirSync(folder,{recursive:true})
    await page.waitForTimeout(1100)
    const same=a.equals(await shot('fim'))
    assert(same)
+   assert(await page.evaluate(()=>+caption.style.opacity===1&&+note.style.opacity===1))
    await page.locator('#pause').click()
    await page.waitForFunction(()=>moving&&elapsed>1000)
    await page.locator('#pause').click()
    assert(await page.evaluate(()=>!moving&&thread.hidden&&!run))
    results.push({name,same,optIn:true,errors})
   }else{
-   const opening=await page.evaluate(async()=>{
-    const sample=[],start=performance.now()
-    do{
-     await new Promise(requestAnimationFrame)
-     sample.push({time:Math.round(elapsed),pose:previousPose,y:scrollY,angle:preview?.style.transform})
-    }while(elapsed<6300&&performance.now()-start<16000)
-    const poses=after=>new Set(sample.filter(a=>a.time>after&&a.pose>=0).map(a=>a.pose)).size
-    return {total:sample.length,poses:poses(0),idle:poses(2600),scroll:sample.some(s=>s.y!==0),frames:sample.filter((_,i)=>i%10===0)}
+   await page.waitForFunction(()=>elapsed>=1000)
+   const opening=await page.evaluate(()=>({
+    first:note.dataset.example,glasses:all('.sculpture .glass-icon,.listen .glass-icon,.network .glass-icon').length,scroll:scrollY
+   }))
+   assert.equal(opening.first,'0')
+   assert.equal(opening.glasses,7)
+   assert.equal(opening.scroll,0)
+   // Freeze during expansion, before the caption is fully revealed.
+   const frozen=await page.evaluate(()=>{
+    elapsed=cardMs+510
+    render()
+    pause.click()
+    return elapsed
    })
-   console.log(name,opening.poses,opening.idle,opening.scroll)
-   assert(!opening.scroll&&opening.idle>4)
-   await page.locator('#pause').click()
+   assert(await page.evaluate(()=>locked&&+caption.style.opacity>0&&+caption.style.opacity<1))
    await page.waitForTimeout(150)
    const image=await shot('pausa')
    await page.waitForTimeout(400)
+   assert.equal(await page.evaluate(()=>elapsed),frozen)
    assert(image.equals(await shot('pausa-fim')))
    await page.locator('#pause').click()
-   await page.waitForFunction(()=>!locked)
-   await page.evaluate(()=>{manual=true;document.getAnimations().forEach(a=>a.finish())})
+   await page.waitForFunction(t=>!locked&&elapsed>t&&+caption.style.opacity===1,frozen)
+   assert.equal(await page.locator('.note').getAttribute('data-example'),'1')
+   await page.evaluate(()=>{manual=true;document.getAnimations().filter(a=>Number.isFinite(a.effect.getTiming().iterations)).forEach(a=>a.finish())})
    for(const t of [0,1000,1550,2220,5600]){
     await page.evaluate(t=>{elapsed=t;render()},t)
     await shot(t)

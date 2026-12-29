@@ -1,0 +1,2 @@
+# Preserva os bytes publicados ao compartilhar o site entre Windows e Linux.
+site/** -text
