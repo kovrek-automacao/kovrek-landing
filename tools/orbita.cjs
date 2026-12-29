@@ -12,7 +12,7 @@ fs.mkdirSync(dir,{recursive:true})
  p.on('pageerror',e=>errors.push(e.message))
  await p.goto(url)
  await p.evaluate(()=>{manual=true;document.getAnimations().forEach(a=>a.finish())})
- const sizes=[[320,568],[360,640],[375,812],[390,844],[768,1024],[820,680],
+ const sizes=[[320,568],[350,620],[360,640],[375,812],[390,844],[768,1024],[820,680],
   [844,390],[1024,768],[1051,700],[1366,820],[1440,900],[1920,650]]
  for(const [width,height] of sizes){
   await p.setViewportSize({width,height})
@@ -21,12 +21,17 @@ fs.mkdirSync(dir,{recursive:true})
    measure()
    const buttons=all('.actions a').map(a=>a.getBoundingClientRect())
    const header=$('header').getBoundingClientRect()
+   const copy=all('.offer h1,.offer p').flatMap(el=>{
+    const range=document.createRange()
+    range.selectNodeContents(el)
+    return [...range.getClientRects()]
+   })
    const boundary=run?H:pin.offsetHeight
    const gap=(a,b)=>Math.max(a.left-b.right,b.left-a.right,a.top-b.bottom,b.top-a.bottom)
    const seen=new Set()
    let frames=0,space=Infinity,edge=Infinity,changes=0
    let previous
-   for(let time=2000;time<=2000+turnMs*bottlenecks.length;time+=100){
+   for(let time=0;time<=turnMs*(bottlenecks.length+2)+1800;time+=100){
     circulate(time,0)
     const values=cards.map(el=>el.dataset.example)
     const visible=[]
@@ -37,12 +42,12 @@ fs.mkdirSync(dir,{recursive:true})
      }
      if(+el.style.opacity<.08)return
      const box=el.getBoundingClientRect()
-     for(const target of [...buttons,header,...visible])space=Math.min(space,gap(box,target))
+     for(const target of [...buttons,header,...copy,...visible])space=Math.min(space,gap(box,target))
      edge=Math.min(edge,box.left,W-box.right,box.top,boundary-box.bottom)
      visible.push(box)
      seen.add(el.querySelector('span').textContent)
     })
-    if(visible.length<2||new Set(values).size!==3)throw Error('Missing or repeated card at '+time)
+    if((time>1500&&visible.length<2)||new Set(values).size!==3)throw Error('Missing or repeated card at '+time)
     previous=values
     frames++
    }

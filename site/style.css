@@ -61,7 +61,8 @@ h1 em{display:inline-block;font-size:1.13em;margin-top:.09em}
  box-shadow:inset 0 1px 2px #fff8,0 3px 8px #93290029}
 .north{inset:3% 22% 22% -1%;transform:rotate(44deg)}
 .south{inset:49% -4% 6% 8%;transform:rotate(158deg)}
-html:not(.motion) .sculpture .slot{background:center/contain no-repeat url("assets/laco.webp")}
+html:not(.motion) .sculpture .slot,#thread.poster{background:center/contain no-repeat url("assets/laco.webp?v=vidro1")}
+html:not(.motion) .sculpture .slot{z-index:1}
 html:not(.motion) .sculpture canvas{visibility:hidden}
 html:not(.motion) .sculpture .slot:after{content:'';position:absolute;inset:89% 15% 0;border-radius:50%;background:radial-gradient(ellipse,#84360748,transparent 68%);filter:blur(9px)}
 #thread,#dots{position:fixed;left:0;top:0;pointer-events:none;z-index:4}
@@ -69,8 +70,10 @@ html:not(.motion) .sculpture .slot:after{content:'';position:absolute;inset:89% 
 #thread canvas{display:block;width:100%;height:100%}
 #thread:after{content:'';position:absolute;inset:89% 13% -2%;border-radius:50%;background:radial-gradient(ellipse,#7b2f0687,#ab421048 35%,transparent 68%);filter:blur(10px);opacity:var(--shadow,1)}
 #dots{z-index:6}
-.note{position:absolute;text-align:left;gap:12px;padding:12px 18px;border-radius:18px;border:1px solid white;background:#fffdf7ef;box-shadow:0 18px 35px -11px #7538103b,0 3px 6px -3px #61381b15;font-weight:600;font-size:clamp(13px,1.1vw,18px);letter-spacing:-.03em}
+.note{position:absolute;text-align:left;gap:10px;padding:10px 17px 10px 10px;border-radius:18px;border:1px solid white;background:#fffdf7ef;box-shadow:0 18px 35px -11px #7538103b,0 3px 6px -3px #61381b15;font-weight:600;font-size:clamp(13px,1.1vw,18px);letter-spacing:-.03em}
 .note svg,.caption svg{color:var(--action)}
+.note svg{width:clamp(38px,3.3vw,55px);height:auto;aspect-ratio:1;background:linear-gradient(145deg,#ffeed7,#ffd5b1);border-radius:28%;padding:4px}
+.note svg:has(use:not([href^="#mini-"])){padding:5px}
 .note small{display:block;letter-spacing:.08em;font-size:10px;margin-bottom:5px;color:var(--soft)}
 .note:nth-child(2){top:5%;right:-4%;rotate:6deg}
 .note:nth-child(3){left:-4%;bottom:13%;rotate:-5deg}
@@ -224,9 +227,9 @@ footer{padding-block:28px;border-top:1px solid #fff3}
  .actions{justify-content:center}
  .actions .pill{padding:0 14px;min-height:46px;font-size:14px}
  .sculpture{flex:none;width:min(84vw,43svh);margin-top:2svh}
- .note{border-radius:13px;padding:9px 10px;gap:6px;font-size:12px}
+ .note{border-radius:13px;padding:7px 9px 7px 7px;gap:6px;font-size:12px}
  .note small{font-size:9px;margin-bottom:2px}
- .note svg{width:22px;height:22px}
+ .note svg{width:32px;padding:2px}
  .note:nth-child(2){right:-6%}
  .note:nth-child(3){left:-7%;bottom:17%}
  .note:nth-child(4){right:-5%;bottom:0}
@@ -272,7 +275,7 @@ footer{padding-block:28px;border-top:1px solid #fff3}
 .examples-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(min-width:801px) and (max-width:1050px){
  .motion .notes .note{padding:10px 12px;gap:7px;font-size:12px;border-radius:15px}
- .motion .notes .note svg{width:25px;height:25px}
+ .motion .notes .note svg{width:32px;height:32px;padding:2px}
 }
 footer{position:relative;z-index:7}
 #contato h2{position:relative;z-index:6}
@@ -287,7 +290,6 @@ footer{position:relative;z-index:7}
 #thread canvas[hidden]{display:none}
 
 /* Pulso · transição do pedido ao feixe. O grupo inteiro sai antes do manifesto. */
-.signals{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .note:after{content:"";position:absolute;inset:-1px;border-radius:inherit;
  box-shadow:inset 0 0 0 1.5px #ff863f,0 4px 22px #fa65164d;opacity:var(--signal,0)}
 .motion .note{will-change:transform}
@@ -563,18 +565,23 @@ footer .brand{width:144px}
 }
 footer .brand{--kv-brilho:#ffb686}
 
-/* Detalhes da escultura, presos ao mesmo eixo da malha de cobre. */
-#thread .process-details{position:absolute;inset:0;z-index:1}
+/* Detalhes da escultura, presos ao mesmo eixo da malha de vidro. */
+#thread .request-bead{position:absolute;inset:-25%;width:150%;height:150%;z-index:1}
 
 .run .steps,.run .orbit{contain:layout style}
 
 @media(max-width:349px){
- .motion .notes .note{padding-inline:6px;gap:4px}
+ .motion .notes .note{padding-inline:5px;gap:3px}
+ .note svg{width:26px}
 }
 /* Keep the same space around the still when motion or JS is unavailable. */
 html:not(.motion) .sculpture .note:nth-child(2){top:0}
-html:not(.motion) .sculpture .note:nth-child(3){bottom:0}
+@media(min-width:801px){
+ html:not(.motion) .sculpture .note:nth-child(3){bottom:-4%}
+ html:not(.motion) .sculpture .note:nth-child(4){bottom:-4%;right:min(-2%,50% - min(23vw,280px))}
+}
 @media(max-width:800px){
+ html:not(.motion) .hero{padding-top:calc(var(--bar) + 4svh)}
  html:not(.motion) .sculpture{margin-bottom:44px}
  html:not(.motion) .sculpture .slot{inset:38px 0 0}
  html:not(.motion) .sculpture .note{white-space:nowrap;padding-inline:8px}

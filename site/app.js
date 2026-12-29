@@ -4,7 +4,7 @@ const root=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const thread=$('#thread')
 let surface=$('#thread canvas')
-const parts=makeProcessDetails()
+const parts=makeRequest()
 thread.append(parts.canvas)
 // Keep a single atlas scale through rotation. Limit the mobile GPU buffer
 // independently of devicePixelRatio, especially on high density displays.
@@ -49,7 +49,7 @@ async function prepareSheet(i,priority='auto'){
  const item=sheets[i]={ready:false}
  try{
   // Keep the small compressed data for the return gesture.
-  downloads[i]??=fetch('assets/feixe-'+i+formats[i].suffix+'.webp?v=laco2',{priority})
+  downloads[i]??=fetch('assets/feixe-'+i+formats[i].suffix+'.webp?v=vidro1',{priority})
    .then(response=>response.ok?response.blob():null)
   const blob=await downloads[i]
   if(!blob||sheets[i]!==item)return
@@ -60,8 +60,7 @@ async function prepareSheet(i,priority='auto'){
  }catch{} // The procedural version stays available if a download fails.
 }
 // Three decoded sheets cover the current transition and both neighbours.
-// The first arcs (1) precede the knot (0) in scroll order.
-const order=[1,0,2,3,4,5,6,7,8]
+const order=[0,1,4,5,6,7,8]
 function warm(i,priority){
  if(sheets[i])return
  const loaded=order.filter(j=>sheets[j])
@@ -75,32 +74,25 @@ function warm(i,priority){
 }
 function baked(phase,rotation,d){
  if(!compact)return false
- const sheet=phase< -1.5?1:phase<=-1?0:phase<=1?2:phase<=3?3:Math.min(8,Math.ceil(phase))
- const {columns:grid,count,id:start,seam}=bundleSheets[sheet]
+ // The third turn closes exactly on the initial view. Reuse its pixels.
+ if(phase===-1)phase=-2
+ const sheet=phase<0?(phase< -1.5?0:1):Math.min(8,Math.ceil(phase))
+ const {columns:grid,count,id:start}=bundleSheets[sheet]
  const frame=frameAt(bundleSheets[sheet],phase)
  const id=start+frame
  if(hosted){
   warm(sheet,'high')
-  if(sheet===1){
-   if(elapsed>450||d>.15)warm(0,'auto')
-  }else if(sheet===0){
-   // After the sectors the hero frames may have been evicted. Decode
-   // them on the way back, before the scroll hands off to the clock.
-   const returning=d<2.2&&downloads[4]
-   if(returning||d<.64&&elapsed%cycleMs>2950)warm(2,'low')
-   if(returning||d<.64&&elapsed%cycleMs>10000)warm(1,'low')
-  }else if(sheet===2&&downloads[0]&&!sheets[0]){
-   // On the way back, start decoding the larger knot as soon as we
-   // leave the process. The first half-turn alone is too short on mobile.
-   warm(0,'low')
-  }else if(frame>=(seam?seam+6:(count-1)*.59)&&sheet<8){
+  if(sheet<2){
+   // Decode the return turn while the smaller mark is still on screen.
+   if(d<.64||downloads[1-sheet])warm(1-sheet,'low')
+  }else if(frame>=(count-1)*.59&&sheet<8){
    warm(sheet+1,'low')
-  }else if(frame<(seam?seam-6:(count-1)*.43)){
-   const prior=sheet===2||sheet===4?0:sheet-1
+  }else if(frame<(count-1)*.43){
+   const prior=sheet===4?0:sheet-1
    if(downloads[prior])warm(prior,'low')
   }
  }
- if(!sheets[sheet]?.ready){
+ if(!sheets[sheet]?.ready||sheet<2&&d<.64&&(!sheets[0]?.ready||!sheets[1]?.ready)){
   if(preview&&!preview.hidden){preview.hidden=true;surface.style.display=''}
   return false
  }
@@ -201,7 +193,7 @@ const cardSummary=document.createElement('p')
 cardSummary.className='examples-text'
 cardSummary.textContent='Exemplos de tarefas e gargalos. '+bottlenecks.map(([,area,task])=>area+', '+task.toLowerCase()+'.').join(' ')
 offer.after(cardSummary)
-const turnMs=4500,travelMs=2070,firstHold=900
+const turnMs=4500
 const cardSizes=[]
 let openingSeat,extraSpace
 function setCard(el,index){
@@ -213,97 +205,45 @@ function setCard(el,index){
  el.dataset.example=index
 }
 function circulate(time,out){
- const age=Math.max(0,time-firstHold)
- const lap=Math.floor(age/turnMs),local=age%turnMs
+ const lap=Math.floor(time/turnMs),local=time%turnMs
+ const activeCard=lap%3
  const [cx,,size]=slotsAt[0]
  const phone=W<=800
  const margin=phone?Math.max(10,W*.026):Math.max(14,W*.021)
- const swap=local-turnMs*.5
- const points=cards.map((el,i)=>{
-  const changing=lap%3===i
-  const swaps=Math.floor((lap+2-i)/3)+(changing&&swap>=0?1:0)
+ let origin
+ cards.forEach((el,i)=>{
+  const next=lap>=2&&(lap+1)%3===i
+  const swaps=Math.max(0,Math.floor((lap-i)/3))
   const index=(i+3*swaps)%bottlenecks.length
   setCard(el,index)
   // Measure only on a new label or viewport, never on each orbit frame.
   const [w,h]=cardSizes[index]??=[el.offsetWidth,el.offsetHeight]
   const half=w/2+3
-  const left=Math.max(-size*(phone ? .35 : .18),size/2-cx+(phone?margin:W*.495))+half
-  const right=Math.min(size*(phone?1.35:1.18),size/2+W-cx-margin)-half
-  const top=phone?h/2+2:Math.max(h/2+10,size*.079)
+  const left=Math.max(-size*(phone ? .35 : .23),size/2-cx+(phone?margin:W*.495))+half
+  const right=Math.min(size*(phone?1.35:1.23),size/2+W-cx-margin)-half
+  const top=phone?h/2+3:Math.max(h/2+18,size*.079)
   const base=size-h/2+extraSpace
   const near=phone?base:Math.min(base,size*.909)
   const x=i===1?left:right,y=[top,near,base][i],angle=[4,-3,3][i]
-  const entry=ramp(time,280+i*320,1130+i*320)
+  // Stagger the opening. Subsequently only one request leaves its seat,
+  // with the text changed entirely inside the invisible interval.
+  const age=lap===0?time-i*285:lap>=3&&activeCard===i?local-100:turnMs
+  const entry=smooth(age,0,620)
+  const exit=next?smooth(local,turnMs-520,turnMs-80):0
+  const settle=smooth(age,410,640)-smooth(age,640,970)
   const fade=smooth(out,.12+.08*i,.82+.08*i)
-  const visible=changing?smooth(Math.abs(swap),100,465):1
-  const scale=.92+.08*entry*visible
-  const alpha=entry*visible*(1-fade)
-  const blur=(1-entry)*4+out*5
-  const dy=y+(i===0?-1:1)*(out*22+6*(1-entry)+5*(1-visible))
-  el.style.transform='translate3d('+x+'px,'+dy+'px,0) translate(-50%,-50%) rotate('+angle+'deg) scale('+scale+')'
-  el.style.opacity=alpha
-  el.style.filter=blur>.05?'blur('+blur+'px)':'none'
-  return {x:512*x/size,y:512*dy/size}
+  const scale=.87+.13*entry-.14*exit+.018*settle
+  const drop=i===0?(phone?6:12):Math.min(52,size*.105)
+  const dy=y-drop*(1-entry)+4*settle+(i===0?-1:1)*(out*22-14*exit)
+  const dx=x+(i===1?-1:1)*((1-entry)*Math.min(16,size*.028)-exit*18)
+  const tilt=angle*(1+.76*(1-entry)-.32*settle)
+  el.style.transform='translate3d('+dx+'px,'+dy+'px,0) translate(-50%,-50%) rotate('+tilt+'deg) scale('+scale+')'
+  el.style.opacity=entry*(1-exit)*(1-fade)
+  const signal=activeCard===i?smooth(local,410,1000)*(1-smooth(local,1390,2120)):0
+  el.style.setProperty('--signal',signal)
+  if(i===activeCard)origin=[(x-size/2)/openingSeat[2],(y-size/2+slotsAt[0][1]-openingSeat[1])/openingSeat[2]]
  })
- requests(out,points,local,lap)
-}
-
-// O pulso acompanha o cartão até o nó, depois traz o próximo exemplo.
-const signals=$('.signals'),spark=signals.getContext('2d')
-function cubic(path,t){
- const u=1-t
- const sample=i=>u*u*u*path[i]+3*u*t*(u*path[i+2]+t*path[i+4])+t*t*t*path[i+6]
- return [sample(0),sample(1)]
-}
-function requests(out,points,local,lap){
- signals.hidden=out>=.93
- if(signals.hidden)return
- spark.clearRect(0,0,512,512)
- signals.style.opacity=1-smooth(out,0,.93)
- for(let i=0;i<3;i++){
-  const {x,y}=points[i]
-  const handoff=(local-turnMs*.5)/(travelMs*.5)
-  const outward=handoff>0
-  const age=i===lap%3?(outward?handoff:1+handoff):0
-  const power=smooth(age,0,.21)*(1-smooth(age,.66,1))
-  cards[i].style.setProperty('--signal',power)
-  if(!power)continue
-  const endX=256+(x-256)*.25,endY=256+(y-256)*.24
-  const arcX=(y-256)*.58,arcY=(256-x)*.58
-  const line=[x,y,mix(x,endX,.28)+arcX,mix(y,endY,.28)+arcY,
-    mix(x,endX,.72)+arcX,mix(y,endY,.72)+arcY,endX,endY]
-  const path=outward?[...line.slice(6),...line.slice(4,6),...line.slice(2,4),x,y]:line
-  const head=smooth(age,0,.95)
-  const tail=ramp(age,.19,1)
-  // Curva de ataque, partículas em três planos e reflexo do ponto de chegada.
-  spark.globalAlpha=power*.34
-  spark.strokeStyle='#e46718'
-  spark.lineWidth=1.3
-  spark.beginPath()
-  spark.moveTo(...path.slice(0,2))
-  spark.bezierCurveTo(...path.slice(2))
-  spark.stroke()
-  for(let j=38;j>=0;j--){
-   const u=j/38
-   const [x,y]=cubic(path,mix(head,tail,u))
-   const drift=Math.sin(j*19.1)*Math.sin(Math.PI*u)*12
-   const r=j===0?4.5:(1-u)*2.4+.65
-   spark.globalAlpha=power*(1-u*.86)
-   spark.fillStyle=j%3?'#ff8929':'#ae3707'
-   spark.beginPath()
-   spark.arc(x+drift,y+drift*Math.cos(j*7),r,0,Math.PI*2)
-   spark.fill()
-   if(!j){
-    const glow=spark.createRadialGradient(x,y,0,x,y,19)
-    glow.addColorStop(0,'#fffef5')
-    glow.addColorStop(.2,'#ffedba')
-    glow.addColorStop(.38,'#ff8b32ad')
-    glow.addColorStop(1,'#ff802300')
-    spark.fillStyle=glow
-    spark.fillRect(x-19,y-19,38,38)
-   }
-  }
- }
+ parts.paint(origin,local,out)
 }
 
 // Setores. A posição da roda controla a troca inteira. Só o pulso que
@@ -523,7 +463,7 @@ function measure(preserve=false){
    [x,y,Math.min(size*.98,(size-2*h)*1.14)]
   Object.assign(notes.style,{width:size+'px',height:size+'px',left:(x-size/2)+'px',top:(y-size/2)+'px'})
  }else{
-  if(cards[0].parentElement===notes)signals.before(...cards)
+  if(cards[0].parentElement===notes)slots[0].after(...cards)
   cards.forEach((el,i)=>{setCard(el,i);el.removeAttribute('style')})
  }
  // The model stays on one optical axis. Measure its seat relative to the
@@ -665,15 +605,26 @@ function updateSteps(value,visible){
  })
  relay.style.setProperty('--energy',smooth(age,300,760)-smooth(age,760,1620))
 }
-// The three arcs grow, meet and gather at the bottleneck. Retrace the
-// same path all the way back to zero so there is no cut at the repeat.
-const cycleMs=13600
+// Hold the hero clock during scroll. Advance to the closest rest pose
+// on the way up to the manifesto, retracing it when scrolling back.
+let heldAt=null,skipped=0
 function opening(time,d){
- const t=time%cycleMs
- const knot=smooth(t,0,2300)-smooth(t,11600,cycleMs)
- const wait=clamp((t-4550)/2250)-clamp((t-8950)/2150)
- // Scroll always settles on the same closed knot in the manifesto.
- return {phase:mix(-2+knot+wait,-1,smooth(d,0,.64)),queue:t-6620}
+ if(time<skipped||time<heldAt){heldAt=null;skipped=0}
+ if(d>.02)heldAt??=time
+ else if(heldAt!==null){
+  skipped+=time-heldAt
+  heldAt=null
+ }
+ const clock=Math.max(0,(heldAt??time)-skipped)
+ const turn=smooth(clock%turnMs,0,2400)
+ const scroll=smooth(d,.02,.64)
+ const phase=-2+mix(turn,turn>.5?1:0,scroll)
+ // Each seat has a slightly different resting angle. Keep the same
+ // orientation on both sides of each clock boundary.
+ const lap=Math.floor(clock/turnMs)
+ const roll=i=>.18*Math.sin(i*2*Math.PI/3)
+ const bank=mix(roll(lap),roll(lap+1),turn)*(1-scroll)
+ return {clock,phase,bank}
 }
 function render(y=scrollY){
  readY=scrollY
@@ -726,15 +677,15 @@ function render(y=scrollY){
    el.style.transform='translateY('+((1-light)*.16)+'em)'
   })
  }
+ const scene=opening(elapsed,d)
  if(out<1||cache[3]!==out){
   cache[3]=out
   notes.style.visibility=out===1?'hidden':''
   notes.style.opacity=1-out
-  if(moving)circulate(elapsed,out)
-  else signals.hidden=true
+  if(moving)circulate(scene.clock,out)
+  else parts.canvas.hidden=true
  }
  aperture(open)
- const scene=opening(elapsed,d)
  const phase=story.arrival>0?4+story.turn+story.ask+story.close:scene.phase
  updateSteps(value,run&&d>=3.48&&story.arrival<.6)
  const disableStage=run&&(open<.48||story.arrival>.48)
@@ -802,15 +753,18 @@ function render(y=scrollY){
   const size=pose[2]
   const baseSize=run?420:Math.min(W,420)
   thread.style.transform='translate3d('+(pose[0]-size/2)+'px,'+(pose[1]-size/2+3*breathe)+'px,0) scale('+(size/baseSize)+')'
-  const shadow=(1-enter)*smooth(phase,-2,-1)
+  const shadow=1-enter
   if(cache[8]!==shadow){thread.style.setProperty('--shadow',shadow);cache[8]=shadow}
-  const rotation=smooth(phase,0,.45)*(.08-.047*Math.sin(Math.PI*morph/5))*breathe+bank
-  if(!baked(phase,rotation,d)){
-   const {yaw,tilt}=bundleCamera(phase)
+  const rotation=phase<0?scene.bank:(.08-.047*Math.sin(Math.PI*morph/5))*breathe+bank
+  const ready=baked(phase,rotation,d)
+  const poster=!ready&&software&&phase<0
+  thread.classList.toggle('poster',poster)
+  surface.hidden=poster
+  if(!ready&&!poster){
+   const camera=bundleCamera(phase)
    const float=.06*breathe*story.arrival
-   draw(phase,yaw+2*float,tilt+float,rotation,beat)
+   draw(phase,camera.yaw+2*float,camera.tilt+float,camera.rotation+rotation,beat)
   }
-  parts.paint(phase,scene.queue,rotation)
  }
 }
 tabs.forEach((el,i)=>{
@@ -952,6 +906,7 @@ function syncPause(){
 pause.onclick=()=>{
  if(reduced.matches){
   optIn=!optIn
+  heldAt=null;skipped=0
   elapsed=0
   stop()
   measure(true)
@@ -1053,6 +1008,7 @@ if('ResizeObserver' in window){
 reduced.addEventListener('change',()=>{
  optIn=false
  locked=false
+ heldAt=null;skipped=0
  elapsed=0
  stop()
  measure(true)
