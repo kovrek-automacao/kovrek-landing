@@ -4,8 +4,6 @@ const root=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const thread=$('#thread')
 let surface=$('#thread canvas')
-const parts=makeRequest()
-thread.append(parts.canvas)
 // Keep a single atlas scale through rotation. Limit the mobile GPU buffer
 // independently of devicePixelRatio, especially on high density displays.
 const smallScreen=matchMedia('(max-width: 800px)').matches
@@ -60,7 +58,7 @@ async function prepareSheet(i,priority='auto'){
  }catch{} // The procedural version stays available if a download fails.
 }
 // Three decoded sheets cover the current transition and both neighbours.
-const order=[0,1,4,5,6,7,8]
+const order=[4,5,6,7,8]
 function warm(i,priority){
  if(sheets[i])return
  const loaded=order.filter(j=>sheets[j])
@@ -72,27 +70,22 @@ function warm(i,priority){
  }
  prepareSheet(i,priority)
 }
-function baked(phase,rotation,d){
+function baked(phase,rotation){
  if(!compact)return false
- // The third turn closes exactly on the initial view. Reuse its pixels.
- if(phase===-1)phase=-2
- const sheet=phase<0?(phase< -1.5?0:1):Math.min(8,Math.ceil(phase))
+ const sheet=Math.min(8,Math.ceil(phase))
  const {columns:grid,count,id:start}=bundleSheets[sheet]
  const frame=frameAt(bundleSheets[sheet],phase)
  const id=start+frame
  if(hosted){
   warm(sheet,'high')
-  if(sheet<2){
-   // Decode the return turn while the smaller mark is still on screen.
-   if(d<.64||downloads[1-sheet])warm(1-sheet,'low')
-  }else if(frame>=(count-1)*.59&&sheet<8){
+  if(frame>=(count-1)*.59&&sheet<8){
    warm(sheet+1,'low')
   }else if(frame<(count-1)*.43){
-   const prior=sheet===4?0:sheet-1
+   const prior=sheet-1
    if(downloads[prior])warm(prior,'low')
   }
  }
- if(!sheets[sheet]?.ready||sheet<2&&d<.64&&(!sheets[0]?.ready||!sheets[1]?.ready)){
+ if(!sheets[sheet]?.ready){
   if(preview&&!preview.hidden){preview.hidden=true;surface.style.display=''}
   return false
  }
@@ -127,16 +120,11 @@ function budget(delta){
 const pin=$('.pin'),intro=$('.intro'),manifest=$('.manifest'),headline=$('.manifest h2')
 const explore=$('.explore'),sculpture=$('.sculpture')
 const promptText=$('.manifest p')
-const offer=$('.offer'),cards=all('.note'),haze=$('.haze')
-const notes=document.createElement('div')
-notes.className='notes'
-notes.setAttribute('aria-hidden','true')
-document.body.append(notes)
+const offer=$('.offer'),note=$('.note')
 const slots=all('.slot'),stage=$('.stage'),labels=all('.step b')
 const relay=$('.relay'),back=$('.back'),forward=$('.forward')
 const toggles=all('.step button'),answers=all('.answer'),status=$('.status strong')
 const examples=all('.example'),pause=$('#pause')
-const dots=$('#dots'),pen=dots.getContext('2d')
 const messages=[
  'Escolha Sim ou Não para acompanhar o pedido.',
  'A equipe define quem recebe cada visita.',
@@ -157,7 +145,7 @@ title.replaceChildren(...Array.from(title.textContent,(letter,i)=>{
  glyph.textContent=letter===' '?'\u00a0':letter
  return glyph
 }))
-const summary=$('.listen')
+const summary=$('.listen'),grain=$('.grainient')
 const words=headline.textContent.split(' ').map(s=>{
  const el=document.createElement('span')
  el.textContent=s
@@ -200,93 +188,107 @@ if('IntersectionObserver' in window){
   if(!entry.isIntersecting)pauseFilm()
  }).observe(film)
 }
-let W,H,run,moving,optIn=false,points=[],cache=[],slotsAt=[],bottom,scrollMax,displayY=scrollY,frame=0,locked=false
+let W,H,run,moving,optIn=false,cache=[],slotsAt=[],bottom,scrollMax,displayY=scrollY,frame=0,locked=false
 let elapsed=0,previous=performance.now(),jump=null,manual=false,active=0
-// Troque um exemplo por vez sem cruzar o centro da escultura.
-const labelsAtStart=cards.map(el=>[
- el.querySelector('use').getAttribute('href'),
- el.querySelector('small').textContent,el.querySelector('span').textContent
-])
-const bottlenecks=labelsAtStart.concat([
+const bottlenecks=[
+ ['#visita','Imobiliária','Visita a confirmar'],
+ ['#agenda','Clínica','Consulta a remarcar'],
+ ['#sol','Energia solar','Proposta pendente'],
+ ['#pessoa','Comercial','Lead sem retorno'],
  ['#duplicidade','Cadastro','Dados duplicados'],
  ['#cobranca','Financeiro','Fatura em atraso'],
- ['#retorno','Atendimento','Retorno em atraso'],
+ ['#retorno','Atendimento','Mensagem sem resposta'],
+ ['#caminhao','Logística','Entrega sem rastreio'],
  ['#assinatura','Contratos','Falta assinatura'],
  ['#aprovacao','Compras','Pedido sem aval'],
- ['#estoque','Estoque','Saldo divergente']
-])
+ ['#estoque','Estoque','Saldo divergente'],
+ ['#time','Recursos humanos','Admissão incompleta'],
+ ['#suporte','Suporte','Chamado sem equipe'],
+ ['#relogio','Projetos','Prazo vencido'],
+ ['#fiscal','Fiscal','Nota fiscal rejeitada'],
+ ['#regra','Operações','Tarefa sem responsável']
+]
 // The animated layer stays decorative. Screen readers get a stable summary
 // of the examples without live announcements on every turn.
 const cardSummary=document.createElement('p')
 cardSummary.className='examples-text'
 cardSummary.textContent='Exemplos de tarefas e gargalos. '+bottlenecks.map(([,area,task])=>area+', '+task.toLowerCase()+'.').join(' ')
 offer.after(cardSummary)
-const turnMs=4500
-const cardSizes=[]
-let openingSeat,extraSpace
-function setCard(el,index){
- if(el.dataset.example===String(index))return
- const [icon,area,task]=bottlenecks[index]
- el.querySelector('use').setAttribute('href',icon)
- el.querySelector('small').textContent=area
- el.querySelector('span').textContent=task
- el.dataset.example=index
-}
-function circulate(time,out){
- const lap=Math.floor(time/turnMs),local=time%turnMs
- const activeCard=lap%3
- const [cx,,size]=slotsAt[0]
- const phone=W<=800
- const margin=phone?Math.max(10,W*.026):Math.max(14,W*.021)
- let origin
- cards.forEach((el,i)=>{
-  const next=lap>=2&&(lap+1)%3===i
-  const swaps=Math.max(0,Math.floor((lap-i)/3))
-  const index=(i+3*swaps)%bottlenecks.length
-  setCard(el,index)
-  // Measure only on a new label or viewport, never on each orbit frame.
-  const [w,h]=cardSizes[index]??=[el.offsetWidth,el.offsetHeight]
-  const half=w/2+3
-  const left=Math.max(-size*(phone ? .35 : .23),size/2-cx+(phone?margin:W*.495))+half
-  const right=Math.min(size*(phone?1.35:1.23),size/2+W-cx-margin)-half
-  const top=phone?h/2+3:Math.max(h/2+18,size*.079)
-  const base=size-h/2+extraSpace
-  const near=phone?base:Math.min(base,size*.909)
-  const x=i===1?left:right,y=[top,near,base][i],angle=[4,-3,3][i]
-  // Stagger the opening. Subsequently only one request leaves its seat,
-  // with the text changed entirely inside the invisible interval.
-  const age=lap===0?time-i*285:lap>=3&&activeCard===i?local-100:turnMs
-  const entry=smooth(age,0,620)
-  const exit=next?smooth(local,turnMs-520,turnMs-80):0
-  const settle=smooth(age,410,640)-smooth(age,640,970)
-  const fade=smooth(out,.12+.08*i,.82+.08*i)
-  const scale=.87+.13*entry-.14*exit+.018*settle
-  const drop=i===0?(phone?6:12):Math.min(52,size*.105)
-  const dy=y-drop*(1-entry)+4*settle+(i===0?-1:1)*(out*22-14*exit)
-  const dx=x+(i===1?-1:1)*((1-entry)*Math.min(16,size*.028)-exit*18)
-  const tilt=angle*(1+.76*(1-entry)-.32*settle)
-  el.style.transform='translate3d('+dx+'px,'+dy+'px,0) translate(-50%,-50%) rotate('+tilt+'deg) scale('+scale+')'
-  el.style.opacity=entry*(1-exit)*(1-fade)
-  const signal=activeCard===i?smooth(local,410,1000)*(1-smooth(local,1390,2120)):0
-  el.style.setProperty('--signal',signal)
-  if(i===activeCard)origin=[(x-size/2)/openingSeat[2],(y-size/2+slotsAt[0][1]-openingSeat[1])/openingSeat[2]]
- })
- parts.paint(origin,local,out)
+const turnMs=6200,cardMs=turnMs/2
+const glyph=note.querySelector('use'),area=note.querySelector('small'),problem=note.querySelector('strong')
+const badge=note.querySelector('.glass-icon'),caption=note.querySelector('div')
+let balloon
+function circulate(time){
+ const index=Math.floor(time/cardMs)%bottlenecks.length
+ const local=moving?time%cardMs:1000
+ if(note.dataset.example!==String(index)){
+  const [icon,label,task]=bottlenecks[index]
+  glyph.setAttribute('href',icon)
+  area.textContent=label
+  problem.textContent=task
+  note.dataset.example=index
+  balloon=null
+ }
+ const reading=local>=960&&local<=cardMs-360
+ if(reading&&balloon?.reading)return
+ // Measure only when the label or viewport changes. Leave room for the spring
+ // and for the longer examples on the side facing the headline.
+ const [cx,,size]=slotsAt[0],mobile=W<=800
+ const side=index%2?-1:1,vertical=[-1,1,1,-1][index%4]
+ if(!balloon){
+  const half=note.offsetWidth/2
+  const room=mobile?W/2:side>0?W-cx:size*.54
+  const reach=room-half-(mobile?26:38)
+  const topLimit=mobile ? Math.max(0,size/2-52) : size*.345
+  balloon={
+   iconShift:half-badge.offsetLeft-badge.offsetWidth/2,
+   x:side*Math.max(0,Math.min(size*(mobile ? .16 : .31),reach)),
+   y:vertical<0 ? -Math.min(topLimit,size*.345) : size*(mobile ? .385 : .345)
+  }
+ }
+ balloon.reading=reading
+ // The icon surfaces first. The glass expands around it as the card
+ // banks outwards, overshoots its resting point and settles for reading.
+ const rise=smooth(local,0,350)
+ const unfold=smooth(local,190,565)
+ const textIn=smooth(local,440,625)
+ const travel=1.055*smooth(local,50,675)-.055*smooth(local,675,960)
+ const arc=Math.sin(Math.PI*smooth(local,35,700))
+ const exit=smooth(local,cardMs-360,cardMs)
+ const bend=vertical<0 ? -size*.045 : mobile ? size*.055 : Math.abs(balloon.x)*.32
+ const x=balloon.x*(travel+.08*exit)+side*bend*arc
+ const y=balloon.y*travel+size*(.035*(1-rise)-.08*arc-.045*exit)
+ const tilt=side*(-10*arc+2*(smooth(local,460,680)-smooth(local,680,945))+4*exit)
+ const scale=.16+.74*rise+.16*unfold-.06*smooth(local,565,860)-.09*exit
+ note.style.opacity=smooth(local,0,155)*(1-exit)
+ note.style.transform='translate(-50%,-50%) translate3d('+x+'px,'+y+'px,0) rotate('+tilt+'deg) scale('+scale+')'
+ note.style.setProperty('--fold',1-unfold)
+ badge.style.transform='translateX('+balloon.iconShift*(1-unfold)+'px)'
+ caption.style.opacity=textIn
+ caption.style.transform='translateY('+6*(1-textIn)+'px)'
 }
 
 // Setores. A posição da roda controla a troca inteira. Só o pulso que
 // percorre a conversa pode terminar quando o visitante para de rolar.
-const industry=$('.industries'),showcase=$('.showcase'),contact=$('#contato')
+const gallery=$('#galeria'),industry=$('.industries'),showcase=$('.showcase'),contact=$('#contato')
 const faq=$('#faq'),pageFAQ=$('.faq-page'),art=$('.faq-art'),seat=$('.question-seat')
-const trail=$('.trail'),comet=$('.comet'),gleams=all('.gleam')
+const answerLines=all('.answer-lines path')
 const questions=all('.questions details')
-let faqTop,questionCenter,orbitWidth,questionAt=-3000,questionTurn=0,fromTurn=0
+let faqTop,questionCenter
 const tabs=all('.selections button'),rail=$('.selections')
-const orbit=$('.orbit'),trace=$('.orbit .trace'),runner=$('.orbit i'),rays=$('.orbit .rays')
+const orbit=$('.orbit'),sectorOrb=$('.sector-orb'),sunbeams=$('.sunbeams')
+const outcomeIcons=['pessoa','agenda','fiscal']
+function showReply(panel,index,step){
+ const label=flows[index][step]
+ if(panel.response.textContent===label)return
+ panel.response.textContent=label
+ panel.icon.setAttribute('href','#'+['inbox','buscar',outcomeIcons[index]][step])
+}
 const sectorStops=[1.04,2.37,3.70]
 const panels=examples.map(el=>{
  const chat=el.querySelector('.chat')
- return {el,chat,message:chat.textContent,reply:el.querySelector('.reply'),
+ const reply=el.querySelector('.reply')
+ return {el,chat,message:chat.textContent,reply,response:reply.querySelector('span'),icon:reply.querySelector('use'),
   caption:el.querySelector('.caption'),request:el.querySelector('.request'),sample:el.querySelector('.sample')}
 })
 let sectorTop,sectorCenter,sectorIndex=-1,sectorSince=0,sectorFrame,priorSector=-1
@@ -304,12 +306,13 @@ function sectorTime(y){
 function sectorMotion({t,arrival,turn,ask}){
  if(!run){
   showcase.removeAttribute('style')
+  sunbeams.removeAttribute('style')
   showcase.inert=false
   panels.forEach(({el,caption,chat,request,reply,sample},i)=>{
    el.inert=false
    for(const item of [caption,request,reply,sample])item.removeAttribute('style')
    chat.textContent=panels[i].message
-   reply.textContent=flows[i][2]
+   showReply(panels[i],i,2)
   })
   sectorIndex=-1
   return
@@ -319,12 +322,17 @@ function sectorMotion({t,arrival,turn,ask}){
  if(change){
   priorSector=sectorIndex
   sectorIndex=index
-  sectorSince=elapsed
+  sectorSince=locked?elapsed-2800:elapsed
   tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',i===index))
   panels.forEach(({el},i)=>el.inert=i!==index)
  }
  if(t<.52||ask>.7)sectorSince=elapsed
- const reveal=smooth(arrival,.52,1)*(1-smooth(ask,.04,.4))
+ const reveal=smooth(t,0,.23)*(1-smooth(ask,.04,.4))
+ // The Orb shares the page clock, even after the messages have settled.
+ if(arrival>.45&&ask<.53){
+  window.kovrekSectorOrb?.(elapsed,turn)
+  if(!sectorOrb.classList.contains('ready'))orbit.style.setProperty('--spin',elapsed*.055+'deg')
+ }
  const at=Math.min(4.96,Math.max(0,t))
  if(at===sectorFrame&&(arrival<=0||ask>=1||elapsed-sectorSince>=2600&&cache[9]))return
  cache[9]=elapsed-sectorSince>=2600
@@ -333,20 +341,14 @@ function sectorMotion({t,arrival,turn,ask}){
   const inert=arrival<.72||ask>.18
   if(showcase.inert!==inert)showcase.inert=inert
   showcase.style.visibility=arrival<=0||ask>=1?'hidden':'visible'
-  if(arrival>0&&arrival<1){
-   const [cx,cy]=slotsAt[1]
-   const radius=Math.hypot(Math.max(cx,W-cx),Math.max(cy,H-cy))
-   showcase.style.clipPath='circle('+(radius*arrival)+'px at '+cx+'px '+cy+'px)'
-  }else showcase.style.clipPath='none'
   showcase.style.setProperty('--reveal',reveal)
-  orbit.style.opacity=1-smooth(ask,.1,.53)
+  orbit.style.opacity=smooth(arrival,.45,.96)*(1-smooth(ask,.1,.53))
   rail.style.setProperty('--rail',turn*100+'%')
   const spin=Math.sin(turn*Math.PI)
   rail.style.setProperty('--stretch',1+.32*spin*spin)
-  orbit.style.transform='scale('+(1+.075*spin*spin)+')'
   const sun=smooth(turn,1.5,2)
-  rays.style.opacity=sun
-  rays.style.transform='scale('+(.74+.26*sun)+')'
+  sunbeams.style.opacity=sun
+  sunbeams.style.transform='scale('+(.74+.26*sun)+')'
   panels.forEach(({caption,request,reply},i)=>{
    const slide=clamp(Math.abs(turn-i)*2)*Math.sign(turn-i)
    caption.style.transform='translateY('+((1-reveal)*18-slide*8)+'px)'
@@ -363,53 +365,43 @@ function sectorMotion({t,arrival,turn,ask}){
   const weight=i===index?smooth(age,55,250):i===priorSector?1-smooth(age,0,100):0
   caption.style.opacity=sample.style.opacity=weight*reveal
  })
- const travel=ramp(age,350,2040)
- const progress=travel
- const ink=1-smooth(Math.abs(turn-index),.29,.50)
- trace.style.opacity=runner.style.opacity=ink
- const angle=(234+180*progress)*Math.PI/180
- trace.style.strokeDashoffset=1-progress
- runner.style.transform='translate(-50%,-50%) rotate('+angle+'rad) translateX(var(--radius))'
  const step=age<530?0:age<1970?1:2
- if(panel.reply.textContent!==flows[index][step])panel.reply.textContent=flows[index][step]
- const hit=smooth(age,1780,2000)*(1-smooth(age,2000,2590))
- panel.reply.style.setProperty('--ping',hit*7+'px')
+ showReply(panel,index,step)
+ const sent=smooth(age,60,410),received=smooth(age,230,565)
+ panel.request.style.scale=.94+.06*sent
+ panel.reply.style.opacity=received
+ panel.reply.style.scale=.9+.1*received
+ const hit=smooth(age,1840,2020)*(1-smooth(age,2020,2440))
+ panel.reply.style.setProperty('--confirm',1+.15*hit)
 }
 
-// The arc is the same tilted ellipse as the engraved line in the artwork.
-// Reading is untimed. Only the small orbit reacts when a question opens.
-function currentTurn(){
- return mix(fromTurn,questionTurn,ramp(elapsed-questionAt,0,1080))
-}
-questions.forEach(item=>item.addEventListener('toggle',()=>{
- if(!item.open||!moving||locked||!run)return
- fromTurn=currentTurn()
- questionTurn=Math.ceil(fromTurn+.01)
- questionAt=elapsed
+// Keep native details and independent answers. Arrows move focus, Enter
+// and Space keep the browser's disclosure behaviour.
+const summaries=questions.map(item=>item.querySelector('summary'))
+summaries.forEach((summary,i)=>summary.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return
+ const target={ArrowDown:Math.min(summaries.length-1,i+1),ArrowUp:Math.max(0,i-1),Home:0,End:summaries.length-1}[e.key]
+ if(target===undefined)return
+ e.preventDefault()
+ summaries[target].focus()
 }))
+
 const faqTitle=$('.faq-title')
-function questionMotion({ask,close}){
- // Wait for the strands to clear the title. Never hide or translate the list.
- const ready=run&&W>800?smooth(ask,.935,1):1
- if(cache[5]!==ready){
-  cache[5]=ready
-  faqTitle.style.opacity=ready
-  faqTitle.style.transform='translateX('+(-24*(1-ready))+'px)'
- }
- if(!run){
-  for(const el of [trail,comet,...gleams])el.removeAttribute('style')
-  return
- }
- if(ask<=0||close>=1)return
- const pulse=Math.sin(Math.PI*ramp(elapsed-questionAt,0,1080))
- const path=1-smooth(ask,.58,1)+close
- trail.style.strokeDashoffset=path
- const angle=2*Math.PI*(currentTurn()-path)-.25+.1*Math.sin(elapsed/1600)
- const dx=215*Math.cos(angle),dy=86*Math.sin(angle),tilt=-19*Math.PI/180
- const x=(dx*Math.cos(tilt)-dy*Math.sin(tilt))*orbitWidth/500
- const y=(dx*Math.sin(tilt)+dy*Math.cos(tilt))*orbitWidth/500
- comet.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px) scale('+(1+.38*pulse)+')'
- gleams.forEach((el,i)=>el.style.transform='scale('+(.92+.16*Math.sin(elapsed/700+i*Math.PI)+pulse*.3)+')')
+function questionMotion({ask}){
+ // The entrances follow the same scroll coordinate as the sculpture.
+ // Never leave a row hidden if scrolling stops or animation is paused.
+ const arrival=run&&!locked?ask:1
+ if(cache[5]===arrival)return
+ cache[5]=arrival
+ const ready=W>800?smooth(arrival,.935,1):1
+ faqTitle.style.opacity=ready
+ faqTitle.style.transform='translateX('+(-18*(1-ready))+'px)'
+ questions.forEach((item,i)=>{
+  const enter=smooth(arrival,.08+.09*i,.53+.09*i)
+  item.style.setProperty('--lift',18*(1-enter)+'px')
+  item.style.setProperty('--fade',.72+.28*enter)
+ })
+ answerLines.forEach((line,i)=>line.style.strokeDashoffset=1-smooth(arrival,.32+i*.1,.99))
 }
 
 function center(el){
@@ -424,7 +416,7 @@ function readingAnchors(){
  const steps=run?stops.map(d=>d*H):answers.map(el=>top(el)-H*.28)
  const middle=run?H*1.7:top(manifest)
  const scenes=run?sectorStops.map(d=>sectorTop+d*H):examples.map(el=>top(el))
- const positions=[0,middle,run?filmStop*H:top(film),...steps,...scenes,faqTop,bottom,scrollMax]
+ const positions=[0,middle,run?filmStop*H:top(film),...steps,top(gallery),...scenes,faqTop,bottom,scrollMax]
  return positions.map(y=>Math.min(scrollMax,Math.max(0,y)))
 }
 function reflowPosition(y,before,after){
@@ -447,7 +439,7 @@ function measure(preserve=false){
  const wasRunning=run
  // The static canvases have intrinsic pixel dimensions. They would stretch
  // the contact grid if measured after switching to the animated layout.
- for(const el of all('.slot canvas,.sample canvas,.question-seat canvas'))el.remove()
+ for(const el of all('.slot canvas:not(.knot,.orb),.sample canvas,.question-seat canvas'))el.remove()
  const width=root.clientWidth
  viewportHeight=root.clientHeight
  // Short screens keep the opening, but use normal document flow for the story.
@@ -458,49 +450,28 @@ function measure(preserve=false){
  root.classList.toggle('run',run)
  root.classList.toggle('static',!run)
  W=root.clientWidth;H=run?stage.getBoundingClientRect().height:viewportHeight
- dots.width=W;dots.height=run?pin.clientHeight:H
- points=[]
- const pitch=Math.max(12,Math.round(W/73))
- for(let x=-pitch;x<W+pitch;x+=pitch)for(let y=0;y<dots.height+pitch;y+=pitch){
-  const noise=Math.sin(x*73.1+y*93.6)*7301
-  points.push([x,y,Math.hypot(x-W/2,y-H/2),noise-Math.floor(noise),pitch])
- }
  // Recompute after collapsing inactive answers; never use the all-open height.
  cache=[]
  updateSteps(run?(wasRunning?active:0):2,run&&stageStart!==null)
  if(!run){
   // In normal flow every description keeps its own illustration.
-  parts.canvas.hidden=true
   still(slots[2],8)
   panels.forEach((p,i)=>still(p.sample,4+i))
   still(seat,7)
  }
+ balloon=null
  slotsAt=slots.map(center)
  slotsAt[0][1]-=pin.getBoundingClientRect().top
  slotsAt[1][1]-=stage.getBoundingClientRect().top
  slotsAt[2][1]+=scrollY
- const [x,y,size]=slotsAt[0]
- cardSizes.length=0
- if(moving){
-  if(cards[0].parentElement!==notes)notes.append(...cards)
-  // Frame the sculpture between the labels, including on short phones.
-  const h=cards[0].offsetHeight
-  extraSpace=Math.min(h*.82,(run?H:pin.offsetHeight)-y-size/2-15)
-  const span=size+extraSpace-2*h
-  openingSeat=W<=800?[x,y+extraSpace/2,Math.min(size,span*1.12)]:
-   [x,y,Math.min(size*.98,(size-2*h)*1.14)]
-  Object.assign(notes.style,{width:size+'px',height:size+'px',left:(x-size/2)+'px',top:(y-size/2)+'px'})
- }else{
-  if(cards[0].parentElement===notes)slots[0].after(...cards)
-  cards.forEach((el,i)=>{setCard(el,i);el.removeAttribute('style')})
- }
  // The model stays on one optical axis. Measure its seat relative to the
  // pinned scene, even when loading from a hash or going backwards.
- sectorTop=industry.getBoundingClientRect().top+scrollY
+ // A galeria rola normalmente. A entrada dos exemplos começa uma tela
+ // antes da seção para que o desenho acompanhe a subida do painel.
+ sectorTop=industry.getBoundingClientRect().top+scrollY-(run?H:0)
  faqTop=faq.getBoundingClientRect().top+scrollY
  questionCenter=center(seat)
  questionCenter[1]-=W>800?art.getBoundingClientRect().top:faqTop-scrollY
- orbitWidth=seat.parentElement.getBoundingClientRect().width
  bottom=contact.getBoundingClientRect().top+scrollY
  sectorCenter=center($('.pivot'))
  sectorCenter[1]-=showcase.getBoundingClientRect().top
@@ -513,42 +484,34 @@ function measure(preserve=false){
  }
  displayY=wheelY=scrollY
  cache=[]
- thread.hidden=!moving;dots.hidden=!run
+ thread.hidden=!run
  render()
 }
-// MOTION • Leitura. O padrão tem ruído determinístico e volta pelo mesmo caminho.
-function aperture(p){
+// The background is one continuous layer. Fade the film into the process
+// without covering either scene with the old dotted wipe.
+function aperture(p,arrival){
+ const opacity=run?p*(1-arrival):1
+ if(cache[8]!==opacity){stage.style.opacity=opacity;cache[8]=opacity}
  if(cache[0]===p)return
  cache[0]=p
  intro.style.visibility=p===1?'hidden':''
- stage.inert=run&&p<.48
- dots.hidden=p===0||p===1
- pin.style.maskImage=''
- if(dots.hidden)return
- const band=Math.min(W,H)*.19
- const radius=(Math.hypot(W/2,dots.height-H/2)+band)*p
- const cut=radius-.51*band
- pin.style.maskImage='radial-gradient(circle at 50% '+H/2+'px,transparent '+cut+'px,black '+(cut+band*.25)+'px)'
- pen.clearRect(0,0,W,dots.height)
- for(const [x,y,d,n,pitch] of points){
-  const age=(radius-d)/band+(n-.5)*.35
-  if(age<=0||age>=1)continue
-  const r=pitch*(.37+n*.62)*smooth(age,0,.28)
-  const core=r*smooth(age,.3,.92)
-  pen.globalAlpha=1-smooth(age,.73,1)
-  pen.fillStyle=n<.17?'#ff9251':'#fff9ed'
-  pen.beginPath()
-  if(pen.roundRect){
-   pen.roundRect(x-r/2,y-r/2,r,r,r*.19)
-   if(core)pen.roundRect(x-core/2,y-core/2,core,core,core*.12)
-  }else{
-   pen.rect(x-r/2,y-r/2,r,r)
-   if(core)pen.rect(x-core/2,y-core/2,core,core)
-  }
-  pen.fill('evenodd')
- }
+ pin.style.opacity=1-p
 }
-// O pulso percorre apenas o caminho escolhido no exemplo.
+// Adapt the liquid transfer in Gooey Nav to a low, continuous ink stroke.
+// Both ends travel on the scroll timeline. The centre thins as they separate.
+const stepInk=$('.step-ink'),inkLine=stepInk.querySelector('path'),chapterCount=$('.chapter-count b')
+function drawStepInk(value){
+ const spread=Math.sin(value*Math.PI)**2
+ const center=50+100*value
+ const reach=45+Math.min(26*spread,100*value,100*(3-value))
+ const left=center-reach,right=center+reach
+ const waist=1.8*spread
+ stepInk.style.setProperty('--at',value*100+'%')
+ inkLine.setAttribute('d',`M${left} 4 Q${center} ${4+waist*2} ${right} 4
+  a2 2 0 0 1 0 4 Q${center} ${8-waist*2} ${left} 8 a2 2 0 0 1 0-4Z`)
+}
+
+// Draw the chosen connection from the K to the recipient and leave it visible.
 const pulses=all('.routes .flow'),branches=all('.branch')
 let selectedPath=-1
 function choosePath(index){
@@ -560,9 +523,10 @@ branches.forEach((el,i)=>{
  el.onclick=()=>{
   choosePath(i)
   status.textContent=i?'A equipe escolhe quem vai atender.':'O corretor recebe o pedido para confirmar o horário.'
-  stageStart=elapsed-740
+  stageStart=elapsed-(locked?1400:560)
   cache[7]=null
-  wake()
+  if(locked&&run)drawRoutes(1400)
+  else wake()
  }
 })
 let stageStart=null,settling=null
@@ -600,13 +564,14 @@ function updateSteps(value,visible){
  const changed=active!==Math.round(value)
  active=Math.round(value)
  if(!visible)stageStart=null
- else if(changed||stageStart===null)stageStart=elapsed
+ else if(changed||stageStart===null)stageStart=elapsed-(locked?1400:0)
  if(cache[1]!==value){
   cache[1]=value
-  stage.style.setProperty('--progress',value/3)
+  drawStepInk(value)
  }
  if(cache[10]!==active){
   cache[10]=active
+  chapterCount.textContent=String(active+1).padStart(2,'0')
   choosePath(run&&active>=2?active-2:-1)
   status.textContent=run?messages[active]:'A equipe decide quem confirma o horário.'
   back.disabled=active===0
@@ -619,49 +584,45 @@ function updateSteps(value,visible){
    else el.removeAttribute('aria-current')
    answers[i].hidden=!open
    labels[i].classList.toggle('active',current)
-   labels[i].classList.toggle('past',i<active)
   })
  }
  if(!visible)return
- const age=locked?3000:Math.min(3000,elapsed-stageStart)
+ const age=locked?1400:Math.min(1400,elapsed-stageStart)
  if(cache[7]===age&&!changed)return
+ drawRoutes(age)
+}
+function drawRoutes(age){
  cache[7]=age
  pulses.forEach((el,i)=>{
-  const t=i===0?smooth(age,0,760):smooth(age,750,1530)
-  el.style.strokeDashoffset=.18-1.18*t
-  el.style.opacity=(i===0||i===selectedPath+1||selectedPath<0&&active===1)?1:0
+  const t=i===0?smooth(age,0,540):smooth(age,560,1180)
+  const routed=i===0||i===selectedPath+1||selectedPath<0&&active===1
+  el.style.strokeDashoffset=1-t
+  el.style.opacity=routed?1:0
+  if(i>0)branches[i-1].style.setProperty('--received',routed?smooth(age,970,1180)-smooth(age,1180,1400):0)
  })
- relay.style.setProperty('--energy',smooth(age,300,760)-smooth(age,760,1620))
+ relay.style.setProperty('--energy',smooth(age,230,540)-smooth(age,550,1100))
+ relay.style.setProperty('--sent',1-smooth(age,0,520))
 }
-// Hold the hero clock during scroll. Advance to the closest rest pose
-// on the way up to the manifesto, retracing it when scrolling back.
+// Resume the same turn when scrolling back to the opening.
 let heldAt=null,skipped=0
 function opening(time,d){
  if(time<skipped||time<heldAt){heldAt=null;skipped=0}
- if(d>.02)heldAt??=time
+ if(d>.55)heldAt??=time
  else if(heldAt!==null){
   skipped+=time-heldAt
   heldAt=null
  }
  const clock=Math.max(0,(heldAt??time)-skipped)
- const turn=smooth(clock%turnMs,0,2400)
- const scroll=smooth(d,.02,.64)
- const phase=-2+mix(turn,turn>.5?1:0,scroll)
- // Each seat has a slightly different resting angle. Keep the same
- // orientation on both sides of each clock boundary.
- const lap=Math.floor(clock/turnMs)
- const roll=i=>.18*Math.sin(i*2*Math.PI/3)
- const bank=mix(roll(lap),roll(lap+1),turn)*(1-scroll)
- return {clock,phase,bank}
+ return clock
 }
 function render(y=scrollY){
  readY=scrollY
  const d=run?y/H:0
  const breathe=moving?Math.sin(elapsed*Math.PI/2700):0
  const beat=moving?ease((elapsed%7200)/7200):1
- const out=smooth(d,.02,.39),enter=ramp(d,.61,.92)
+ const out=smooth(d,.06,.58),enter=smooth(d,.34,.83)
  const chapter=d-filmSpan
- const bloom=ramp(d,2.84,3.15),open=smooth(chapter,3.14,3.8)
+ const open=smooth(chapter,3.14,3.8)
  // A small swipe should move the step indicator immediately. Keep the reading
  // positions and the distance to the next chapter unchanged.
  let progress=0
@@ -687,115 +648,96 @@ function render(y=scrollY){
   if(offer.inert!==(run&&d>.34))offer.inert=run&&d>.34
   explore.inert=offer.inert
   explore.style.opacity=1-out
-  sculpture.style.opacity=1-out
+  sculpture.style.opacity=grain.style.opacity=1-out
   offer.style.opacity=1-out
-  offer.style.filter=out>0&&out<1?'blur('+out*12+'px)':'none'
-  offer.style.transform='translateY('+(-84*out)+'px)'
-  haze.style.transform='translateY('+out*24+'px)'
-  const reveal=run?smooth(d,3.07,3.48):1
+  offer.style.transform='translateY('+(-out*H*.57)+'px)'
+  const reveal=run?smooth(d,2.99,3.46):1
   film.style.opacity=reveal
   film.style.transform=run?'translateY('+((1-reveal)*55)+'px)':''
   film.inert=run&&(reveal<.85||open>.04)
   filmSkip.inert=run&&d>3.32
   if(film.inert)pauseFilm()
   manifest.inert=run&&(d<.7||d>3.12)
-  manifest.style.opacity=run?enter*(1-smooth(d,2.87,3.12)):1
-  headline.style.transform='translateY('+(32*(1-enter)*(run?1:0))+'px) scale('+(1+.10*bloom)+')'
-  const promptIn=run?smooth(d,1.1,1.55):1
+  manifest.style.opacity=run?enter*(1-smooth(d,2.80,3.17)):1
+  manifest.style.transform=run?'translateY('+(H*(.52*(1-enter)-.45*smooth(d,2.80,3.17)))+'px)':''
+  const promptIn=run?smooth(d,.63,.92):1
   promptText.style.opacity=promptIn
   promptText.style.transform='translateY('+((1-promptIn)*16)+'px)'
-  const cardsIn=run?smooth(d,1.25,2.24):1
+  const cardsIn=run?smooth(d,.7,1.18):1
+  summary.style.setProperty('--flow',run?smooth(d,.87,1.87):1)
   summary.style.setProperty('--appear',cardsIn)
   words.forEach((el,i)=>{
-   const light=run?smooth(d,.76+i*1.32/(words.length-1),.96+i*1.32/(words.length-1)):1
+   const light=run?smooth(d,.51+i*.55/(words.length-1),.71+i*.55/(words.length-1)):1
    el.style.setProperty('--lit',100*light+'%')
    el.style.transform='translateY('+((1-light)*.16)+'em)'
   })
  }
- const scene=opening(elapsed,d)
- if(out<1||cache[3]!==out){
-  cache[3]=out
-  notes.style.visibility=out===1?'hidden':''
-  notes.style.opacity=1-out
-  if(moving)circulate(scene.clock,out)
-  else parts.canvas.hidden=true
+ const clock=opening(elapsed,run?d:y/H)
+ if(out<1&&y<H&&(cache[3]!==clock||!moving)){
+  cache[3]=clock
+  circulate(clock)
+  if(moving)grain.style.transform='translate3d('+4*Math.sin(clock/5800)+'%,'+3*Math.sin(clock/7700)+'%,0)'
+  else grain.style.removeProperty('transform')
  }
- aperture(open)
- const phase=story.arrival>0?4+story.turn+story.ask+story.close:scene.phase
+ window.kovrekGallery?.(elapsed)
+ window.kovrekVisuals?.(elapsed,clock,turnMs,out<1&&y<H,bottom<y+H)
+ aperture(open,story.arrival)
+ const phase=4+story.turn+story.ask+story.close
  updateSteps(value,run&&chapter>=3.48&&story.arrival<.6)
  const disableStage=run&&(open<.48||story.arrival>.48)
  if(stage.inert!==disableStage)stage.inert=disableStage
- if(moving&&(run||scrollY<intro.offsetHeight)){
-  // Fold the opening away before the process. Do not decode or render
-  // the old copper drawings behind the HTML illustration.
-  const opacity=story.arrival>0?smooth(story.arrival,.52,.98):1-bloom
+ if(run){
+  const opacity=smooth(story.arrival,.52,.98)
   thread.style.opacity=opacity
   if(!opacity){
-   if(!parts.canvas.hidden)parts.canvas.hidden=true
-   if(compact&&hosted){
-    if(chapter>6.8)warm(4,'low')
-    else if(chapter<5.1)warm(0,'low')
-   }
+   if(compact&&hosted&&chapter>6.8)warm(4,'low')
    return
   }
-  const approach=smooth(d,.22,.84)
-  const middle=[W*.5,H*.205,Math.min(W*.38,H*.27)]
-  let pose=blend(openingSeat,middle,approach)
-  pose[1]-=Math.sin(Math.PI*approach)*H*.045
-  pose[2]*=1+.012*breathe*(1-approach)
-  // Keep the knot inside the viewport on the arc to the manifesto.
-  pose[1]=Math.max(pose[1],pose[2]*.43)
-  pose[2]*=1-.6*bloom
-  let morph=0,bank=0
-  if(run&&story.arrival>0){
-   const {arrival,turn,ask,close}=story
-   morph=arrival+turn+ask+close
-   pose=sectorCenter.slice()
-   pose[2]*=.82+.18*arrival
-   const question=questionCenter.slice()
-   const landing=faqTop-y
-   pose[1]-=Math.max(0,H-landing)
-   question[1]+=Math.max(0,landing)
-   pose=blend(pose,question,ask)
-   if(ask>0&&ask<1){
-    // Carry the sun above the first line of the FAQ on the diagonal.
-    const arc=Math.sin(ask*Math.PI)
-    pose[2]*=1-.38*arc
-    pose[1]-=H*(W>800?.095:.035)*arc
-    if(W>800)pose[0]-=arc*W*.07
-   }
-   const accent=Math.sin(Math.PI*morph)
-   pose[2]*=1+.085*accent*accent
-   bank=.11*accent
-   const target=slotsAt[2].slice()
-   target[1]-=y
-   if(y>=faqTop&&W<=800){
-    // Follow the copper dot down the outside margin, never across an answer.
-    const away=smooth(y,faqTop,faqTop+H*.17)
-    const back=smooth(y,bottom-H*.44,bottom-H*.12)
-    const edge=[W*.024,H*(.046+.346*smooth(y,faqTop+H*.17,faqTop+H*.61)),W*.037]
-    pose[1]-=Math.min(y-faqTop,H*.095)
-    pose=blend(pose,edge,away)
-    // Pick up the vertical motion a little earlier than the return in size.
-    const height=mix(pose[1],target[1],smooth(y,bottom-H*.48,bottom-H*.17))
-    pose=blend(pose,target,back)
-    pose[1]=height
-   }else{
-    pose[1]-=Math.max(0,y-bottom+H)
-    pose=blend(pose,target,close)
-   }
+  let pose=sectorCenter.slice()
+  const morph=story.arrival+story.turn+story.ask+story.close
+  const {arrival,ask,close}=story
+  pose[1]+=Math.max(0,sectorTop+H-scrollY)
+  pose[2]*=.82+.18*arrival
+  const question=questionCenter.slice()
+  const landing=faqTop-y
+  pose[1]-=Math.max(0,H-landing)
+  question[1]+=Math.max(0,landing)
+  pose=blend(pose,question,ask)
+  if(ask>0&&ask<1){
+   // Carry the sun above the first line of the FAQ on the diagonal.
+   const arc=Math.sin(ask*Math.PI)
+   pose[2]*=1-.38*arc
+   pose[1]-=H*(W>800?.095:.035)*arc
+   if(W>800)pose[0]-=arc*W*.07
+  }
+  const accent=Math.sin(Math.PI*morph)
+  pose[2]*=1+.085*accent*accent
+  const bank=.11*accent
+  const target=slotsAt[2].slice()
+  target[1]-=y
+  if(y>=faqTop&&W<=800){
+   // Keep the model clear of the answers on compact screens.
+   const away=smooth(y,faqTop,faqTop+H*.24)
+   const back=smooth(y,bottom-H*.44,bottom-H*.12)
+   const edge=[W*.024,H*(.086+.31*smooth(y,faqTop+H*.24,faqTop+H*.61)),W*.037]
+   pose[1]-=Math.min(y-faqTop,H*.095)
+   pose=blend(pose,edge,away)
+   // Pick up the vertical motion a little earlier than the return in size.
+   const height=mix(pose[1],target[1],smooth(y,bottom-H*.48,bottom-H*.17))
+   pose=blend(pose,target,back)
+   pose[1]=height
+  }else{
+   pose[1]-=Math.max(0,y-bottom+H)
+   pose=blend(pose,target,close)
   }
   const size=pose[2]
-  const baseSize=run?420:Math.min(W,420)
-  thread.style.transform='translate3d('+(pose[0]-size/2)+'px,'+(pose[1]-size/2+3*breathe)+'px,0) scale('+(size/baseSize)+')'
-  const shadow=1-enter
-  if(cache[8]!==shadow){thread.style.setProperty('--shadow',shadow);cache[8]=shadow}
-  const rotation=phase<0?scene.bank:(.08-.047*Math.sin(Math.PI*morph/5))*breathe+bank
-  const ready=baked(phase,rotation,d)
-  const poster=!ready&&software&&phase<0
-  thread.classList.toggle('poster',poster)
-  surface.hidden=poster
-  if(!ready&&!poster){
+  thread.style.transform='translate3d('+(pose[0]-size/2)+'px,'+(pose[1]-size/2+3*breathe)+'px,0) scale('+(size/420)+')'
+  const rotation=(.08-.047*Math.sin(Math.PI*morph/5))*breathe+bank
+  if(story.turn>1.5&&story.ask<.4){
+   sunbeams.style.rotate=-rotation+'rad'
+   sunbeams.style.translate='0 '+3*breathe+'px'
+  }
+  if(!baked(phase,rotation)){
    const camera=bundleCamera(phase)
    const float=.06*breathe*story.arrival
    draw(phase,camera.yaw+2*float,camera.tilt+float,camera.rotation+rotation,beat)
@@ -815,13 +757,18 @@ tabs.forEach((el,i)=>{
 function selectStep(i){
  if(!run)return
  if(i===active){
-  stageStart=elapsed
+  stageStart=elapsed-(locked?1400:0)
+  cache[7]=null
   choosePath(i>=2?i-2:-1)
   status.textContent=messages[i]
+  if(locked)drawRoutes(1400)
  }
  go(stops[i]*H)
 }
-back.onclick=()=>selectStep(active-1)
+back.onclick=()=>{
+ selectStep(active-1)
+ if(active===1&&back.matches(':focus-visible'))jump.focus=toggles[0]
+}
 forward.onclick=()=>{
  if(active<3)selectStep(active+1)
  else{
@@ -832,7 +779,7 @@ forward.onclick=()=>{
 function go(position){
  if(!run)return
  const delta=position-scrollY
- const duration=clamp(Math.abs(delta)/(H*4))*820+520
+ const duration=locked?1:clamp(Math.abs(delta)/(H*4))*450+350
  jump={y:scrollY,delta,duration,at:performance.now()}
  wake()
 }
@@ -882,8 +829,7 @@ function tick(now){
    wheelY=displayY
    wheelActive=false
   }
-  const outside=run&&actual>slotsAt[2][1]+slotsAt[2][2]
-  if((!locked&&!outside)||jump||frame!==displayY)render(displayY)
+  if(!locked||jump||frame!==displayY)render(displayY)
   frame=displayY
  }
  if(!locked||jump)wake()
@@ -898,18 +844,6 @@ toggles.forEach((el,i)=>{
   selectStep(target)
  }
 })
-// Spotlight follows the pointer inside a card. Keyboard and touch always
-// get the complete information without having to discover a hover state.
-for(const panel of all('.caption dl,.listen')){
- panel.addEventListener('pointermove',event=>{
-  if(!moving||locked||event.pointerType!=='mouse')return
-  const piece=event.target.closest('article,dl>div')
-  if(!piece)return
-  const r=piece.getBoundingClientRect()
-  piece.style.setProperty('--x',event.clientX-r.left+'px')
-  piece.style.setProperty('--y',event.clientY-r.top+'px')
- })
-}
 all('a[href="#processo"]').forEach(el=>el.onclick=e=>{
  if(run){e.preventDefault();go(stops[0]*H);jump.focus=toggles[0]}
 })
@@ -932,7 +866,7 @@ function syncPause(){
  root.classList.toggle('paused',locked)
  // Leave a readable wordmark even if paused in the very first stroke.
  // A pause during the opening must not leave the headline or CTA invisible.
- if(locked)for(const animation of offer.getAnimations({subtree:true}))animation.finish()
+ if(locked)for(const animation of offer.getAnimations({subtree:true}))if(animation.animationName)animation.finish()
  if(locked||!moving)for(const brand of all('.brand'))brand.classList.remove('assinar','acender')
  if(moving&&!locked){previous=performance.now();wake()}
  pause.setAttribute('aria-pressed',locked||!moving)
@@ -970,8 +904,24 @@ thread.addEventListener('webglcontextlost',event=>{
  useCanvas()
  measure()
 },true)
+if(typeof setupGallery==='function'){
+ gallery.hidden=false
+ setupGallery()
+}
 measure()
-if(document.fonts.status!=='loaded')document.fonts.ready.then(()=>measure(true))
+addEventListener('load',()=>render(),{once:true})
+// The first font swap can move a deep link by several lines in normal flow.
+// Re-anchor only on initial load, before the visitor starts interacting.
+const initialHash=location.hash
+if(document.fonts.status!=='loaded')document.fonts.ready.then(()=>{
+ const target=initialHash&&initialHash===location.hash&&!touchScroll&&!wheelActive&&!jump
+  ?document.getElementById(initialHash.slice(1)):null
+ measure(!target)
+ if(target&&['galeria','faq','setores','contato','processo'].includes(target.id)){
+  target.scrollIntoView({block:'start'})
+  render()
+ }
+})
 // The header starts in CSS on the first paint. Sign the footer once, just
 // before it enters view. Reaching either link again only sends a light pulse.
 if('IntersectionObserver' in window){
@@ -1016,6 +966,7 @@ addEventListener('resize',resize)
 contact.addEventListener('focusout',()=>requestAnimationFrame(resize))
 addEventListener('scroll',()=>{
  if(locked)wake()
+ if(!moving&&bottom<scrollY+H)window.kovrekVisuals?.(0,0,turnMs,false,true)
  if(!run&&root.clientHeight===viewportHeight)readY=scrollY
 },{passive:true})
 if('ResizeObserver' in window){

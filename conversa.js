@@ -82,8 +82,9 @@
   if(!first){
    scenes[step].querySelector('h3').focus({preventScroll:true})
    const rect=form.getBoundingClientRect()
-   if(rect.top<0||rect.top>innerHeight*.25||rect.bottom>innerHeight&&rect.top>36)
-    window.scrollBy(0,rect.top-16)
+   const inset=document.querySelector('header').offsetHeight+16
+   if(rect.top<inset||rect.top>innerHeight*.25||rect.bottom>innerHeight&&rect.top>inset)
+    window.scrollBy(0,rect.top-inset)
   }
  }
  function invalid(id,message){

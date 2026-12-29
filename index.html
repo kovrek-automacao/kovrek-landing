@@ -6,21 +6,50 @@
 <link rel="icon" href="assets/mark.svg?v=laco1">
 <title>Kovrek — Automação sob medida</title>
 <meta name="description" content="A Kovrek cria automações sob medida para tarefas repetitivas. Veja exemplos, entenda o processo e monte um resumo da sua rotina.">
-<link rel="preload" href="assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=filme1">
+<link rel="stylesheet" href="style.css?v=ambar-flex1">
+<link rel="stylesheet" href="glass.css?v=ambar-flex1">
+<link rel="stylesheet" href="processo.css?v=ambar-flex1">
+<link rel="stylesheet" href="ambar.css?v=ambar-flex1">
+<link rel="stylesheet" href="galeria.css?v=ambar-flex1">
 <noscript>
  <style>
-  #pause,#thread,#dots,.sample,.constellation,.invitation .slot,.step i{display:none}
+  #menu,#pause,#thread,.sample,.answer-art,.invitation .slot,.step i{display:none}
   .static .example,.static .invitation{display:block}
   .static .faq-art{min-height:0}
   .step button{pointer-events:none}
+  @media(max-width:800px){
+   header{position:absolute}
+   .gooey-nav{display:flex}
+   .static .hero{padding-top:140px}
+  }
  </style>
 </noscript>
 </head>
 <body id="inicio">
+<canvas class="color-bends" aria-hidden="true"></canvas>
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
  <defs>
+  <filter id="goo"><feGaussianBlur stdDeviation="3"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 17 -7"/></filter>
+  <linearGradient id="amber-wire" x1="0" y1="0" x2="1" y2="0">
+   <stop stop-color="#f06517" stop-opacity=".2"/><stop offset=".34" stop-color="#ffb350"/>
+   <stop offset=".52" stop-color="#ffebc0"/><stop offset=".73" stop-color="#ff7917"/><stop offset="1" stop-color="#ff661a" stop-opacity=".25"/>
+  </linearGradient>
+  <symbol id="espera" viewBox="0 0 32 32"><path d="M6 3h20M6 29h20M9 3v4c0 5 7 6 7 9s-7 4-7 9v4M23 3v4c0 5-7 6-7 9s7 4 7 9v4M10 9h12m-12 15h12"/></symbol>
+  <symbol id="encaminhar" viewBox="0 0 32 32"><path d="M4 16h6c7 0 3-9 11-9h6m-17 9c7 0 3 9 11 9h6M23 3l4 4-4 4m0 10 4 4-4 4"/><circle cx="5" cy="16" r="2.5"/></symbol>
+  <symbol id="concluir" viewBox="0 0 32 32"><path d="m8 16 6 6L28 6M26 16v9q0 3-3 3H7q-3 0-3-3V7q0-3 3-3h13"/></symbol>
+  <symbol id="valor" viewBox="0 0 32 32"><path d="M26 10H6a3 3 0 0 1 0-6h17v6M3 7v18q0 3 3 3h20V10M28 16h-7a3 3 0 0 0 0 6h7z"/></symbol>
+  <symbol id="inbox" viewBox="0 0 32 32"><path d="M16 3v13m-5-5 5 5 5-5M9 8H7L3 20v5q0 3 3 3h20q3 0 3-3v-5L25 8h-2M3 20h8a5 5 0 0 0 10 0h8"/></symbol>
+  <symbol id="acao" viewBox="0 0 32 32"><path d="M18 2 5 18h10l-1 12 13-17H17z"/></symbol>
+  <symbol id="resultado" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12.5"/><path d="m10 16 4 4 8-9"/></symbol>
+  <symbol id="excecao" viewBox="0 0 32 32"><path d="M13.5 6a2.9 2.9 0 0 1 5 0l11 18a2.8 2.8 0 0 1-2.5 4H5a2.8 2.8 0 0 1-2.5-4zM16 12v6m0 5v-.3"/></symbol>
+  <symbol id="saude" viewBox="0 0 32 32"><path d="M12 4h8v8h8v8h-8v8h-8v-8H4v-8h8z"/></symbol>
+  <symbol id="buscar" viewBox="0 0 32 32"><circle cx="14" cy="14" r="10"/><path d="m21 21 8 8"/></symbol>
+  <symbol id="agent" viewBox="0 0 32 32"><circle cx="16" cy="10" r="6"/><path d="M4 28c0-6 5-9 12-9s12 3 12 9m-14-9 2 3 2-3m-2 3v5"/></symbol>
+  <symbol id="time" viewBox="0 0 32 32"><circle cx="12" cy="11" r="5"/><path d="M3 27a9 9 0 0 1 18 0M21 6a5 5 0 0 1 0 10m2 3q6 1 6 8"/></symbol>
+  <symbol id="visita" viewBox="0 0 32 32"><path d="M3 15 16 4l13 11m-23-2v14h7v-9h6v9h7V13"/></symbol>
+  <symbol id="agenda" viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="22" rx="4"/><path d="M10 3v6m12-6v6M4 13h24m-17 7 3 3 7-6"/></symbol>
+  <symbol id="sol" viewBox="0 0 32 32"><circle cx="16" cy="16" r="6"/><path d="M16 2v4m0 20v4M2 16h4m20 0h4M6 6l3 3m14 14 3 3M6 26l3-3M23 9l3-3"/></symbol>
+  <symbol id="regra" viewBox="0 0 32 32"><path d="M16 3l6 6-6 6-6-6zM10 9H6v11m16-11h4v11M2 17l4 4 4-4m12 0 4 4 4-4M3 27h6m14 0h6"/></symbol>
   <linearGradient id="kv-vertical" gradientUnits="userSpaceOnUse" x1="6" y1="1" x2="6" y2="47">
    <stop offset="0" stop-color="#ff7528"/><stop offset="0.23" stop-color="#df4409"/><stop offset="0.48" stop-color="#9c2600"/><stop offset="0.68" stop-color="#af2f00"/><stop offset="1" stop-color="#f8610b"/>
   </linearGradient>
@@ -43,54 +72,14 @@
   <symbol id="clinica" viewBox="0 0 32 32"><path d="M3 16h7l4-9 4 18 4-9h7M7 10a11 11 0 0 1 19 0M6 22a11 11 0 0 0 19 0"/></symbol>
   <symbol id="solar" viewBox="0 0 32 32"><path d="M2 22h28M5 18a11 11 0 0 1 22 0M9 18a7 7 0 0 1 14 0M9 26h14M16 2v2M4 6l2 2m22-2-2 2"/></symbol>
   <!-- Miniaturas exclusivas dos pedidos na abertura. -->
-  <linearGradient id="mini-luz" x2="0.35" y2="1">
-   <stop stop-color="#ffb25e"/><stop offset=".5" stop-color="#ff681a"/><stop offset="1" stop-color="#bb3300"/>
-  </linearGradient>
-  <linearGradient id="mini-papel" x2="0.7" y2="1">
-   <stop stop-color="white"/><stop offset="1" stop-color="#ffdbbc"/>
-  </linearGradient>
-  <symbol id="mini-imovel" viewBox="0 0 48 48">
-   <g stroke-width="1.25" stroke="#9c3609">
-    <ellipse cx="24" cy="40" rx="22" ry="4" fill="#b8350826" stroke="none"/>
-    <path d="M6 22 20 10l12 12v16l-12 3L6 37Z" fill="url(#mini-papel)"/>
-    <path d="m20 18 20 3v15l-20 5Z" fill="#ffae62"/>
-    <path d="m31 20 9 1v15l-9 2Z" fill="#ec6925"/>
-    <path d="M3 23 17 7l14 2 13 13-16 3L16 12 5 25Z" fill="url(#mini-luz)"/>
-    <path d="m17 7 13 14 14 1m-14-1-2 4" stroke="#ffce94"/>
-    <path d="m10 38 0-11 6 1v12" fill="#a83406"/>
-    <path d="M11 22h4v-4h-4zm12 5v6l5-1v-6zm10-1v5l4-1v-5Z" fill="#fffdf6"/>
-    <path d="M2 41h42" opacity=".42"/>
-   </g>
-  </symbol>
-  <symbol id="mini-clinica" viewBox="0 0 48 48">
-   <g stroke="#a73d0d" stroke-width="1.3">
-    <ellipse cx="24" cy="41" rx="21" ry="3.3" fill="#b8350826" stroke="none"/>
-    <rect x="7" y="11" width="33" height="30" rx="5" fill="#f88a43"/>
-    <rect x="5" y="9" width="33" height="30" rx="5" fill="url(#mini-papel)"/>
-    <path d="M5 19v-5q0-5 5-5h23q5 0 5 5v5Z" fill="url(#mini-luz)"/>
-    <path d="M13 6v7m15-7v7" stroke-width="3.5"/>
-    <path d="M13 6v6m15-6v6" stroke="#fff2cc"/>
-    <path d="M11 24h3m4 0h3m-10 5h3m4 0h3m-10 5h3" stroke-width="2.6" stroke="#db6025"/>
-    <circle cx="34" cy="32" r="10.5" fill="url(#mini-luz)"/>
-    <path d="M34 27v10m-5-5h10" stroke="white" stroke-width="3.6"/>
-   </g>
-  </symbol>
-  <symbol id="mini-solar" viewBox="0 0 48 48">
-   <g stroke="#a1380b" stroke-width="1.45">
-    <circle cx="33" cy="14" r="7" fill="url(#mini-luz)" stroke="#f9731e"/>
-    <path d="M33 2v2m0 20v2M21 14h2m20 0h2M24 5l2 2m14 14 2 2M24 23l2-2M40 7l2-2" stroke="#f56c1a" stroke-width="2.3"/>
-    <path d="M17 41h16m-10-8v8h4v-8" fill="#ee6b24"/>
-    <path d="M3 34 11 16l26 5 6 16-40 1Z" fill="#bd3d08"/>
-    <path d="M3 34 10 15l27 5 6 14Z" fill="url(#mini-luz)"/>
-    <path d="m14 33 4-16m7 16V19m10 14-5-14M7 24l32 2" stroke="#fff5db"/>
-    <path d="M8 42h32" opacity=".42"/>
-   </g>
-  </symbol>
   <symbol id="duplicidade" viewBox="0 0 32 32"><path d="M6 21H4V6q0-2 2-2h14v3M11 28V12q0-2 2-2h13q2 0 2 2v14q0 2-2 2ZM16 16h7m-7 5h7M6 9v7"/></symbol>
   <symbol id="cobranca" viewBox="0 0 32 32"><path d="M15 25H4V6h21v5M4 12h11M8 19h3m19 2a8 8 0 1 1-16 0 8 8 0 1 1 16 0M22 17v4l3 2"/></symbol>
   <symbol id="retorno" viewBox="0 0 32 32"><path d="M21 17h-8l-7 5v-5a4 4 0 0 1-3-4V9q0-5 6-5h9q6 0 6 5v4M10 10h7m-4 12q0 3 5 3h4l5 4v-5q2-1 2-4v-5"/></symbol>
   <symbol id="aprovacao" viewBox="0 0 32 32"><path d="M3 16h6c5 0 3-9 9-9h4M9 16c5 0 3 9 9 9h4M18 3l4 4-4 4m0 10 4 4-4 4M27 5v22"/></symbol>
   <symbol id="estoque" viewBox="0 0 32 32"><path d="m3 10 13-7 13 7-13 7zM3 10v13l13 7V17m-6-11 13 7m-3 8h9m-9 5h5"/></symbol>
+  <symbol id="caminhao" viewBox="0 0 32 32"><path d="M5 23H2V7h17v16h-8m8-12h6l5 7v5h-3m-8-5h11m-11 5h2"/><circle cx="8" cy="24" r="3"/><circle cx="24" cy="24" r="3"/></symbol>
+  <symbol id="suporte" viewBox="0 0 32 32"><path d="M4 18v-3a12 12 0 0 1 24 0v6q0 7-8 7h-4"/><rect x="3" y="14" width="6" height="10" rx="3"/><rect x="23" y="14" width="6" height="10" rx="3"/></symbol>
+  <symbol id="fiscal" viewBox="0 0 32 32"><path d="M6 3h20v26l-5-3-5 3-5-3-5 3zM11 9h10m-10 5h10m-10 5h5"/></symbol>
   <symbol id="assinatura" viewBox="0 0 32 32"><path d="M12 27H4V5h15v5M9 11h5m-5 5h3m3 8 1-5L26 9l4 4-10 10zm8-12 4 4M15 28h14"/></symbol>
   <symbol id="entrega" viewBox="0 0 32 32"><path d="M6 16l7 7 14-15M25 16v10H4V5h17"/></symbol>
   <symbol id="pessoa" viewBox="0 0 32 32"><circle cx="16" cy="10" r="6"/><path d="M5 28a11 10 0 0 1 22 0"/></symbol>
@@ -119,33 +108,26 @@
    </g>
   </svg>
  </a>
- <nav aria-label="Principal"><a href="#processo">Como funciona</a><a href="#setores">Setores</a>
+ <nav aria-label="Principal" class="gooey-nav" id="principal"><span class="liquid" aria-hidden="true"><i></i><i></i></span><a href="#processo">Como funciona</a><a href="#setores">Setores</a>
  <a href="#faq">Dúvidas</a></nav>
  <a href="#contato" class="pill ink">Vamos conversar <svg><use href="#seta"/></svg></a>
  <button id="pause" aria-label="Pausar animações" aria-pressed="false"><span></span></button>
+ <button id="menu" aria-label="Menu" aria-controls="principal" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
 </header>
 <main>
 <div class="intro">
  <div class="pin">
-  <div class="haze"></div>
   <section class="hero">
+   <div class="grainient" aria-hidden="true"></div>
    <div class="offer">
     <small class="eyebrow">Automação sob medida</small>
     <h1><span>Do gargalo</span><br><em>à automação.</em></h1>
     <p>A Kovrek ouve quem faz o trabalho e automatiza o que se repete. Um pedido de visita, por exemplo, pode ir direto ao corretor que confirma o horário.</p>
-    <div class="actions"><a href="#contato" class="pill primary">Conte seu desafio <svg><use href="#seta"/></svg></a><a class="pill outline" href="#processo">Como funciona</a></div>
+    <div class="actions"><a href="#contato" class="pill primary">Conte seu desafio <svg><use href="#seta"/></svg></a><a class="pill outline" href="#processo">Como funciona <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M16 4v24M6 18l10 10 10-10"/></svg></a></div>
    </div>
    <div class="sculpture" aria-hidden="true">
-    <div class="slot"></div>
-    <div class="note"><svg><use href="#mini-imovel"/></svg><div><small>Imobiliária</small><span>Visita a confirmar</span></div></div>
-    <div class="note"><svg><use href="#mini-clinica"/></svg><div><small>Clínica</small><span>Reagendamento</span></div></div>
-    <div class="note"><svg><use href="#mini-solar"/></svg><div><small>Energia solar</small><span>Proposta pendente</span></div></div>
-    <svg class="coordinates" aria-hidden="true" viewBox="0 0 400 400">
-     <circle cx="200" cy="200" r="182" stroke-dasharray="1 6"/>
-     <path d="M24 89h12m-6-6v12M365 300h12m-6-6v12M120 18h9m-4-4v9"/>
-    </svg>
-    <div class="track north"></div>
-    <div class="track south"></div>
+    <div class="slot"><canvas class="knot"></canvas></div>
+    <div class="note"><i class="glass-icon" aria-hidden="true"><svg><use href="#visita"/></svg></i><div><small>Imobiliária</small><strong>Visita a confirmar</strong></div></div>
    </div>
    <a class="explore" href="#visao"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7"/></svg>Role para explorar</a>
   </section>
@@ -154,9 +136,38 @@
    <h2>Antes de automatizar, ouvimos quem faz o trabalho.</h2>
    <p>Pense no último pedido que ficou parado.</p>
    <div class="listen">
-    <article><svg aria-hidden="true"><use href="#retorno"/></svg><small>O gargalo</small><h3>Onde o pedido parou?</h3><p>Você conta o que chegou e onde precisou esperar ou refazer algo.</p></article>
-    <article><svg aria-hidden="true"><use href="#aprovacao"/></svg><small>A regra</small><h3>Quem deve agir?</h3><p>Juntos, definimos para onde vai o pedido e quando pedir sua aprovação.</p></article>
-    <article><svg aria-hidden="true"><use href="#entrega"/></svg><small>A entrega</small><h3>O que muda na rotina?</h3><p>A ferramenta cuida da parte repetitiva. Sua equipe decide as exceções.</p></article>
+    <article class="spotlight-card border-glow"><i class="glass-icon" aria-hidden="true"><svg><use href="#espera"/></svg></i><small>O gargalo</small>
+    <svg class="bento-art" viewBox="0 0 520 156" preserveAspectRatio="none" aria-hidden="true">
+     <g stroke="url(#amber-wire)"><path d="M-5 6C120 6 122 70 245 70S385 28.84 525 28.84"/>
+      <path d="M-5 18C120 18 122 71.65 245 71.65S385 36.52 525 36.52"/>
+      <path d="M-5 30C120 30 122 73.3 245 73.3S385 44.2 525 44.2"/>
+      <path d="M-5 42C120 42 122 74.95 245 74.95S385 51.88 525 51.88"/>
+      <path d="M-5 54C120 54 122 76.6 245 76.6S385 59.56 525 59.56"/>
+      <path d="M-5 66C120 66 122 78.25 245 78.25S385 67.24 525 67.24"/>
+      <path d="M-5 78C120 78 122 79.9 245 79.9S385 74.92 525 74.92"/>
+      <path d="M-5 90C120 90 122 81.55 245 81.55S385 82.6 525 82.6"/>
+      <path d="M-5 102C120 102 122 83.2 245 83.2S385 90.28 525 90.28"/>
+      <path d="M-5 114C120 114 122 84.85 245 84.85S385 97.96 525 97.96"/>
+      <path d="M-5 126C120 126 122 86.5 245 86.5S385 105.64 525 105.64"/>
+      <path d="M-5 138C120 138 122 88.15 245 88.15S385 113.32 525 113.32"/>
+      <path d="M-5 150C120 150 122 89.8 245 89.8S385 121 525 121"/></g>
+     <g class="gate"><rect x="219" y="19" width="32" height="118" rx="16"/><rect x="270" y="19" width="32" height="118" rx="16"/></g>
+    </svg>
+    <h3>Onde o pedido parou?</h3><p>Você conta o que chegou e onde precisou esperar ou refazer algo.</p></article>
+    <article class="spotlight-card border-glow"><i class="glass-icon" aria-hidden="true"><svg><use href="#encaminhar"/></svg></i><small>A regra</small>
+    <svg class="bento-art" viewBox="0 0 152 104" aria-hidden="true">
+     <path d="M0 52h38c27 0 15-34 42-34h58M38 52c27 0 15 34 42 34h58"/>
+     <path class="lit" d="M0 52h38c27 0 15-34 42-34h58m-7-7 7 7-7 7"/>
+     <rect x="34" y="41" width="22" height="22" rx="5" transform="rotate(45 45 52)"/>
+    </svg>
+    <h3>Quem deve agir?</h3><p>Juntos, definimos para onde vai o pedido e quando pedir sua aprovação.</p></article>
+    <article class="spotlight-card border-glow"><i class="glass-icon" aria-hidden="true"><svg><use href="#concluir"/></svg></i><small>A entrega</small>
+    <svg class="bento-art" viewBox="0 0 152 104" aria-hidden="true">
+     <path d="M1 20h8c31 0 17 32 48 32h45M1 84h8c31 0 17-32 48-32h45"/>
+     <path class="lit" d="M1 52h97"/><rect x="77" y="24" width="56" height="56" rx="16"/>
+     <path class="lit" d="m92 52 9 9 17-19"/>
+    </svg>
+    <h3>O que muda na rotina?</h3><p>A ferramenta cuida da parte repetitiva. Sua equipe decide as exceções.</p></article>
    </div>
   </section>
   <section id="filme" class="film" aria-labelledby="film-title">
@@ -178,22 +189,25 @@
  </div>
 </div>
 <div id="thread" aria-hidden="true"><canvas width="896" height="896"></canvas></div>
-<canvas id="dots" aria-hidden="true"></canvas>
 <section id="processo" aria-label="Como funciona">
  <div class="stage">
   <div class="steps">
-   <small class="eyebrow">Como funciona</small>
+   <div class="method-title">
+    <small class="eyebrow">Como funciona</small>
+    <span class="chapter-count" aria-hidden="true"><b>01</b> / 04</span>
+   </div>
    <div class="waypoints" role="group" aria-label="Etapas da automação">
-    <div class="step"><button aria-controls="s1"><b>01</b>Ouvir</button></div>
-    <div class="step"><button aria-controls="s2"><b>02</b>Mapear</button></div>
-    <div class="step"><button aria-controls="s3"><b>03</b>Criar</button></div>
-    <div class="step"><button aria-controls="s4"><b>04</b>Ajustar</button></div>
+    <span class="step-ink" aria-hidden="true"><svg viewBox="0 0 400 12" preserveAspectRatio="none"><path/></svg></span>
+    <div class="step"><button aria-controls="s1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2m4-6v10m5-14v18m5-14v10m4-6v2"/></svg><b>Ouvir</b></button></div>
+    <div class="step"><button aria-controls="s2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="6" rx="1.6"/><path d="M12 8v4H5v4m7-4h7v4"/><rect x="2" y="16" width="6" height="6" rx="1.6"/><rect x="16" y="16" width="6" height="6" rx="1.6"/></svg><b>Mapear</b></button></div>
+    <div class="step"><button aria-controls="s3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg><b>Criar</b></button></div>
+    <div class="step"><button aria-controls="s4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><b>Ajustar</b></button></div>
    </div>
    <div class="chapters" aria-live="polite" aria-atomic="true">
-    <div class="answer" id="s1"><div><h2>Entender <br><em>o gargalo.</em></h2><p>O pedido de visita chega por mensagem. A equipe copia os dados, mas ninguém sabe quem vai responder. Ouvimos quem atende para entender onde começa a espera.</p></div></div>
-    <div class="answer" id="s2"><div><h2>Definir <br><em>a regra.</em></h2><p>Com a equipe, mapeamos quem recebe cada visita. Se já houver um corretor responsável, o pedido vai para ele. Se não houver, a equipe escolhe quem atende.</p></div></div>
-    <div class="answer" id="s3"><div><h2>Automatizar <br><em>a tarefa.</em></h2><p>Criamos uma ferramenta que encaminha o pedido ao corretor responsável e lembra a equipe de confirmar a visita. O horário continua nas mãos de quem atende.</p></div></div>
-    <div class="answer" id="s4"><div><h2>Acompanhar <br><em>e ajustar.</em></h2><p>E se a pessoa pedir outro horário? Revemos a exceção com a equipe e ajustamos a regra dos lembretes. A equipe decide quando oferecer uma nova visita.</p></div></div>
+    <div class="answer" id="s1"><div><small class="phase-name">Ouvir</small><h2>Entender <br><em>o gargalo.</em></h2><p>O pedido de visita chega por mensagem. A equipe copia os dados, mas ninguém sabe quem vai responder. Ouvimos quem atende para entender onde começa a espera.</p></div></div>
+    <div class="answer" id="s2"><div><small class="phase-name">Mapear</small><h2>Definir <br><em>a regra.</em></h2><p>Com a equipe, mapeamos quem recebe cada visita. Se já houver um corretor responsável, o pedido vai para ele. Se não houver, a equipe escolhe quem atende.</p></div></div>
+    <div class="answer" id="s3"><div><small class="phase-name">Criar</small><h2>Automatizar <br><em>a tarefa.</em></h2><p>Criamos uma ferramenta que encaminha o pedido ao corretor responsável e lembra a equipe de confirmar a visita. O horário continua nas mãos de quem atende.</p></div></div>
+    <div class="answer" id="s4"><div><small class="phase-name">Ajustar</small><h2>Acompanhar <br><em>e ajustar.</em></h2><p>E se a pessoa pedir outro horário? Revemos a exceção com a equipe e ajustamos a regra dos lembretes. A equipe decide quando oferecer uma nova visita.</p></div></div>
    </div>
    <div class="directions">
     <button class="back" aria-label="Etapa anterior"><svg aria-hidden="true"><use href="#proxima-etapa"/></svg></button>
@@ -201,27 +215,66 @@
    </div>
   </div>
   <figure class="relay" aria-label="Exemplo ilustrativo de um pedido de visita">
-   <figcaption>Exemplo ilustrativo · Imobiliária</figcaption>
+   <figcaption><span><svg aria-hidden="true"><use href="#imovel"/></svg>Imobiliária</span>Exemplo ilustrativo</figcaption>
+   <svg class="ribbons" viewBox="0 0 600 600" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M-4 155C125 155 133 263 300 263S477 410 604 410"/>
+    <path d="M-4 172C125 172 133 266 300 266S477 391 604 391"/>
+    <path d="M-4 189C125 189 133 269 300 269S477 372 604 372"/>
+    <path d="M-4 206C125 206 133 272 300 272S477 353 604 353"/>
+    <path d="M-4 223C125 223 133 275 300 275S477 334 604 334"/>
+    <path d="M-4 240C125 240 133 278 300 278S477 315 604 315"/>
+    <path d="M-4 257C125 257 133 281 300 281S477 296 604 296"/>
+    <path d="M-4 274C125 274 133 284 300 284S477 277 604 277"/>
+    <path d="M-4 291C125 291 133 287 300 287S477 258 604 258"/>
+   </svg>
    <div class="network" role="group" aria-label="Há corretor responsável? Escolha uma resposta.">
     <svg class="routes" viewBox="0 0 500 400" preserveAspectRatio="none" aria-hidden="true">
-     <path d="M250 72V191" pathLength="1"/>
-     <path d="M250 228V241Q250 266 224 266H142Q118 266 118 290V332" pathLength="1"/>
-     <path d="M250 228V241Q250 266 276 266H358Q382 266 382 290V332" pathLength="1"/>
-     <path class="flow" d="M250 72V191" pathLength="1"/>
-     <path class="flow" d="M250 228V241Q250 266 224 266H142Q118 266 118 290V332" pathLength="1"/>
-     <path class="flow" d="M250 228V241Q250 266 276 266H358Q382 266 382 290V332" pathLength="1"/>
+     <path id="to-rule" d="M250 89V143" pathLength="1"/>
+     <path id="to-agent" d="M250 218V230Q250 250 230 250H139Q119 250 119 270V311" pathLength="1"/>
+     <path id="to-team" d="M250 218V230Q250 250 270 250H361Q381 250 381 270V311" pathLength="1"/>
+     <use class="flow" href="#to-rule"/>
+     <use class="flow" href="#to-agent"/>
+     <use class="flow" href="#to-team"/>
     </svg>
-    <div class="incoming"><svg aria-hidden="true"><use href="#retorno"/></svg><div><small>Pedido de visita</small><strong>“Posso visitar o imóvel?”</strong></div></div>
+    <div class="incoming"><i class="glass-icon" aria-hidden="true"><svg><use href="#visita"/></svg></i><div><small>Pedido de visita</small><strong>“Posso visitar o imóvel?”</strong></div></div>
     <div class="junction"><div class="slot"></div>
-     <div class="seal" aria-hidden="true"><svg viewBox="-3 -4 56 56"><use href="#kv-haste"/><use href="#kv-volta"/><use href="#kv-laco"/></svg></div>
+     <div class="seal" aria-hidden="true"><svg viewBox="-2 -3 54 54"><use href="#kv-haste" stroke="url(#kv-vertical)"/><use href="#kv-volta" stroke="url(#kv-dobra)"/><use href="#kv-laco" stroke="url(#kv-frente)"/></svg></div>
      <strong>Há corretor responsável?</strong>
     </div>
-    <button type="button" disabled class="branch assigned"><small>Sim</small><svg aria-hidden="true"><use href="#pessoa"/></svg><span class="owner"><strong>Corretor</strong><span>Confirma o horário</span></span></button>
-    <button type="button" disabled class="branch exception"><small>Não</small><svg aria-hidden="true"><use href="#aprovacao"/></svg><span class="owner"><strong>Equipe</strong><span>Escolhe o corretor</span></span></button>
+    <button type="button" disabled class="branch assigned"><small>Sim</small><i class="glass-icon" aria-hidden="true"><svg><use href="#agent"/></svg></i><span class="owner"><strong>Corretor</strong><span>Confirma o horário</span></span></button>
+    <button type="button" disabled class="branch exception"><small>Não</small><i class="glass-icon" aria-hidden="true"><svg><use href="#time"/></svg></i><span class="owner"><strong>Equipe</strong><span>Escolhe o corretor</span></span></button>
    </div>
-   <div class="status" aria-live="polite"><i aria-hidden="true"></i><strong>O horário depende de confirmação.</strong></div>
+   <div class="status" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="point" d="m4 3 16 8-7 2-2 7z"/><path class="done" d="m4 12 5 5 11-11"/></svg><strong>O horário depende de confirmação.</strong></div>
   </figure>
  </div>
+</section>
+<section id="galeria" aria-labelledby="galeria-titulo" aria-roledescription="carrossel" hidden>
+ <div class="gallery-head">
+  <div>
+   <small class="eyebrow">Demonstrações ilustrativas · Dados fictícios</small>
+   <h2 id="galeria-titulo">Do fluxo ao <em>painel.</em></h2>
+  </div>
+  <div class="gallery-controls">
+   <button type="button" class="gallery-play" aria-label="Pausar carrossel"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/><path d="m7 4 12 8-12 8z"/></svg></button>
+   <span class="gallery-count" aria-hidden="true"></span>
+   <button type="button" class="gallery-prev" aria-label="Demonstração anterior"><svg aria-hidden="true"><use href="#proxima-etapa"/></svg></button>
+   <button type="button" class="gallery-next" aria-label="Próxima demonstração"><svg aria-hidden="true"><use href="#proxima-etapa"/></svg></button>
+  </div>
+ </div>
+ <div class="gallery-track" aria-hidden="true"></div>
+ <div class="gallery-info">
+  <div class="gallery-copy" aria-live="off" aria-atomic="true"></div>
+  <button type="button" class="gallery-open" aria-label="Ampliar demonstração" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>Ampliar</button>
+ </div>
+ <dialog aria-labelledby="gallery-detail" aria-describedby="gallery-warning">
+  <div class="gallery-toolbar">
+   <h3 id="gallery-detail"></h3>
+   <button type="button" class="gallery-zoom" aria-label="Aumentar imagem" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path d="M10 7v6"/></svg></button>
+   <button type="button" class="gallery-close" aria-label="Fechar imagem" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="gallery-photo" tabindex="0" role="region" aria-label="Painel ampliado"></div>
+  <p id="gallery-warning">Demonstração ilustrativa com dados fictícios.</p>
+ </dialog>
 </section>
 <section class="industries" aria-labelledby="sectorHeading">
  <div id="setores"></div>
@@ -237,55 +290,49 @@
    <button aria-controls="energia">Energia solar</button>
   </div>
   <div class="orbit" aria-hidden="true">
-   <div class="orbit-bed"></div>
-   <svg viewBox="0 0 100 100">
-    <circle cx="50" cy="50" r="42"/>
-    <path class="trace" pathLength="1" d="M 25.31,16.02 A42,42 0 0 1 74.69,83.98"/>
-    <path class="rays" d="M50 22v-5M33 27l-3-4M67 27l3-4M24 39l-5-2M76 39l5-2"/>
-   </svg>
-   <i></i>
-   <div class="track satellite"></div>
+   <canvas class="sector-orb"></canvas>
    <div class="pivot"></div>
   </div>
   <section class="example" id="imobiliarias">
    <div class="sample" aria-hidden="true">
-    <div class="request"><svg><use href="#imovel"/></svg><span class="chat">Podemos marcar uma visita?</span></div>
-    <div class="reply">Pedido recebido</div>
+    <div class="request"><i class="glass-icon" aria-hidden="true"><svg><use href="#visita"/></svg></i><span class="chat">Podemos marcar uma visita?</span></div>
+    <div class="reply"><i class="glass-icon" aria-hidden="true"><svg><use href="#inbox"/></svg></i><span>Pedido recebido</span></div>
    </div>
    <div class="caption"><h3>Imobiliárias</h3><p>Da mensagem à visita</p>
     <dl>
-     <div><dt><svg aria-hidden="true"><use href="#retorno"/></svg>Entrada</dt><dd>Pedido de visita a um imóvel.</dd></div>
-     <div><dt><svg aria-hidden="true"><use href="#aprovacao"/></svg>Ação</dt><dd>Encaminhar ao corretor responsável.</dd></div>
-     <div><dt><svg aria-hidden="true"><use href="#entrega"/></svg>Resultado</dt><dd>O corretor recebe o pedido para confirmar o horário.</dd></div>
-     <div><dt><svg aria-hidden="true"><use href="#relogio"/></svg>Exceção</dt><dd>Sem responsável, a equipe escolhe quem atende.</dd></div>
+     <div><dt><i class="glass-icon" aria-hidden="true"><svg><use href="#inbox"/></svg></i>Entrada</dt><dd>Pedido de visita a um imóvel.</dd></div>
+     <div><dt><i class="glass-icon" aria-hidden="true"><svg><use href="#acao"/></svg></i>Ação</dt><dd>Encaminhar ao corretor responsável.</dd></div>
+     <div><dt><i class="glass-icon" aria-hidden="true"><svg><use href="#resultado"/></svg></i>Resultado</dt><dd>O corretor recebe o pedido para confirmar o horário.</dd></div>
+     <div><dt><i class="glass-icon" aria-hidden="true"><svg><use href="#excecao"/></svg></i>Exceção</dt><dd>Sem responsável, a equipe escolhe quem atende.</dd></div>
     </dl>
     <a href="#contato">Falar sobre visitas <svg><use href="#seta"/></svg></a></div>
   </section>
   <section class="example" id="clinicas">
    <div class="sample" aria-hidden="true">
-    <div class="request"><svg><use href="#clinica"/></svg><span class="chat">Preciso remarcar a consulta.</span></div>
-    <div class="reply">Pedido recebido</div>
+    <div class="request"><i class="glass-icon" aria-hidden="true"><svg><use href="#saude"/></svg></i><span class="chat">Preciso remarcar a consulta.</span></div>
+    <div class="reply"><i class="glass-icon" aria-hidden="true"><svg><use href="#inbox"/></svg></i><span>Pedido recebido</span></div>
    </div>
    <div class="caption"><h3>Clínicas</h3><p>Uma nova data para a consulta</p>
     <dl>
-     <div><dt><svg aria-hidden="true"><use href="#retorno"/></svg>Entrada</dt><dd>Pedido de reagendamento.</dd></div>
-     <div><dt><svg aria-hidden="true"><use href="#aprovacao"/></svg>Ação</dt><dd>Sinalizar um horário livre para a recepção.</dd></div>
-     <div><dt><svg aria-hidden="true"><use href="#entrega"/></svg>Resultado</dt><dd>A recepção pode oferecer a opção ao paciente.</dd></div>
-     <div><dt><svg aria-hidden="true"><use href="#relogio"/></svg>Exceção</dt><dd>Sem horário livre, a recepção combina outra data.</dd></div>
+     <div><dt><i class="glass-icon" aria-hidden="true"><svg><use href="#inbox"/></svg></i>Entrada</dt><dd>Pedido de reagendamento.</dd></div>
+     <div><dt><i class="glass-icon" aria-hidden="true"><svg><use href="#acao"/></svg></i>Ação</dt><dd>Sinalizar um horário livre para a recepção.</dd></div>
+     <div><dt><i class="glass-icon" aria-hidden="true"><svg><use href="#resultado"/></svg></i>Resultado</dt><dd>A recepção pode oferecer a opção ao paciente.</dd></div>
+     <div><dt><i class="glass-icon" aria-hidden="true"><svg><use href="#excecao"/></svg></i>Exceção</dt><dd>Sem horário livre, a recepção combina outra data.</dd></div>
     </dl>
     <a href="#contato">Falar sobre a agenda <svg><use href="#seta"/></svg></a></div>
   </section>
   <section class="example" id="energia">
    <div class="sample" aria-hidden="true">
-    <div class="request"><svg><use href="#solar"/></svg><span class="chat">Posso pedir uma proposta?</span></div>
-    <div class="reply">Pedido recebido</div>
+    <div class="sunbeams"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="request"><i class="glass-icon" aria-hidden="true"><svg><use href="#sol"/></svg></i><span class="chat">Posso pedir uma proposta?</span></div>
+    <div class="reply"><i class="glass-icon" aria-hidden="true"><svg><use href="#inbox"/></svg></i><span>Pedido recebido</span></div>
    </div>
    <div class="caption"><h3>Energia solar</h3><p>Antes de elaborar a proposta</p>
     <dl>
-     <div><dt><svg aria-hidden="true"><use href="#retorno"/></svg>Entrada</dt><dd>Pedido de proposta solar.</dd></div>
-     <div><dt><svg aria-hidden="true"><use href="#aprovacao"/></svg>Ação</dt><dd>Conferir os dados necessários.</dd></div>
-     <div><dt><svg aria-hidden="true"><use href="#entrega"/></svg>Resultado</dt><dd>A equipe vê o que falta para preparar a proposta.</dd></div>
-     <div><dt><svg aria-hidden="true"><use href="#relogio"/></svg>Exceção</dt><dd>Se faltarem dados, a equipe pede o complemento.</dd></div>
+     <div><dt><i class="glass-icon" aria-hidden="true"><svg><use href="#inbox"/></svg></i>Entrada</dt><dd>Pedido de proposta solar.</dd></div>
+     <div><dt><i class="glass-icon" aria-hidden="true"><svg><use href="#acao"/></svg></i>Ação</dt><dd>Conferir os dados necessários.</dd></div>
+     <div><dt><i class="glass-icon" aria-hidden="true"><svg><use href="#resultado"/></svg></i>Resultado</dt><dd>A equipe vê o que falta para preparar a proposta.</dd></div>
+     <div><dt><i class="glass-icon" aria-hidden="true"><svg><use href="#excecao"/></svg></i>Exceção</dt><dd>Se faltarem dados, a equipe pede o complemento.</dd></div>
     </dl>
     <a href="#contato">Falar sobre propostas <svg><use href="#seta"/></svg></a></div>
   </section>
@@ -298,38 +345,34 @@
     <small>Perguntas frequentes</small>
     <h2 id="faqTitle">E no <em>meu caso?</em></h2>
    </div>
-   <div class="constellation" aria-hidden="true">
-    <svg viewBox="0 0 500 340" focusable="false">
-     <ellipse class="echo" cx="250" cy="170" rx="221" ry="93" transform="rotate(-19 250 170)"/>
-     <ellipse class="trail" cx="250" cy="170" rx="215" ry="86" transform="rotate(-19 250 170)" pathLength="1"/>
-     <path class="gleam" d="M94 73 Q95 87 106 88 Q95 89 94 103 Q93 89 82 88 Q93 87 94 73Z"/>
-     <path class="gleam" d="M391 233 Q392 254 409 255 Q392 256 391 277 Q390 256 373 255 Q390 254 391 233Z"/>
-     <circle cx="414" cy="235" r="3"/>
-     <circle cx="77" cy="109" r="2.5"/>
+   <div class="answer-art" aria-hidden="true">
+    <svg class="answer-lines" viewBox="0 0 440 250" preserveAspectRatio="none">
+     <path pathLength="1" d="M0 42h42c90 0 66 83 151 83h52c87 0 62 83 151 83h44"/>
+     <path pathLength="1" d="M0 203h42c90 0 66-78 151-78h52c87 0 62-78 151-78h44"/>
+     <path pathLength="1" d="M0 125h440"/>
     </svg>
-    <div class="comet"></div>
     <div class="question-seat"></div>
    </div>
   </div>
   <div class="questions">
    <details open>
-    <summary>Trabalho em outro setor. Posso contratar?</summary>
+    <summary><svg aria-hidden="true"><use href="#imovel"/></svg><span>Trabalho em outro setor. Posso contratar?</span></summary>
     <div><p>Sim. A Kovrek atende <strong>pessoas físicas e jurídicas de qualquer setor.</strong> Você pode trabalhar por conta própria ou em equipe. O que importa é entender onde a sua rotina trava.</p></div>
    </details>
    <details>
-    <summary>Como saber o que vale a pena automatizar?</summary>
+    <summary><svg aria-hidden="true"><use href="#buscar"/></svg><span>Como saber o que vale a pena automatizar?</span></summary>
     <div><p>Procure uma tarefa que se repete e toma tempo. Por exemplo, se você confere os mesmos dados a cada pedido, uma automação pode apontar o que falta antes de você começar a análise.</p></div>
    </details>
    <details>
-    <summary>Preciso ter o processo mapeado?</summary>
+    <summary><svg aria-hidden="true"><use href="#regra"/></svg><span>Preciso ter o processo mapeado?</span></summary>
     <div><p>Basta contar um caso recente. O que chegou até você? O que fez em seguida? Onde precisou esperar ou refazer algo? A partir desse relato, mapeamos as etapas com você.</p></div>
    </details>
    <details>
-    <summary>Quais decisões ficam comigo?</summary>
+    <summary><svg aria-hidden="true"><use href="#resultado"/></svg><span>Quais decisões ficam comigo?</span></summary>
     <div><p>Você define o que exige sua aprovação. A ferramenta pode, por exemplo, reunir os dados de uma proposta e deixar a decisão de enviá-la com você.</p></div>
    </details>
    <details>
-    <summary>Quanto custa uma automação?</summary>
+    <summary><svg aria-hidden="true"><use href="#valor"/></svg><span>Quanto custa uma automação?</span></summary>
     <div><p>O valor é sob consulta. Primeiro entendemos a sua demanda. Depois, preparamos o orçamento conforme as etapas, as regras e as exceções do seu processo.</p></div>
    </details>
    <a class="tell" href="#contato">Contar meu caso <svg aria-hidden="true"><use href="#seta"/></svg></a>
@@ -338,7 +381,7 @@
 </section>
 <section id="contato">
  <div class="invitation">
-  <div class="slot" aria-hidden="true"><div class="track satellite"></div><span class="typing"><i></i><i></i><i></i></span></div>
+  <div class="slot" aria-hidden="true"><canvas class="orb"></canvas><span class="typing"><i></i><i></i><i></i></span></div>
   <h2>Vamos<br><em>conversar?</em></h2>
   <p class="review-note">Conte um caso da sua rotina. No final, você pode revisar e baixar o resumo.</p>
   <div class="pricing">
@@ -350,11 +393,7 @@
   <div class="map-head">
    <small id="passo">01 / 04 · O desafio</small>
    <div class="route" aria-hidden="true">
-    <svg viewBox="0 0 300 36" preserveAspectRatio="none">
-     <path id="cordao" pathLength="3" d="M0 18C24 18 28 4 46 12S80 18 100 18S128 4 146 12S180 18 200 18S228 4 246 12S280 18 300 18"/>
-     <use href="#cordao"/>
-    </svg>
-    <i></i><i></i><i></i><i></i><b></b>
+    <i></i><i></i><i></i><i></i>
    </div>
   </div>
   <div class="scene">
@@ -442,5 +481,8 @@
  <a href="#faq">Dúvidas</a>
  <a href="#inicio">Voltar ao início ↑</a>
 </footer>
-<script src="feixe.js?v=filme1"></script><script src="contato.js?v=conversa1"></script><script src="conversa.js?v=conversa1"></script><script src="processo.js?v=filme1"></script><script src="app.js?v=filme1"></script>
+<script src="feixe.js?v=ambar-flex1"></script><script src="contato.js?v=conversa1"></script><script src="conversa.js?v=ambar-flex1"></script>
+<script src="galeria.js?v=ambar-flex1"></script><script src="app.js?v=ambar-flex1"></script>
+<script src="interacoes.js?v=ambar-flex1"></script>
+<script src="assets/visuals.js?v=ambar-flex1" defer></script>
 </body></html>
