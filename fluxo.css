@@ -1,0 +1,153 @@
+/* A trama acompanha o fundo. A camada de texto mantém o contraste. */
+.grainient:before,.film:after,#galeria:before{
+ content:"";position:absolute;pointer-events:none;
+ background:url(assets/threads.svg) center/100% 100% no-repeat;
+}
+.grainient:before{
+ inset:18% -7% 2%;opacity:.52;
+ mask-image:linear-gradient(95deg,#000b 6%,#0002 22% 42%,#000 62%);
+}
+.motion .grainient:before{animation:weave 13s ease-in-out infinite alternate}
+.hero:has(.offer[inert]) .grainient:before,
+.paused .grainient:before,.paused .film:before{animation-play-state:paused!important}
+@keyframes weave{
+ from{transform:translate(-3%,3%) rotate(-3deg)}
+ to{transform:translate(4%,-4%) rotate(4deg) scaleY(.86)}
+}
+.manifest h2 span{transform-origin:50% 95%}
+.film{position:relative;isolation:isolate;overflow:clip}
+.film:before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-2;
+ background:conic-gradient(from 0deg at 72% -12%,transparent 145deg,#ffb35c42 151deg,transparent 157deg,
+ #ffb04333 166deg,transparent 170deg,#ffa74150 176deg,transparent 186deg,#ffbb6345 192deg,transparent 204deg,
+ #ffbf7940 211deg,transparent 219deg),radial-gradient(ellipse at 72% 0,#ffbd6c54,transparent 63%);
+ mask-image:linear-gradient(black,transparent 96%);
+}
+.film:after{
+ inset:42% -8% -3%;z-index:-1;opacity:.29;
+ transform:translateY(calc((1 - var(--poster-in,1))*25%));
+ mask-image:linear-gradient(90deg,transparent 8%,#000 65%,#0008);
+}
+.motion .film:not([inert]):has(button:not([hidden])):before{animation:rays 9s ease-in-out alternate infinite}
+@keyframes rays{to{opacity:.7;transform:scaleX(1.09) translateX(-2%)}}
+.film .eyebrow:before,.sector-menu .eyebrow:before{width:45px;height:18px;background:url(assets/fluxo.svg) center/contain no-repeat}
+.film-player{perspective:1250px}
+.film-player button{
+ overflow:hidden;isolation:isolate;border-color:#fff;
+ box-shadow:0 0 0 7px #ffffff9e,0 0 0 8px #b361202b,0 32px 68px -22px #82341144,0 4px 10px #71270617;
+}
+.film-player button:focus-visible{outline-offset:10px}
+.film-player button span{z-index:1;box-shadow:0 6px 22px #38150136,inset 0 1px 1px #ffffff42}
+.film-player video:focus-visible{outline:3px solid var(--action);outline-offset:4px}
+.motion:not(.paused) .film-player button{
+ translate:0 calc((1 - var(--poster-in,1))*22px);opacity:calc(.6 + var(--poster-in,1)*.4);
+ transition:transform .45s var(--ease-out)
+}
+.film-player button:after,.gallery-card>div:after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(112deg,transparent 31%,#fff3 45%,#ffffff61 49%,#fff2 55%,transparent 68%);
+ transform:translateX(-110%);opacity:0
+}
+@media(hover:hover) and (pointer:fine){
+ .motion:not(.paused) .film-player button:hover:not(:focus-visible){
+  transform:rotateX(var(--pitch,0deg)) rotateY(var(--yaw,0deg));
+ }
+ .motion:not(.paused) :is(.film-player button:hover,.gallery-card.current:hover>div):after{
+  animation:glare .78s ease-out;
+ }
+}
+@keyframes glare{0%{opacity:0}20%,74%{opacity:.84}100%{transform:translateX(110%);opacity:0}}
+#galeria:before{inset:8% 0 4%;z-index:-1;opacity:.18;transform:translateY(var(--crossing,0%)) scaleX(-1)}
+.gallery-photo{position:relative}
+.gallery-photo .pixels{
+ position:absolute;inset:0;width:100%;height:100%;max-height:none;
+ image-rendering:pixelated;pointer-events:none
+}
+
+/* Índice de setores. A textura se desloca enquanto a legenda permanece fixa. */
+.sector-menu{
+ display:grid;grid-template-columns: .86fr 1.64fr;gap:6vw;
+ padding:clamp(74px,13svh,166px) var(--side);position:relative;isolation:isolate;
+ background:linear-gradient(transparent,#fff9eb94 30% 70%,transparent);
+ scroll-margin-top:32px;
+}
+.sector-menu .eyebrow{margin-bottom:20px}
+.sector-menu h2{font-size:clamp(42px,4.2vw,88px);line-height:1.04;letter-spacing:-.057em}
+.sector-menu em{display:block}
+.sector-links{display:grid;gap:10px}
+.sector-links a{
+ position:relative;isolation:isolate;overflow:hidden;border-radius:22px;display:grid;
+ grid-template-columns:1.1fr .94fr auto;grid-template-rows:auto auto;
+ padding:clamp(16px,1.6vw,32px) clamp(18px,2vw,40px);gap:4px 2vw;
+ background:var(--glass);border:var(--hairline);box-shadow:var(--elevation);
+}
+.sector-links a:before{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(114deg,#fff6e6,#ffd5a6 80%,#ffc582);
+ transform:translateY(var(--from,100%));
+}
+.sector-links span{font-size:clamp(24px,2.18vw,52px);font-weight:600;letter-spacing:-.048em;line-height:1.06}
+.sector-links small{grid-row:2;font:500 clamp(14px,1.15vw,21px)/1.35 var(--sans);letter-spacing:-.02em;text-transform:none;color:var(--soft)}
+.sector-print{
+ grid-area:1/2/3/3;width:100%;height:auto;max-height:78px;stroke-width:1.65;color:#cf520c;
+ mask-image:linear-gradient(to right,transparent,#000 22% 78%,transparent)
+}
+.sector-arrow{grid-area:1/3/3/4;width:46px;height:46px;padding:12px;border-radius:50%;background:#ffebd5;stroke-width:2.5;color:var(--action)}
+.sector-links a:is(:focus-visible,:hover){border-color:#e99052}
+.sector-links a:is(:focus-visible,:hover):before{transform:none}
+.sector-links a:is(:focus-visible,:hover) .sector-arrow{background:var(--ink);color:white}
+.sector-links a:focus-visible{outline:3px solid var(--action);outline-offset:3px}
+.static .example{scroll-margin-top:80px}
+@media(hover:hover) and (pointer:fine){
+ .motion:not(.paused) .sector-links a:before{transition:transform .36s var(--ease-out)}
+ .motion:not(.paused) .sector-print{transition:transform .65s var(--ease-out)}
+ .motion:not(.paused) .sector-links a:hover .sector-print{transform:scale(1.18) translateX(-4%)}
+}
+.run.motion:not(.paused) .caption dl>div{translate:0 calc((1 - var(--cards-in,1))*14px)}
+.run.motion:not(.paused) .caption dl>div:nth-child(n+3){translate:0 calc((1 - var(--cards-in,1))*25px)}
+.run.motion:not(.paused) .questions{translate:0 calc((1 - var(--arrival,1))*16px)}
+.questions details.spotlight-card:before{
+ background:radial-gradient(270px circle at var(--x,15%) var(--y,50%),#ff902e29,transparent 92%);
+}
+.questions details:focus-within:before{opacity:1}
+.questions details:focus-within{border-color:#db7432}
+.questions summary:focus-visible{outline:3px solid var(--action);outline-offset:2px}
+.questions details[open] summary:focus-visible{outline-offset:-3px}
+.form #baixar{background:#221f1d;color:#ffcd9e;border-color:#db925b}
+.form #baixar:focus-visible{outline:3px solid #ffe9ce;outline-offset:4px}
+@property --lap{syntax:"<angle>";initial-value:0deg;inherits:false}
+@supports (mask-composite:exclude){
+ .motion:not(.paused) #baixar:not([hidden]):after{
+  content:"";position:absolute;pointer-events:none;inset:-1px;padding:2px;border-radius:inherit;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  background:conic-gradient(from var(--lap),transparent 65%,#ff8d3944 83%,#ffaf66 96%,#fff6d4 99%,transparent);
+  animation:lap 5.5s linear infinite
+ }
+}
+@keyframes lap{to{--lap:360deg}}
+@media(max-width:1000px){
+ .sector-menu{grid-template-columns:1fr;gap:26px}
+ .sector-menu em{display:inline}
+ .sector-menu .eyebrow{margin-bottom:12px}
+}
+@media(max-width:800px){
+ .grainient:before{inset:40% -19% 3%;mask-image:linear-gradient(transparent,#000 30%);opacity:.47}
+ .film:after{inset:50% -28% 0}
+ .film-player button{box-shadow:0 0 0 5px #fff9,0 0 0 6px #ae5f2126,0 22px 40px -15px #80381345}
+ .sector-menu{padding-block:78px 48px;scroll-margin-top:8px}
+ .sector-menu h2{font-size:clamp(36px,8vw,50px);text-wrap:balance}
+ .sector-menu em{display:block}
+ .sector-links a{border-radius:18px;grid-template-columns:minmax(0,1fr) 26% auto;gap:5px 2vw;padding:18px 4vw}
+ .sector-links span{font-size:clamp(21px,5.2vw,28px)}
+ .sector-links small{font-size:14px}
+ .sector-print{stroke-width:3}
+ .sector-arrow{width:36px;height:36px;padding:8px}
+}
+@media(max-width:365px){
+ .sector-links a{grid-template-columns:1fr 19% auto}
+ .actions .pill{padding-inline:8px;gap:5px}
+}
+@media(forced-colors:active){
+ .sector-links a,.film-player button{border:1px solid ButtonText}
+ .sector-print,.film:before,.film:after,.grainient:before,#galeria:before{display:none}
+}

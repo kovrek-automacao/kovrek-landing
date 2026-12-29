@@ -6,11 +6,12 @@
 <link rel="icon" href="assets/mark.svg?v=laco1">
 <title>Kovrek — Automação sob medida</title>
 <meta name="description" content="A Kovrek cria automações sob medida para tarefas repetitivas. Veja exemplos, entenda o processo e monte um resumo da sua rotina.">
-<link rel="stylesheet" href="style.css?v=ambar-flex1">
-<link rel="stylesheet" href="glass.css?v=ambar-flex1">
-<link rel="stylesheet" href="processo.css?v=ambar-flex1">
-<link rel="stylesheet" href="ambar.css?v=ambar-flex1">
-<link rel="stylesheet" href="galeria.css?v=ambar-flex1">
+<link rel="stylesheet" href="style.css?v=fluxo-ambar1">
+<link rel="stylesheet" href="glass.css?v=fluxo-ambar1">
+<link rel="stylesheet" href="processo.css?v=fluxo-ambar1">
+<link rel="stylesheet" href="ambar.css?v=fluxo-ambar1">
+<link rel="stylesheet" href="galeria.css?v=fluxo-ambar1">
+<link rel="stylesheet" href="fluxo.css?v=fluxo-ambar1">
 <noscript>
  <style>
   #menu,#pause,#thread,.sample,.answer-art,.invitation .slot,.step i{display:none}
@@ -108,7 +109,7 @@
    </g>
   </svg>
  </a>
- <nav aria-label="Principal" class="gooey-nav" id="principal"><span class="liquid" aria-hidden="true"><i></i><i></i></span><a href="#processo">Como funciona</a><a href="#setores">Setores</a>
+ <nav aria-label="Principal" class="gooey-nav" id="principal"><span class="liquid" aria-hidden="true"><i></i><i></i></span><a href="#processo">Como funciona</a><a href="#explorar-setores">Setores</a>
  <a href="#faq">Dúvidas</a></nav>
  <a href="#contato" class="pill ink">Vamos conversar <svg><use href="#seta"/></svg></a>
  <button id="pause" aria-label="Pausar animações" aria-pressed="false"><span></span></button>
@@ -123,7 +124,7 @@
     <small class="eyebrow">Automação sob medida</small>
     <h1><span>Do gargalo</span><br><em>à automação.</em></h1>
     <p>A Kovrek ouve quem faz o trabalho e automatiza o que se repete. Um pedido de visita, por exemplo, pode ir direto ao corretor que confirma o horário.</p>
-    <div class="actions"><a href="#contato" class="pill primary">Conte seu desafio <svg><use href="#seta"/></svg></a><a class="pill outline" href="#processo">Como funciona <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M16 4v24M6 18l10 10 10-10"/></svg></a></div>
+    <div class="actions"><a href="#contato" class="pill primary">Vamos conversar <svg aria-hidden="true"><use href="#seta"/></svg></a><a class="pill outline" href="#processo">Como funciona <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M16 4v24M6 18l10 10 10-10"/></svg></a></div>
    </div>
    <div class="sculpture" aria-hidden="true">
     <div class="slot"><canvas class="knot"></canvas></div>
@@ -178,7 +179,7 @@
      <p>Acompanhe um pedido de reagendamento e veja o que a automação organiza e o que a equipe decide.</p>
     </div>
     <div class="film-player">
-     <button type="button" hidden aria-label="Assistir ao vídeo Do pedido à ação, 46 segundos"><span>Assistir <i>0:46</i></span></button>
+     <button type="button" hidden aria-label="Reproduzir vídeo Do pedido à ação, 46 segundos"><span>Reproduzir <i>0:46</i></span></button>
      <video aria-labelledby="film-title" controls playsinline preload="none" poster="assets/kovrek-capa.jpg" src="assets/kovrek.mp4">
       <track kind="captions" src="assets/kovrek.vtt" srclang="pt-BR" label="Português do Brasil">
       <a href="assets/kovrek.mp4">Assistir ao vídeo em MP4</a>
@@ -276,6 +277,20 @@
   <p id="gallery-warning">Demonstração ilustrativa com dados fictícios.</p>
  </dialog>
 </section>
+<nav class="sector-menu" id="explorar-setores" aria-labelledby="menu-title">
+ <div><small class="eyebrow">Exemplos por setor</small><h2 id="menu-title">Que pedido <em>chega até você?</em></h2></div>
+ <div class="sector-links">
+  <a href="#imobiliarias"><span>Imobiliárias</span><small>Agendar uma visita</small>
+   <svg aria-hidden="true" class="sector-print" viewBox="0 0 240 70"><path d="M0 60h32V27l26-10v43m0-27 21 7v20m2 0V13l33-10 18 8v49m-18-57v57m18-26 20-10 21 10v26m0-15h20v15h47M16 60h190M40 33l10-4m-10 13 10-4m-10 13 10-4M90 20l15-5m-15 14 15-5m-15 14 15-5m-15 14 15-5m-15 14 15-5M146 60V41h12v19"/></svg>
+   <svg aria-hidden="true" class="sector-arrow"><use href="#proxima-etapa"/></svg></a>
+  <a href="#clinicas"><span>Clínicas</span><small>Remarcar uma consulta</small>
+   <svg aria-hidden="true" class="sector-print" viewBox="0 0 240 70"><g><path id="pulse-line" d="M0 37h47q5 0 9-6l6-8 10 23 14-41 14 58 10-31 5 5h22q5 0 9-6l6-8 10 23 14-41 14 58 10-31 5 5h35"/></g><use href="#pulse-line" y="5" opacity=".45"/><use href="#pulse-line" y="10" opacity=".18"/></svg>
+   <svg aria-hidden="true" class="sector-arrow"><use href="#proxima-etapa"/></svg></a>
+  <a href="#energia"><span>Energia solar</span><small>Solicitar uma proposta</small>
+   <svg aria-hidden="true" class="sector-print" viewBox="0 0 240 70"><path d="M0 42h240M64 42a42 42 0 0 1 84 0m-77 0a35 35 0 0 1 70 0m-63 0a28 28 0 0 1 56 0m-49 0a21 21 0 0 1 42 0m-35 0a14 14 0 0 1 28 0M20 70l65-28m-9 28 23-28m15 28-2-28m45 28-32-28m90 28-72-28M0 49h240M0 59h240"/></svg>
+   <svg aria-hidden="true" class="sector-arrow"><use href="#proxima-etapa"/></svg></a>
+ </div>
+</nav>
 <section class="industries" aria-labelledby="sectorHeading">
  <div id="setores"></div>
  <div class="showcase">
@@ -293,7 +308,7 @@
    <canvas class="sector-orb"></canvas>
    <div class="pivot"></div>
   </div>
-  <section class="example" id="imobiliarias">
+  <section class="example" tabindex="-1" id="imobiliarias">
    <div class="sample" aria-hidden="true">
     <div class="request"><i class="glass-icon" aria-hidden="true"><svg><use href="#visita"/></svg></i><span class="chat">Podemos marcar uma visita?</span></div>
     <div class="reply"><i class="glass-icon" aria-hidden="true"><svg><use href="#inbox"/></svg></i><span>Pedido recebido</span></div>
@@ -307,7 +322,7 @@
     </dl>
     <a href="#contato">Falar sobre visitas <svg><use href="#seta"/></svg></a></div>
   </section>
-  <section class="example" id="clinicas">
+  <section class="example" tabindex="-1" id="clinicas">
    <div class="sample" aria-hidden="true">
     <div class="request"><i class="glass-icon" aria-hidden="true"><svg><use href="#saude"/></svg></i><span class="chat">Preciso remarcar a consulta.</span></div>
     <div class="reply"><i class="glass-icon" aria-hidden="true"><svg><use href="#inbox"/></svg></i><span>Pedido recebido</span></div>
@@ -321,7 +336,7 @@
     </dl>
     <a href="#contato">Falar sobre a agenda <svg><use href="#seta"/></svg></a></div>
   </section>
-  <section class="example" id="energia">
+  <section class="example" tabindex="-1" id="energia">
    <div class="sample" aria-hidden="true">
     <div class="sunbeams"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="request"><i class="glass-icon" aria-hidden="true"><svg><use href="#sol"/></svg></i><span class="chat">Posso pedir uma proposta?</span></div>
@@ -375,7 +390,7 @@
     <summary><svg aria-hidden="true"><use href="#valor"/></svg><span>Quanto custa uma automação?</span></summary>
     <div><p>O valor é sob consulta. Primeiro entendemos a sua demanda. Depois, preparamos o orçamento conforme as etapas, as regras e as exceções do seu processo.</p></div>
    </details>
-   <a class="tell" href="#contato">Contar meu caso <svg aria-hidden="true"><use href="#seta"/></svg></a>
+   <a class="tell" href="#contato">Vamos conversar <svg aria-hidden="true"><use href="#seta"/></svg></a>
   </div>
  </div>
 </section>
@@ -481,8 +496,8 @@
  <a href="#faq">Dúvidas</a>
  <a href="#inicio">Voltar ao início ↑</a>
 </footer>
-<script src="feixe.js?v=ambar-flex1"></script><script src="contato.js?v=conversa1"></script><script src="conversa.js?v=ambar-flex1"></script>
-<script src="galeria.js?v=ambar-flex1"></script><script src="app.js?v=ambar-flex1"></script>
-<script src="interacoes.js?v=ambar-flex1"></script>
-<script src="assets/visuals.js?v=ambar-flex1" defer></script>
+<script src="feixe.js?v=fluxo-ambar1"></script><script src="contato.js?v=conversa1"></script><script src="conversa.js?v=fluxo-ambar1"></script>
+<script src="galeria.js?v=fluxo-ambar1"></script><script src="app.js?v=fluxo-ambar1"></script>
+<script src="interacoes.js?v=fluxo-ambar1"></script>
+<script src="assets/visuals.js?v=fluxo-ambar1" defer></script>
 </body></html>

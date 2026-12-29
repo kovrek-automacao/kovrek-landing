@@ -191,7 +191,38 @@ function setupGallery(){
   drag=null
  }
 
+ // Pixel Transition for the three sector demos. The detail is available
+ // immediately, including when the effect is skipped or interrupted.
+ let pixels=null
+ function clearPixels(){
+  pixels?.remove()
+  pixels=null
+ }
+ function revealDetail(source){
+  if(blocked()||current>2)return
+  pixels=document.createElement('canvas')
+  pixels.className='pixels'
+  pixels.setAttribute('aria-hidden','true')
+  pixels.width=32
+  pixels.height=24
+  const ctx=pixels.getContext('2d')
+  ctx.drawImage(source,0,0,32,24)
+  photo.append(pixels)
+  const layer=pixels,start=performance.now()
+  function reveal(now){
+   if(layer!==pixels)return
+   const t=(now-start)/355
+   if(blocked()||t>=1){clearPixels();return}
+   for(let y=0;y<24;y++)for(let x=0;x<32;x++){
+    const delay=(x+y)/110+((x*43+y*29+x*y*7)%53)/106
+    if(t>=delay)ctx.clearRect(x,y,1,1)
+   }
+   requestAnimationFrame(reveal)
+  }
+  requestAnimationFrame(reveal)
+ }
  function setZoom(active){
+  clearPixels()
   photo.classList.toggle('zoomed',active)
   zoom.setAttribute('aria-pressed',active)
   zoom.setAttribute('aria-label',active?'Ajustar à tela':'Aumentar imagem')
@@ -212,11 +243,12 @@ function setupGallery(){
   find('#gallery-detail').textContent=slides[current][1]
   setZoom(false)
   dialog.showModal()
+  revealDetail(source)
  }
  open.onclick=expand
  zoom.onclick=()=>setZoom(!photo.classList.contains('zoomed'))
  find('.gallery-close').onclick=()=>dialog.close()
- dialog.onclose=()=>{photo.replaceChildren();open.focus({preventScroll:true})}
+ dialog.onclose=()=>{clearPixels();photo.replaceChildren();open.focus({preventScroll:true})}
 
  new IntersectionObserver(([entry])=>{
   nearby=entry.isIntersecting

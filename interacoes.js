@@ -18,8 +18,8 @@
   let next=null
   if(y<bottom){
    if(y>=faqTop)next=links[2]
-   else if(y>=sectorTop+(run?H:0))next=links[1]
-   else if(y>=(run?sectorTop-H*.6:gallery.offsetTop))next=null
+   else if(y>=menuTop)next=links[1]
+   else if(y>=galleryTop)next=null
    else if(y>=(run?(stops[0]-.35)*H:$('#processo').offsetTop))next=links[0]
   }
   if(next===current)return
@@ -73,7 +73,10 @@
  let frame=0
  for(const panel of all('.listen,.caption dl,.network,.questions')){
   const tiles=[...panel.querySelectorAll(':scope > :not(.routes,.tell)')]
-  for(const tile of tiles)tile.classList.add('spotlight-card','border-glow')
+  for(const tile of tiles){
+   tile.classList.add('spotlight-card')
+   if(!tile.matches('details'))tile.classList.add('border-glow')
+  }
   panel.onpointermove=e=>{
    if(!animate()||e.pointerType!=='mouse')return
    cancelAnimationFrame(frame)
@@ -103,8 +106,31 @@
   }
  }
 
+ // Only the cover tilts. Native playback controls stay on a flat surface.
+ const cover=watch.parentElement
+ function flatten(){
+  watch.style.removeProperty('--pitch')
+  watch.style.removeProperty('--yaw')
+ }
+ cover.onpointermove=e=>{
+  if(!animate()||watch.hidden||e.pointerType!=='mouse'||watch.matches(':focus-visible'))return
+  const box=cover.getBoundingClientRect()
+  watch.style.setProperty('--pitch',(0.5-(e.clientY-box.top)/box.height)*4+'deg')
+  watch.style.setProperty('--yaw',((e.clientX-box.left)/box.width-0.5)*6+'deg')
+ }
+ cover.onpointerleave=cover.onpointercancel=flatten
+ pause.addEventListener('click',flatten)
+ reduced.addEventListener('change',flatten)
+ for(const row of all('.sector-links a')){
+  row.onpointerenter=e=>{
+   if(!animate()||e.pointerType!=='mouse')return
+   const rect=row.getBoundingClientRect()
+   row.style.setProperty('--from',e.clientY<rect.top+rect.height/2?'-100%':'100%')
+  }
+ }
+
  // Separate translate from the press scale. No per-frame layout reads.
- const magnets=all('.pill,.tell,.caption a,.directions button,#baixar')
+ const magnets=all('header .ink,.actions .primary,.tell')
  let owner=null
  function release(){
   if(!owner)return
@@ -116,7 +142,7 @@
  }
  for(const button of magnets){
   button.onpointermove=e=>{
-   if(!animate()||button.disabled||e.pointerType!=='mouse'||e.buttons)return
+   if(!animate()||button.matches(':focus-visible')||e.pointerType!=='mouse'||e.buttons)return
    if(owner!==button){release();owner=button}
    const rect=button.getBoundingClientRect()
    // Specular edge and the magnetic pull use one local pointer sample.
@@ -129,8 +155,9 @@
    button.setAttribute('data-magnet-active','')
    button.style.translate=x/limit+'px '+y/limit+'px'
   }
-  for(const event of ['pointerleave','pointercancel','blur','click'])button.addEventListener(event,release)
+  for(const event of ['pointerleave','pointercancel','focus','blur','click'])button.addEventListener(event,release)
  }
+ addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')release()})
  addEventListener('scroll',release,{passive:true})
  addEventListener('blur',release)
  pause.addEventListener('click',release)

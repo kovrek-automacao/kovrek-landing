@@ -275,6 +275,7 @@ const faq=$('#faq'),pageFAQ=$('.faq-page'),art=$('.faq-art'),seat=$('.question-s
 const answerLines=all('.answer-lines path')
 const questions=all('.questions details')
 let faqTop,questionCenter
+const sectorMenu=$('.sector-menu')
 const tabs=all('.selections button'),rail=$('.selections')
 const orbit=$('.orbit'),sectorOrb=$('.sector-orb'),sunbeams=$('.sunbeams')
 const outcomeIcons=['pessoa','agenda','fiscal']
@@ -291,7 +292,7 @@ const panels=examples.map(el=>{
  return {el,chat,message:chat.textContent,reply,response:reply.querySelector('span'),icon:reply.querySelector('use'),
   caption:el.querySelector('.caption'),request:el.querySelector('.request'),sample:el.querySelector('.sample')}
 })
-let sectorTop,sectorCenter,sectorIndex=-1,sectorSince=0,sectorFrame,priorSector=-1
+let galleryTop,menuTop,sectorTop,sectorCenter,sectorIndex=-1,sectorSince=0,sectorFrame,priorSector=-1
 function sectorTime(y){
  const t=(y-sectorTop)/H
  const arrival=ramp(t,0,1)
@@ -342,6 +343,7 @@ function sectorMotion({t,arrival,turn,ask}){
   if(showcase.inert!==inert)showcase.inert=inert
   showcase.style.visibility=arrival<=0||ask>=1?'hidden':'visible'
   showcase.style.setProperty('--reveal',reveal)
+  showcase.style.setProperty('--cards-in',locked?1:smooth(arrival,.31,.86))
   orbit.style.opacity=smooth(arrival,.45,.96)*(1-smooth(ask,.1,.53))
   rail.style.setProperty('--rail',turn*100+'%')
   const spin=Math.sin(turn*Math.PI)
@@ -393,14 +395,10 @@ function questionMotion({ask}){
  const arrival=run&&!locked?ask:1
  if(cache[5]===arrival)return
  cache[5]=arrival
- const ready=W>800?smooth(arrival,.935,1):1
+ const ready=W>800?.68+.32*smooth(arrival,.76,1):1
  faqTitle.style.opacity=ready
  faqTitle.style.transform='translateX('+(-18*(1-ready))+'px)'
- questions.forEach((item,i)=>{
-  const enter=smooth(arrival,.08+.09*i,.53+.09*i)
-  item.style.setProperty('--lift',18*(1-enter)+'px')
-  item.style.setProperty('--fade',.72+.28*enter)
- })
+ $('.questions').style.setProperty('--arrival',smooth(arrival,.32,.95))
  answerLines.forEach((line,i)=>line.style.strokeDashoffset=1-smooth(arrival,.32+i*.1,.99))
 }
 
@@ -416,7 +414,7 @@ function readingAnchors(){
  const steps=run?stops.map(d=>d*H):answers.map(el=>top(el)-H*.28)
  const middle=run?H*1.7:top(manifest)
  const scenes=run?sectorStops.map(d=>sectorTop+d*H):examples.map(el=>top(el))
- const positions=[0,middle,run?filmStop*H:top(film),...steps,top(gallery),...scenes,faqTop,bottom,scrollMax]
+ const positions=[0,middle,run?filmStop*H:top(film),...steps,top(gallery),top(sectorMenu),...scenes,faqTop,bottom,scrollMax]
  return positions.map(y=>Math.min(scrollMax,Math.max(0,y)))
 }
 function reflowPosition(y,before,after){
@@ -468,6 +466,8 @@ function measure(preserve=false){
  // pinned scene, even when loading from a hash or going backwards.
  // A galeria rola normalmente. A entrada dos exemplos começa uma tela
  // antes da seção para que o desenho acompanhe a subida do painel.
+ galleryTop=gallery.getBoundingClientRect().top+scrollY
+ menuTop=sectorMenu.getBoundingClientRect().top+scrollY
  sectorTop=industry.getBoundingClientRect().top+scrollY-(run?H:0)
  faqTop=faq.getBoundingClientRect().top+scrollY
  questionCenter=center(seat)
@@ -653,7 +653,8 @@ function render(y=scrollY){
   offer.style.transform='translateY('+(-out*H*.57)+'px)'
   const reveal=run?smooth(d,2.99,3.46):1
   film.style.opacity=reveal
-  film.style.transform=run?'translateY('+((1-reveal)*55)+'px)':''
+  film.style.transform=run&&!locked?'translateY('+((1-reveal)*26)+'px)':''
+  film.style.setProperty('--poster-in',run&&!locked?smooth(d,3.12,3.5):1)
   film.inert=run&&(reveal<.85||open>.04)
   filmSkip.inert=run&&d>3.32
   if(film.inert)pauseFilm()
@@ -667,9 +668,9 @@ function render(y=scrollY){
   summary.style.setProperty('--flow',run?smooth(d,.87,1.87):1)
   summary.style.setProperty('--appear',cardsIn)
   words.forEach((el,i)=>{
-   const light=run?smooth(d,.51+i*.55/(words.length-1),.71+i*.55/(words.length-1)):1
+   const light=run&&!locked?smooth(d,.41+i*.39/(words.length-1),.8+i*.39/(words.length-1)):1
    el.style.setProperty('--lit',100*light+'%')
-   el.style.transform='translateY('+((1-light)*.16)+'em)'
+   el.style.transform='translateY('+((1-light)*.38)+'em) scaleY('+(1+.1*(1-light))+')'
   })
  }
  const clock=opening(elapsed,run?d:y/H)
@@ -678,6 +679,13 @@ function render(y=scrollY){
   circulate(clock)
   if(moving)grain.style.transform='translate3d('+4*Math.sin(clock/5800)+'%,'+3*Math.sin(clock/7700)+'%,0)'
   else grain.style.removeProperty('transform')
+ }
+ if(!locked){
+  const crossing=moving?smooth(y,galleryTop-H,menuTop):.5
+  if(cache[11]!==crossing){
+   cache[11]=crossing
+   gallery.style.setProperty('--crossing',8-16*crossing+'%')
+  }
  }
  window.kovrekGallery?.(elapsed)
  window.kovrekVisuals?.(elapsed,clock,turnMs,out<1&&y<H,bottom<y+H)
@@ -744,6 +752,15 @@ function render(y=scrollY){
   }
  }
 }
+// Normal flow uses the link's native fragment. In pinned mode select the matching pose.
+all('.sector-links a').forEach((link,i)=>{
+ link.onclick=event=>{
+  if(!run||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
+  event.preventDefault()
+  go(sectorTop+sectorStops[i]*H)
+  jump.focus=tabs[i]
+ }
+})
 tabs.forEach((el,i)=>{
  el.onclick=()=>go(sectorTop+sectorStops[i]*H)
  el.onkeydown=e=>{
@@ -883,6 +900,8 @@ pause.onclick=()=>{
  }
  locked=!locked
  syncPause()
+ cache[2]=sectorFrame=undefined
+ render()
 }
 const typing=$('.typing'),field=$('#dor')
 const hints=['Ao agendar uma visita, precisamos…','Ao remarcar uma consulta, precisamos…','Ao preparar uma proposta solar, precisamos…']
@@ -913,11 +932,21 @@ addEventListener('load',()=>render(),{once:true})
 // The first font swap can move a deep link by several lines in normal flow.
 // Re-anchor only on initial load, before the visitor starts interacting.
 const initialHash=location.hash
-if(document.fonts.status!=='loaded')document.fonts.ready.then(()=>{
+function alignScene(target){
+ if(!run)return
+ const index=examples.indexOf(target)
+ if(index<0&&target!==film)return
+ scrollTo(0,(target===film?filmStop*H:sectorTop+sectorStops[index]*H))
+ displayY=wheelY=scrollY
+ render()
+}
+addEventListener('hashchange',()=>alignScene(document.getElementById(location.hash.slice(1))))
+document.fonts.ready.then(()=>{
  const target=initialHash&&initialHash===location.hash&&!touchScroll&&!wheelActive&&!jump
   ?document.getElementById(initialHash.slice(1)):null
  measure(!target)
- if(target&&['galeria','faq','setores','contato','processo'].includes(target.id)){
+ alignScene(target)
+ if(target&&['galeria','explorar-setores','faq','setores','contato','processo'].includes(target.id)){
   target.scrollIntoView({block:'start'})
   render()
  }

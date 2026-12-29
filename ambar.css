@@ -148,8 +148,7 @@ body:before{background:radial-gradient(ellipse at 85% 51%,#ffd4ac66,transparent 
 }
 .questions details{
  position:relative;isolation:isolate;border-radius:20px;border:var(--hairline);
- background:var(--glass);box-shadow:var(--elevation);
- transform:translateY(var(--lift,0));opacity:var(--fade,1)
+ background:var(--glass);box-shadow:var(--elevation)
 }
 .questions details[open]{border-color:#f38b445e;background:linear-gradient(115deg,#fff,#fff8ecde)}
 .questions summary{
