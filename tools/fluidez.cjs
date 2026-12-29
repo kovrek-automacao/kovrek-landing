@@ -21,7 +21,7 @@ const fs=require('node:fs'),{chromium}=require('playwright')
     if(previous)times.push(now-previous)
     previous=now
     overflow=Math.max(overflow,document.body.scrollWidth-innerWidth)
-    if(scrollY/H>=3.88&&scrollY/H<=7.90){
+    if(scrollY/H>=stops[0]-.10&&scrollY/H<=stops[3]+.44){
      stages.add(active+1)
      if(!labels[active].classList.contains('active')||toggles[active].getAttribute('aria-expanded')!=='true')wrong++
      const a=relay.getBoundingClientRect(),b=slots[1].getBoundingClientRect()

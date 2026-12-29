@@ -45,7 +45,7 @@ const report=process.argv[3]||'desempenho.json'
      return n+(image.naturalWidth||image.width)*(image.naturalHeight||image.height)*4
     },0))
     if(!preview||preview.hidden)missing++
-    const section=y<3*H?0:y<3.9*H?1:y<sectorTop?2:y<faqTop?3:4
+    const section=y<3*H?0:y<(stops[0]-.08)*H?1:y<sectorTop?2:y<faqTop?3:4
     sections[section].push(t-prev)
     if(mobile)drift=Math.max(drift,Math.abs(y-displayY))
     if(section===2){

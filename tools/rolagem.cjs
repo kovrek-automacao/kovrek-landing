@@ -31,7 +31,7 @@ async function swipe(session,width,height,direction){
   await p.goto(url)
   const gesture=await p.context().newCDPSession(p)
   const move=direction=>mobile?swipe(gesture,width,height,direction):p.mouse.wheel(0,direction*310)
-  await p.evaluate(()=>scrollTo(0,6.3*H))
+  await p.evaluate(()=>scrollTo(0,stops[2]*H))
   await p.waitForFunction(()=>active===2&&stageStart!==null&&+thread.style.opacity===0)
   if(width===375){
    // Pause in the middle of a drag for longer than the settling animation.
@@ -52,17 +52,17 @@ async function swipe(session,width,height,direction){
    await touch('touchEnd')
    await p.waitForFunction(()=>!touching&&settling?.pose===active)
    assert.equal(await p.evaluate(()=>scrollY),hold[0])
-   await p.evaluate(()=>scrollTo(0,6.3*H))
+   await p.evaluate(()=>scrollTo(0,stops[2]*H))
    await p.waitForFunction(()=>active===2&&scrollY===displayY&&settling===null)
   }
   await move(1)
-  await p.waitForFunction(()=>scrollY>6.45*H)
+  await p.waitForFunction(()=>scrollY>(stops[2]+.15)*H)
   const peak=await p.evaluate(()=>scrollY)
   await move(-1)
   await p.waitForFunction(peak=>scrollY<peak-100,peak)
   await p.waitForTimeout(350)
-  await p.evaluate(()=>scrollTo(0,6.3*H))
-  await p.waitForFunction(()=>active===2&&Math.abs(displayY-6.3*H)<2)
+  await p.evaluate(()=>scrollTo(0,stops[2]*H))
+  await p.waitForFunction(()=>active===2&&Math.abs(displayY-stops[2]*H)<2)
   const sizes=[]
   for(const size of [{width,height:height-81},{width,height},...(width===375?[{width:812,height:375},{width,height}]:[])]){
    await p.setViewportSize(size)
@@ -81,7 +81,7 @@ async function swipe(session,width,height,direction){
   }
   // Stop on each half turn, with automatic animation still enabled.
   for(const d of [4.56,5.72,6.88]){
-   await p.evaluate(d=>scrollTo(0,d*H),d)
+   await p.evaluate(d=>scrollTo(0,(d+filmSpan)*H),d)
    await p.waitForFunction(()=>Math.abs(displayY-scrollY)<1)
    // Wait for the browser to finish the accordion, including on slow software drivers.
    await p.waitForFunction(()=>displayY===scrollY&&!stage.getAnimations({subtree:true}).length,null,{timeout:4000})
@@ -103,7 +103,7 @@ async function swipe(session,width,height,direction){
    const failures=[],seen=new Set()
    let count=0
    // Sweep from the stepper through the panels and into the contact area.
-   const start=7.5*H
+   const start=(stops[3]+.04)*H
    for(let i=0;i<=160;i++){
     const y=start+(scrollMax-start)*i/160
     scrollTo(0,y)
@@ -154,7 +154,7 @@ async function swipe(session,width,height,direction){
   const pixels=new Uint8Array(surface.width*surface.height*4)
   const samples=[]
   for(const d of [0,.32,2.25,3.4,3.98,4.56,5.14,5.72,6.30,6.88,7.46,8.34,8.95,9.7,10.28,11.03,11.6,12.4,12.87,13.37,16]){
-   scrollTo(0,d*H)
+   scrollTo(0,(d>=3.4?d+filmSpan:d)*H)
    render()
    if(+thread.style.opacity===0){
     if(!relay.offsetWidth||!answers[active].offsetHeight)throw Error('Missing step')

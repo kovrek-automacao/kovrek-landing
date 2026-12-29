@@ -33,7 +33,7 @@ fs.mkdirSync(dir,{recursive:true})
    const jump=async(y,time=5600)=>p.evaluate(([y,time])=>{
     elapsed=time
     animations.forEach(a=>a.currentTime=time)
-    scrollTo(0,H*y);render()
+    scrollTo(0,H*(y>=3.4?y+filmSpan:y));render()
     return {
      notes:cards.some(e=>e.getClientRects().length&&getComputedStyle(e).opacity!=='0'),
      clip:document.body.scrollWidth-innerWidth,

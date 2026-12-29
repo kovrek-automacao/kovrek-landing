@@ -171,7 +171,35 @@ const ramp=(x,a,b)=>clamp(ease(clamp((x-a)/(b-a))))
 const smooth=(x,a,b)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 const mix=(a,b,t)=>a+(b-a)*t
 const blend=(a,b,t)=>a.map((v,k)=>mix(v,b[k],t))
-const stops=[3.98,5.14,6.30,7.46]
+// Reserve one reading stop inside the intro. The remaining chapters keep
+// their original spacing and the sector/FAQ positions come from the DOM.
+const filmSpan=1.4,filmStop=3.95
+const stops=[3.98,5.14,6.30,7.46].map(x=>x+filmSpan)
+intro.style.setProperty('--film-span',Math.round(filmSpan*100)+'svh')
+const film=$('#filme'),player=film.querySelector('video'),watch=film.querySelector('button')
+const filmSkip=$('.film-skip')
+player.hidden=true
+watch.hidden=false
+watch.onclick=()=>{
+ watch.hidden=true
+ player.hidden=false
+ player.focus({preventScroll:true})
+ player.play().catch(()=>{}) // Native controls remain available if playback is blocked.
+}
+filmSkip.onclick=event=>{
+ if(!run)return
+ event.preventDefault()
+ go(filmStop*H)
+ jump.focus=watch.hidden?player:watch
+}
+function pauseFilm(){
+ if(!player.paused&&!document.fullscreenElement&&!player.webkitDisplayingFullscreen&&!document.pictureInPictureElement)player.pause()
+}
+if('IntersectionObserver' in window){
+ new IntersectionObserver(([entry])=>{
+  if(!entry.isIntersecting)pauseFilm()
+ }).observe(film)
+}
 let W,H,run,moving,optIn=false,points=[],cache=[],slotsAt=[],bottom,scrollMax,displayY=scrollY,frame=0,locked=false
 let elapsed=0,previous=performance.now(),jump=null,manual=false,active=0
 // Troque um exemplo por vez sem cruzar o centro da escultura.
@@ -396,7 +424,7 @@ function readingAnchors(){
  const steps=run?stops.map(d=>d*H):answers.map(el=>top(el)-H*.28)
  const middle=run?H*1.7:top(manifest)
  const scenes=run?sectorStops.map(d=>sectorTop+d*H):examples.map(el=>top(el))
- const positions=[0,middle,...steps,...scenes,faqTop,bottom,scrollMax]
+ const positions=[0,middle,run?filmStop*H:top(film),...steps,...scenes,faqTop,bottom,scrollMax]
  return positions.map(y=>Math.min(scrollMax,Math.max(0,y)))
 }
 function reflowPosition(y,before,after){
@@ -632,7 +660,8 @@ function render(y=scrollY){
  const breathe=moving?Math.sin(elapsed*Math.PI/2700):0
  const beat=moving?ease((elapsed%7200)/7200):1
  const out=smooth(d,.02,.39),enter=ramp(d,.61,.92)
- const bloom=ramp(d,3.05,3.44),open=smooth(d,3.14,3.8)
+ const chapter=d-filmSpan
+ const bloom=ramp(d,2.84,3.15),open=smooth(chapter,3.14,3.8)
  // A small swipe should move the step indicator immediately. Keep the reading
  // positions and the distance to the next chapter unchanged.
  let progress=0
@@ -653,8 +682,8 @@ function render(y=scrollY){
   questionMotion(story)
  }
  cache[4]=true
- if(cache[2]!==Math.min(d,3.85)){
-  cache[2]=Math.min(d,3.85)
+ if(cache[2]!==Math.min(d,3.85+filmSpan)){
+  cache[2]=Math.min(d,3.85+filmSpan)
   if(offer.inert!==(run&&d>.34))offer.inert=run&&d>.34
   explore.inert=offer.inert
   explore.style.opacity=1-out
@@ -663,6 +692,12 @@ function render(y=scrollY){
   offer.style.filter=out>0&&out<1?'blur('+out*12+'px)':'none'
   offer.style.transform='translateY('+(-84*out)+'px)'
   haze.style.transform='translateY('+out*24+'px)'
+  const reveal=run?smooth(d,3.07,3.48):1
+  film.style.opacity=reveal
+  film.style.transform=run?'translateY('+((1-reveal)*55)+'px)':''
+  film.inert=run&&(reveal<.85||open>.04)
+  filmSkip.inert=run&&d>3.32
+  if(film.inert)pauseFilm()
   manifest.inert=run&&(d<.7||d>3.12)
   manifest.style.opacity=run?enter*(1-smooth(d,2.87,3.12)):1
   headline.style.transform='translateY('+(32*(1-enter)*(run?1:0))+'px) scale('+(1+.10*bloom)+')'
@@ -687,7 +722,7 @@ function render(y=scrollY){
  }
  aperture(open)
  const phase=story.arrival>0?4+story.turn+story.ask+story.close:scene.phase
- updateSteps(value,run&&d>=3.48&&story.arrival<.6)
+ updateSteps(value,run&&chapter>=3.48&&story.arrival<.6)
  const disableStage=run&&(open<.48||story.arrival>.48)
  if(stage.inert!==disableStage)stage.inert=disableStage
  if(moving&&(run||scrollY<intro.offsetHeight)){
@@ -698,8 +733,8 @@ function render(y=scrollY){
   if(!opacity){
    if(!parts.canvas.hidden)parts.canvas.hidden=true
    if(compact&&hosted){
-    if(d>6.8)warm(4,'low')
-    else if(d<5.1)warm(0,'low')
+    if(chapter>6.8)warm(4,'low')
+    else if(chapter<5.1)warm(0,'low')
    }
    return
   }
