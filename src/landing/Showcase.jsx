@@ -102,6 +102,7 @@ export function Showcase({motion}){
               }}
               onPointerMove={e=>{
                 if(!motion || e.pointerType!=='mouse')return
+                if(e.movementX || e.movementY)move.current?.preview()
                 const r=e.currentTarget.getBoundingClientRect()
                 e.currentTarget.style.setProperty('--gx',((e.clientX-r.left)/r.width-.5)*2)
                 e.currentTarget.style.setProperty('--gy',((e.clientY-r.top)/r.height-.5)*2)
@@ -127,6 +128,7 @@ export function Showcase({motion}){
         </div>
       </div>
       <div className="show-foot">
+        <span className="expand-hint" aria-hidden="true"><Icon name="down"/>Role para expandir</span>
         <p>Fotos e situações ilustrativas</p>
         <div className="show-controls">
           <button type="button" aria-label="Foto anterior" onClick={()=>move.current?.by(-1)}><Icon name="arrow"/></button>

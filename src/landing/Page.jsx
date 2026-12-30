@@ -56,11 +56,12 @@ export function Header({motion, toggle}) {
     const controller=new AbortController()
     scrollController.current=controller
     const start=window.scrollY
-    const distance=gallery.getBoundingClientRect().top-header.current.querySelector('.bar').offsetHeight
+    const travel=gallery.offsetHeight-gallery.querySelector('.show-stage').offsetHeight
+    const distance=gallery.getBoundingClientRect().top-header.current.querySelector('.bar').offsetHeight+travel
     const t0=performance.now()
     const advance=now=>{
       if(controller.signal.aborted)return
-      const t=Math.min(1,Math.max(0,(now-t0)/720))
+      const t=Math.min(1,Math.max(0,(now-t0)/960))
       window.scrollTo({top:start+distance*t*t*(3-2*t),behavior:'instant'})
       if(t<1)requestAnimationFrame(advance)
       else controller.abort()

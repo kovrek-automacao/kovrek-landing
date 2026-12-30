@@ -21,6 +21,35 @@ async function exercise(browser,width,height){
     assert(await cards.nth(i).locator('img').evaluate(img=>img.naturalWidth>0))
   }
   await p.waitForFunction(()=>!document.documentElement.classList.contains('wave-intro'),null,{timeout:14000})
+  const stage=get('.show-stage')
+  await p.evaluate(()=>document.fonts.ready)
+  await p.waitForFunction(()=>document.querySelector('.show-stage[data-expanded]')?.style.getPropertyValue('--closed')==='0')
+  const [end,travel]=await stage.evaluate(el=>[scrollY,el.parentElement.offsetHeight-el.offsetHeight])
+  const seek=async y=>{
+    await p.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),y)
+    await stage.evaluate(async el=>{
+      const next=()=>new Promise(requestAnimationFrame)
+      await next()
+      await next()
+      let value
+      do{
+        value=el.style.getPropertyValue('--closed')
+        await next()
+      }while(value!==el.style.getPropertyValue('--closed'))
+    })
+    return get('.show-frame').boundingBox()
+  }
+  if(travel){
+    const full=await get('.show-frame').boundingBox()
+    const start=await seek(end-travel)
+    const middle=await seek(end-travel*.55)
+    assert(start.width<middle.width && middle.width<full.width && start.height<full.height*.9,
+      JSON.stringify({width,end,travel,start,middle,full}))
+    assert(Math.abs((await stage.boundingBox()).y-(await get('header .bar').boundingBox()).height)<2)
+    const reverse=await seek(end-travel)
+    assert(Math.abs(reverse.width-start.width)<2,JSON.stringify({width,start,middle,reverse}))
+    await seek(end)
+  }
   await get('.lights').click()
   assert.equal(await get('.lights').getAttribute('aria-checked'),'true')
   const original=await bounds(0)
@@ -46,7 +75,7 @@ async function exercise(browser,width,height){
     await p.mouse.move(x,y)
     await settled(0)
     await p.mouse.wheel(0,-Math.ceil(original.height*.9))
-    await settled(-1)
+    await p.waitForFunction(()=>!document.querySelector(".show-stage[data-expanded]"))
     await p.mouse.wheel(0,Math.ceil(original.height*.9))
     for(let i=0;i<4;i++){
       if(i){
@@ -68,13 +97,14 @@ async function exercise(browser,width,height){
     await settled(-1)
     for(let i=0;i<4;i++)assert(Math.abs((await bounds(i)).width-original.width)<1)
   }
-  await get('#pause').click()
+  const pause=await get('#pause').boundingBox()
+  await p.mouse.click(pause.x+10,pause.y+10)
   await p.waitForTimeout(100)
-  if(!mobile)await cards.first().hover()
+  if(!mobile)await p.mouse.move(original.x+20,original.y+50)
   assert(await get('.show-stage').evaluate(e=>e.getAnimations({subtree:true}).length===0))
   assert.equal((await bounds(0)).width,original.width)
   assert((await get('.show-stage').boundingBox()).y>=0)
-  await get('#pause').click()
+  await p.mouse.click(pause.x+10,pause.y+10)
   for(const [i,dest] of ['imobiliarias','clinicas','energia','contato'].entries()){
     await get('.lights').focus()
     await p.keyboard.press('Tab')

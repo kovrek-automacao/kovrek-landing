@@ -77,7 +77,7 @@ fs.mkdirSync(dir,{recursive:true})
    assert(await get('#moment-'+i).isHidden())
   }
   await nav(0)
-  await p.waitForFunction(()=>Math.abs(document.querySelector('#automacoes').getBoundingClientRect().top-document.querySelector('header .bar').offsetHeight)<2)
+  await p.waitForFunction(()=>document.querySelector('.show-stage[data-expanded]') && Math.abs(document.querySelector('.show-stage').getBoundingClientRect().top-document.querySelector('header .bar').offsetHeight)<2)
   await shot('automacoes')
   await get('.lights').click()
   await shot('noite')

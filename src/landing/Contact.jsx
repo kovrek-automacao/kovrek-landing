@@ -64,6 +64,7 @@ export function Contact({preset}) {
   const [sent, setSent] = useState(false)
   const form = useRef(null)
   const changed = useRef(false)
+  const editedProblem = useRef(false)
   const [suggestion,setSuggestion] = useState(null)
   const submission = useRef(null)
   const request = useRef(null)
@@ -81,8 +82,11 @@ export function Contact({preset}) {
 
   useLayoutEffect(() => {
     if (!preset || request.current || sent) return
-    if (changed.current) setSuggestion(preset)
-    else setFields(old => ({...old, ...preset}))
+    // Preserva o relato digitado mesmo quando o visitante troca de demonstração.
+    const {dor = '', ...sector} = preset
+    const next = editedProblem.current ? sector : {...sector, dor}
+    if (changed.current) setSuggestion(next)
+    else setFields(old => ({...old, ...next}))
     setStep(0)
     setSlide(null)
     setEditing(false)
@@ -122,6 +126,7 @@ export function Contact({preset}) {
     function update(event) {
       clear()
       if (id === 'ramo' || id === 'area') changed.current = true
+      if (id === 'dor') editedProblem.current = true
       const value = event.currentTarget.value
       setFields(old => ({...old, [id]:value, ...(id === 'canal' ? {resposta:''} : {})}))
     }

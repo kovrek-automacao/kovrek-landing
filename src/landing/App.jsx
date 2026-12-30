@@ -3,6 +3,7 @@ import {Artwork} from './Artwork'
 import {Header, Overview, Film, FAQ, Footer} from './Page'
 import {Hero} from './Hero'
 import {Showcase} from './Showcase'
+import {AutomationLab} from './AutomationLab'
 import {Method} from './Method'
 import {Sectors} from './Sectors'
 import {Contact} from './Contact'
@@ -41,6 +42,7 @@ export function App() {
     <main id="principal">
       <Hero motion={motion} />
       <Showcase motion={motion} />
+      <AutomationLab motion={motion} onContact={setPreset} />
       <Overview />
       <Film />
       <Method motion={motion} />

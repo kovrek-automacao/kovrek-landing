@@ -18,22 +18,45 @@ export function useScrollExpand(root,rail,motion){
     const cards = [...strip.children]
     const header = document.querySelector('header .bar')
     let raf=0,visible=true,positions=[],active=0,target=null
+    let start=0,travel=0,progress=1,previous=0,snap=true
+    // Compensar a mudança de altura ao pausar evita deslocar a leitura.
+    const before=section.getBoundingClientRect()
+    const offset=header.offsetHeight
+    section.toggleAttribute('data-track',motion)
+    const delta=section.offsetHeight-before.height
+    if(Math.abs(delta)>1 && before.top<=offset+1){
+      const shift=delta>0 ? delta : Math.max(delta,before.top-offset)
+      window.scrollTo({top:window.scrollY+shift,behavior:'instant'})
+    }
+    let previewing=false
     const set=(key,value)=>stage.style.setProperty(key,value)
     const nearest=(arr,x)=>arr.reduce((best,v,i)=>Math.abs(v-x)<Math.abs(arr[best]-x)?i:best,0)
-    function paint(){
+    function paint(now){
       raf=0
       if(!visible)return
       const top = section.getBoundingClientRect().top-header.offsetHeight
-      const entry = motion ? smooth(innerHeight*.77,innerHeight*.06,top) : 1
-      // Time the opening to the photos, even when the headline wraps.
-      const horizon=innerHeight-header.offsetHeight
-      const y=frame.getBoundingClientRect().top-header.offsetHeight
-      const reveal=motion ? smooth(horizon,Math.min(horizon*.76,Math.max(frame.offsetTop,horizon*.5)),y) : 1
-      set('--inset',((1-reveal)*(positions.length?16:26))+'%')
-      set('--crop-top',(-18*smooth(.6,1,reveal))+'%')
-      set('--radius',((1-reveal)*52)+'px')
-      set('--lens',1+(1-reveal)*.22)
-      set('--lift',(-(1-entry)*18)+'px')
+      // O progresso é da seção inteira. O palco fica fixo enquanto a janela
+      // abre, portanto medir a própria moldura criaria realimentação.
+      const goal=motion && !previewing ? clamp((start-top)/(start+travel)) : 1
+      const dt=previous ? Math.min(64,now-previous) : 16
+      previous=now
+      if(snap || Math.abs(goal-progress)<.001)progress=goal
+      else {
+        progress+=(goal-progress)*(1-Math.exp(-dt/65))
+        queue()
+      }
+      snap=false
+      const closed=1-smooth(0,.96,progress)
+      const release=smooth(.57,.88,progress)
+      set('--closed',closed)
+      set('--crop-x',(closed*17-release*8)+'%')
+      set('--crop-y',(-18*release)+'%')
+      set('--lens',1+closed*.36)
+      const readable=progress>=.72
+      set('--details',readable ? 1 : 0)
+      set('--controls',readable ? 'auto' : 'none')
+      set('--hint',travel && !readable ? 1 : 0)
+      stage.toggleAttribute('data-expanded',progress>=.83)
       set('--drift',motion ? (42-118*clamp((innerHeight-top)/(innerHeight+section.offsetHeight)))+'px' : '0px')
       if(positions.length){
         set('--progress',(clamp(strip.scrollLeft/positions.at(-1))*75)+'%')
@@ -46,6 +69,11 @@ export function useScrollExpand(root,rail,motion){
     }
 
     function measure(){
+      const room=innerHeight-header.offsetHeight
+      travel=section.offsetHeight-stage.offsetHeight
+      start=Math.max(1,room-frame.offsetTop-frame.offsetHeight*.22)
+      if(!travel)start=Math.max(1,room-frame.offsetTop)
+      snap=true
       const max=strip.scrollWidth-strip.clientWidth
       positions=[]
       if(max>2 && getComputedStyle(strip).overflowX==='auto'){
@@ -65,7 +93,24 @@ export function useScrollExpand(root,rail,motion){
       const behavior=motion&&!instant?'smooth':'instant'
       strip.scrollTo({left:positions[i],behavior})
     }
+    // Uma intenção de explorar a foto também abre a faixa. A roda do
+    // mouse volta a controlar a expansão sem alterar a rolagem nativa.
+    function releasePreview(){
+      previewing=false
+      queue()
+    }
+    function preview(){
+      if(motion && !previewing && progress<.96){
+        previewing=true
+        queue()
+      }
+    }
+    function browse(){
+      preview()
+      queue()
+    }
     controls.current={
+      preview,
       by(delta){
         const n=positions.length
         if(!n)return
@@ -80,6 +125,7 @@ export function useScrollExpand(root,rail,motion){
     }
     const observer=new IntersectionObserver(([entry])=>{
       visible=entry.isIntersecting
+      snap=true
       queue()
     },{rootMargin:'160px'})
     observer.observe(section)
@@ -90,17 +136,22 @@ export function useScrollExpand(root,rail,motion){
     const resize=new ResizeObserver(measure)
     for(const el of [stage,section,frame,strip,header])resize.observe(el)
     measure()
-    window.addEventListener('scroll',queue,{passive:true})
-    strip.addEventListener('scroll',queue,{passive:true})
+    window.addEventListener('resize',measure)
+    frame.addEventListener('pointerleave',releasePreview)
+    window.addEventListener('scroll',releasePreview,{passive:true})
+    strip.addEventListener('scroll',browse,{passive:true})
     return ()=>{
       cancelAnimationFrame(raf)
       controls.current=null
       resize.disconnect()
       observer.disconnect()
       entrances.disconnect()
-      window.removeEventListener('scroll',queue)
-      strip.removeEventListener('scroll',queue)
+      window.removeEventListener('resize',measure)
+      frame.removeEventListener('pointerleave',releasePreview)
+      window.removeEventListener('scroll',releasePreview)
+      strip.removeEventListener('scroll',browse)
       stage.removeAttribute('style')
+      stage.removeAttribute('data-expanded')
     }
   },[motion,root,rail])
   return controls
