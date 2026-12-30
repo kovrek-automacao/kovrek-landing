@@ -20,7 +20,7 @@ async function exercise(browser,width,height){
     assert(b.x>=-1 && b.x+b.width<=width+1,JSON.stringify({width,i,b}))
     assert(await cards.nth(i).locator('img').evaluate(img=>img.naturalWidth>0))
   }
-  await p.waitForTimeout(350)
+  await p.waitForFunction(()=>!document.documentElement.classList.contains('wave-intro'),null,{timeout:14000})
   await get('.lights').click()
   assert.equal(await get('.lights').getAttribute('aria-checked'),'true')
   const original=await bounds(0)
@@ -49,8 +49,13 @@ async function exercise(browser,width,height){
     await settled(-1)
     await p.mouse.wheel(0,Math.ceil(original.height*.9))
     for(let i=0;i<4;i++){
-      if(i)await cards.nth(i).hover()
+      if(i){
+        // locator.hover() can scroll the page before moving the mouse.
+        const b=await bounds(i)
+        await p.mouse.move(b.x+b.width/2,b.y+b.height/2)
+      }
       await settled(i)
+      assert(Math.abs((await get('.show-stage').boundingBox()).y-(await get('header .bar').boundingBox()).height)<2)
       let right=0
       for(let j=0;j<4;j++){
         const b=await bounds(j)
