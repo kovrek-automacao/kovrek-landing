@@ -17,7 +17,7 @@ export function Header({motion, toggle}) {
 
   useViewport(useCallback(() => {
     const threshold = innerHeight * .32
-    const reached = id => document.getElementById(id).getBoundingClientRect().top <= threshold
+    const reached = id => document.getElementById(id)?.getBoundingClientRect().top <= threshold
     setCurrent(reached('contato') ? -1 : links.findLastIndex(([id]) => reached(id)))
     header.current.classList.toggle('raised', scrollY > 16)
     const max = Math.max(1, document.documentElement.scrollHeight - innerHeight)
@@ -39,7 +39,7 @@ export function Header({motion, toggle}) {
     return () => events.forEach(name => document.removeEventListener(name, dismiss))
   }, [open])
 
-  return <header ref={header}>
+  return <header className="wave-nav" ref={header}>
     <div className="wrap bar">
       <Brand />
       <nav id="nav" style={{"--active":Math.max(0,current)}} aria-label="Principal" ref={nav} className={open ? 'open' : ''}>
@@ -47,12 +47,12 @@ export function Header({motion, toggle}) {
           aria-current={i === current ? 'location' : undefined}
           onClick={() => setOpen(false)}>{text}</a>)}
       </nav>
-      <button type="button" id="pause" onClick={toggle} aria-label={motion ? 'Pausar animações' : 'Ativar animações'}>
+      <button type="button" id="pause" onClick={toggle} title={motion ? 'Pausar animações' : 'Ativar animações'} aria-label={motion ? 'Pausar animações' : 'Ativar animações'}>
         <Icon name={motion ? 'pause' : 'play'} /><span>{motion ? 'Pausar' : 'Ativar'}</span>
       </button>
       <a className="cta small" href="#contato">Conversar <Icon name="up" /></a>
       <button type="button" id="menu" aria-label="Menu" aria-controls="nav" aria-expanded={open}
-        ref={menu} onClick={() => setOpen(!open)}><Icon name={open ? 'close' : 'menu'} /></button>
+        ref={menu} onClick={() => setOpen(!open)}><span/><span/></button>
     </div>
     <div className="progress" ref={progress} aria-hidden="true" />
   </header>

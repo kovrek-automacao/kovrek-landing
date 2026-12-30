@@ -4,21 +4,25 @@ export function useMotion() {
   const [motion, setMotion] = useState(false)
   useLayoutEffect(() => {
     const media = matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => setMotion(!media.matches)
+    const sync = () => setMotion(!media.matches && !navigator.connection?.saveData)
     sync()
-    if (!media.matches) document.documentElement.classList.add('intro')
-    const title = document.querySelector('#headline em')
-    const finish = () => document.documentElement.classList.remove('intro')
-    title.addEventListener('animationend', finish, {once:true})
+    const root = document.documentElement
+    if (!media.matches && !navigator.connection?.saveData) root.classList.add("wave-intro")
+    const stop = () => root.classList.remove("wave-intro")
+    const last = document.querySelector(".wave-step:last-child")
+    last?.addEventListener("animationend", stop, {once:true})
+    const timer = setTimeout(stop, 10000)
     media.addEventListener('change', sync)
     return () => {
-      finish()
-      title.removeEventListener('animationend', finish)
+      last?.removeEventListener("animationend", stop)
+      clearTimeout(timer)
+      stop()
       media.removeEventListener('change', sync)
     }
   }, [])
   useLayoutEffect(() => {
     const root = document.documentElement
+    root.classList.remove('pre-hero')
     root.classList.toggle('motion', motion)
     if (!motion) {
       // A media query can change while the pointer is leaving a control.
@@ -27,7 +31,7 @@ export function useMotion() {
     return () => root.classList.remove('motion')
   }, [motion])
   return [motion, () => {
-    document.documentElement.classList.remove('intro')
+    document.documentElement.classList.remove("wave-intro")
     setMotion(value => !value)
   }]
 }

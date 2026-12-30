@@ -1,74 +1,91 @@
-import {useLayoutEffect, useRef, useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
 import {Icon} from './Artwork'
 
-const scenes = [
-  ['O pedido chega','chat','Posso visitar o imóvel?'],
-  ['A regra organiza','map','Há um corretor responsável?'],
-  ['A equipe decide','team','Vamos escolher quem atende.']
+const moments = [
+  ['chat','O pedido chega','Posso visitar o imóvel?'],
+  ['map','A regra organiza','Há um corretor responsável?'],
+  ['team','A equipe confirma','Vamos escolher quem atende.']
 ]
 
-export function Hero({motion}) {
-  const [position, setPosition] = useState(0)
-  const index = (position % scenes.length + scenes.length) % scenes.length
-  const hero = useRef(null)
-  const glass = useRef(null)
-  const piece = useRef(null)
-  const current = useRef(null)
-  const [started,setStarted] = useState(false)
-  const [caption,icon,text] = scenes[index]
-
-  useLayoutEffect(() => {
-    if (!started) return
-    const canvas = glass.current
-    let cancelled = false
-    const fallback = () => canvas.classList.remove('ready')
-    if (navigator.connection?.saveData) return
-    import('./Matter').then(({sculpture}) => {
-      if (cancelled) return
-      piece.current = sculpture(canvas,hero.current)
-      if (!piece.current) return
-      piece.current.update(...current.current)
-      canvas.classList.add('ready')
-    }).catch(fallback)
-    canvas.addEventListener('webglcontextlost',fallback)
-    return () => {
-      cancelled = true
-      canvas.removeEventListener('webglcontextlost',fallback)
-      piece.current?.dispose()
+// The sample embeds its media. The landing requests only one resolution, on demand.
+function Wave({motion, clip, poster, first}) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const video = ref.current
+    if (!motion) return
+    let visible = false
+    const sync = () => {
+      if (document.hidden || !visible) return video.pause()
+      if (!video.hasAttribute('src')) {
+        video.src = clip || (innerWidth <= 600 ? 'assets/onda-mobile.mp4' : innerWidth > 1440 ? 'assets/onda-kovrek.mp4' : 'assets/onda-compacta.mp4')
+      }
+      video.muted = true
+      video.play().catch(() => {}) // Some devices permit only the poster in low-power mode.
     }
-  }, [started])
-  useLayoutEffect(() => {
-    if (motion) setStarted(true)
-    current.current = [index,motion]
-    piece.current?.update(index,motion)
-  }, [index,motion])
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      sync()
+    })
+    observer.observe(video)
+    document.addEventListener('visibilitychange',sync)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange',sync)
+      video.pause()
+    }
+  },[motion,clip])
+  return <div className="wave-art" aria-hidden="true">
+    <picture>
+      <source media="(prefers-reduced-motion: no-preference)" srcSet={first || 'assets/onda-inicio.webp'} />
+      <img src={poster || 'assets/onda-kovrek.webp'} alt="" fetchPriority="high" />
+    </picture>
+    <video ref={ref} muted loop playsInline disablePictureInPicture preload="none"
+      tabIndex={-1} onPlaying={e=>e.currentTarget.classList.add('playing')}
+      onError={e=>e.currentTarget.classList.remove('playing')} />
+  </div>
+}
 
-  return (
-    <section className="hero" aria-labelledby="headline" ref={hero}>
-      <div className="slats" aria-hidden="true">
-        {Array.from({length: 26}, (_, i) => <i key={i} />)}
+function Example() {
+  const [open,setOpen] = useState(-1)
+  const group = useRef(null)
+  useEffect(() => {
+    if (open < 0) return
+    function dismiss(event) {
+      if (event.type === 'keydown' ? event.key === 'Escape' : !group.current.contains(event.target)) setOpen(-1)
+    }
+    const events = ['pointerdown','focusin','keydown']
+    events.forEach(name => document.addEventListener(name,dismiss))
+    return () => events.forEach(name => document.removeEventListener(name,dismiss))
+  },[open])
+  return <div ref={group} className="wave-steps" role="group" aria-label="Exemplo de um pedido de visita em três momentos">
+    {moments.map(([icon,caption,message],i) => <div key={icon} className="wave-step">
+      <button type="button" aria-expanded={i===open} aria-controls={'moment-'+i}
+        onClick={()=>setOpen(i===open ? -1 : i)}>
+        <Icon name={icon}/><span>{caption}</span><span className="wave-plus" aria-hidden="true">+</span>
+      </button>
+      <aside id={'moment-'+i} hidden={i!==open}>
+        <strong>{caption}</strong>
+        <p>{message}</p>
+      </aside>
+    </div>)}
+  </div>
+}
+
+export function Hero({motion, clip, poster, first}) {
+  return <section className="hero wave" aria-labelledby="headline">
+    <Wave motion={motion} clip={clip} poster={poster} first={first} />
+    <div className="wave-copy">
+      <p className="wave-badge">
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path d="M10 0C11.7 8 12 8.3 20 10C12 11.7 11.7 12 10 20C8.3 12 8 11.7 0 10C8 8.3 8.3 8 10 0Z"/></svg>
+        Consultoria e automação sob medida
+      </p>
+      <h1 id="headline"><span><b>O trabalho <em>flui.</em></b></span>{' '}<span><b>Você decide.</b></span></h1>
+      <p className="wave-lede">A Kovrek transforma o trabalho repetitivo em automações sob medida. Sua equipe cuida das exceções e decide o próximo passo.</p>
+      <div className="wave-actions">
+        <a href="#setores">Testar exemplos <Icon name="arrow"/></a>
+        <a href="#contato">Conte seu desafio <Icon name="up"/></a>
       </div>
-      <div className="wrap front">
-        <div className="offer">
-         <p className="kicker"><Icon name="fold" /> Consultoria e automação sob medida</p>
-         <h1 id="headline"><span>O trabalho flui.</span> <em>Você decide.</em></h1>
-         <p>A Kovrek transforma o trabalho repetitivo em automações sob medida. Sua equipe cuida das exceções e decide o próximo passo.</p>
-         <div className="actions"><a className="cta" href="#contato">Conte seu desafio <Icon name="up" /></a><a className="line" href="#setores">Testar exemplos <Icon name="arrow" /></a></div>
-        </div>
-        <figure aria-label="Um pedido de visita em três momentos">
-          <canvas ref={glass} id="glass" aria-hidden="true" />
-          <img className="still" src={`assets/materia-${index}.webp`} fetchPriority="high" width="1040" height="1040" alt="" />
-          <figcaption key={index} className="dispatch"><Icon name={icon} /><span>{text}</span></figcaption>
-        </figure>
-        <div className="edge">
-          <a href="#visao"><Icon name="down" /> Explorar</a>
-          <div className="scenes">
-            <span aria-live="polite"><b>0{index+1}</b> <i /> <span>{caption}<span className="sr">. {text}</span></span></span>
-            <button aria-label="Forma anterior" onClick={() => setPosition(p => p-1)}><Icon name="arrow" /></button>
-            <button aria-label="Próxima forma" onClick={() => setPosition(p => p+1)}><Icon name="arrow" /></button>
-          </div>
-        </div>
-      </div>
-    </section>
-  )
+    </div>
+    <Example />
+  </section>
 }
