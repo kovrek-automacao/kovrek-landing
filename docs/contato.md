@@ -1,10 +1,12 @@
 # Conversa guiada da Kovrek
 
-## O que está publicado
+## Relato na prévia local
 
 A página reúne a dificuldade, o ramo e a área afetada. O nome da empresa, a frequência, o objetivo e as dúvidas são opcionais. Quem trabalha por conta própria também pode responder. A pessoa pode marcar várias dificuldades ou escrever o relato livremente, revisar as respostas e editar cada etapa.
 
-Com `endpoint` vazio em [site/contato.js](../site/contato.js), o formulário não pede nome pessoal nem dados para retorno. Não há transmissão de respostas nem armazenamento local pelo código. O botão **Enviar** fica desabilitado com aviso desde a primeira etapa. **Baixar resumo** gera um arquivo de texto no dispositivo.
+Com `endpoint` vazio em [site/contato.js](../site/contato.js), o formulário não pede nome pessoal nem dados para retorno. O formulário não transmite nada enquanto é preenchido. Sem destino configurado, há um aviso desde a primeira etapa e a revisão oferece **Copiar resumo** e **Baixar resumo**. O CTA de cada demonstração preenche o ramo e a área, que podem ser alterados na segunda etapa.
+
+Para um canal direto sem servidor, preencha `whatsapp` (número comercial público, somente dígitos com DDI e DDD) ou `email` em [site/contato.js](../site/contato.js). O WhatsApp tem prioridade. O link aparece no início da seção e na revisão. Na prévia, o canal comercial informado está configurado. O link inicial não contém respostas. O link de revisão inclui o texto codificado na URL do WhatsApp quando a URL tem até 1900 caracteres. A interface avisa sobre o histórico do navegador. Para relatos maiores, pede a cópia manual, sem cortar o texto. A pessoa confirma o envio no WhatsApp. Se já editou o ramo ou a área, ela escolhe se quer substituí-los ao voltar de uma demonstração. O endpoint HTTPS, se informado, substitui essa modalidade.
 
 ## Como habilitar os dois canais
 

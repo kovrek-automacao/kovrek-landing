@@ -1,8 +1,26 @@
 # Landing Kovrek
 
-A página em `site/` é estática. Execute `npm run preview` na raiz para servir essa pasta por HTTP em [localhost](http://127.0.0.1:4327/), com suporte a intervalos de bytes para o vídeo.
+A landing React é pré-renderizada em `site/`. Após editar os componentes, execute `npm run build`. Execute `npm run preview` na raiz para servir essa pasta por HTTP em [localhost](http://127.0.0.1:4327/), com suporte a intervalos de bytes para o vídeo.
 
-## Onde editar
+## A matéria do fluxo
+
+- A árvore React começa em `src/landing/App.jsx`. O build renderiza a mesma árvore que `main.jsx` hidrata no navegador. Edite metadados em `template.html`. Mantenha caminhos relativos para o subdiretório do GitHub Pages.
+- Em `src/landing/`, a marca e os símbolos ficam em `Artwork.jsx`, a abertura em `Hero.jsx`, o método em `Method.jsx` e as demonstrações em `Sectors.jsx`. O cabeçalho, a comparação, o filme, a FAQ e o rodapé ficam em `Page.jsx`.
+- O Vite empacota o cliente e preserva os demais recursos de `site/assets/`. A base visual fica em `site/dobra.css`, a abertura em `site/materia.css` e as seções seguintes em `site/chapters.css`.
+- Em `src/landing/Matter.js`, uma superfície paramétrica em WebGL 2 se reorganiza em três formas. O relógio cessa fora da abertura, com aba oculta ou pausa. A cena limita a resolução a 600 px em telas compactas e a 1200 px nas demais. Imagens WebP das três poses atendem a economia de dados e a falta de WebGL.
+- `sequence.js` carrega GSAP e ScrollTrigger com a animação ativa. Usa a rolagem nativa e desfaz as transformações ao pausar. O filme mantém MP4 e VTT originais e usa pôster WebP responsivo.
+- `hooks.js` centraliza o movimento e os atalhos. A seleção do setor passa pelo estado de `App.jsx` até `Contact.jsx`. `report.js` reúne validação, geração do resumo e envio. Confira o [guia de contato](contato.md) antes de configurar um destino.
+- O evento local `kovrek:acao` sinaliza cliques em contato, CTA de setor, canal direto e abertura do resumo. O campo `detail` contém somente o nome da ação. Nenhuma ferramenta de análise externa é carregada. Abrir uma conversa não confirma o envio da mensagem.
+- As decisões e referências estão no [mapeamento](../MAPEAMENTO.md). A página não importa o pacote 3D antigo. Preserve o aviso em `site/assets/react-bits-LICENSE.txt`.
+- Para os testes de interface, use um ambiente com Playwright resolvível pelo Node e `CHROME_PATH` apontando para o executável do Chrome. Com a prévia ativa, rode `node tools/dobra.cjs` e `node tools/contato.cjs`. O teste de servidor `node tools/relatos.mjs` é independente. As capturas ficam em `review/`.
+
+---
+
+## Arquivo da versão anterior com o nó de vidro
+
+As instruções abaixo documentam a versão anterior e os seus testes. O HTML novo não usa esses módulos.
+
+### Onde editar
 
 - `site/index.html` contém os textos, os links e os símbolos SVG. Os 16 pares de problema e ícone ficam em `bottlenecks`, em `site/app.js`.
 - `site/app.js` coordena rolagem, pausa, movimento reduzido e a troca de problema. Cada giro (`turnMs`) mostra dois cartões consecutivos, com duração individual de `cardMs`. A chave de cada ícone é a referência ao símbolo SVG.

@@ -10,7 +10,7 @@ const long='\n<em>Rascunho</em> & dúvidas — '.repeat(1800)
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium',args:['--no-sandbox','--disable-webgl']})
  const results=[]
- for(const [width,height,online] of [[375,812,false],[1366,820,false],[375,812,true],[320,568,false],[820,680,false]]){
+ for(const [width,height,online] of [[390,844,false],[375,812,false],[1366,820,false],[375,812,true],[320,568,false],[820,680,false]]){
   const errors=[],calls=[],mobile=width<=800
   const p=await b.newPage({viewport:{width,height},hasTouch:mobile,isMobile:mobile,
     reducedMotion:online||width===820?'reduce':'no-preference'})
@@ -55,7 +55,7 @@ const long='\n<em>Rascunho</em> & dúvidas — '.repeat(1800)
    if([375,1366].includes(width))await p.screenshot({path:path+'-passo'+(stage+1)+'.jpg',quality:93})
    return info.min
   }
-  await p.waitForFunction(()=>!run||previousPose===388)
+  await p.evaluate(()=>document.fonts.ready)
   const sizes=[await check(0)]
   await next()
   assert(await loc('#dor').evaluate(e=>document.activeElement===e&&e.getAttribute('aria-invalid')==='true'))
@@ -97,11 +97,11 @@ const long='\n<em>Rascunho</em> & dúvidas — '.repeat(1800)
   await next()
   sizes.push(await check(3))
   assert.equal(await loc('#avancar').innerText(),'Enviar')
-  assert.equal(await loc('#avancar').isDisabled(),!online)
+  assert.equal(await loc('#avancar').isVisible(),online)
   assert.equal(await loc('#resumo em').count(),0)
   assert((await loc('#resumo').textContent()).includes((story+extra).trim()))
   if([375,1366].includes(width)){
-   await loc('#avancar').scrollIntoViewIfNeeded()
+   await loc('#baixar').scrollIntoViewIfNeeded()
    await p.screenshot({path:path+'-resumo.jpg',quality:93})
   }
   await click('#resumo section:nth-child(2) button')
@@ -114,12 +114,21 @@ const long='\n<em>Rascunho</em> & dúvidas — '.repeat(1800)
   const text=fs.readFileSync(await (await download).path(),'utf8')
   assert(text.includes((story+extra).trim())&&text.includes('Repetir tarefas, Cobrar respostas')&&text.includes('Posso conferir'))
   assert.equal(calls.length,0)
+  if (!online) {
+   const channel=await p.evaluate(()=>window.contatoKovrek.whatsapp)
+   if (channel) {
+    const target=new URL(await loc('#whatsapp').getAttribute('href'))
+    assert.equal(target.origin+target.pathname,'https://wa.me/'+channel)
+    assert.equal(target.searchParams.get('text'),extra?null:text)
+    assert.equal(await loc('footer a[href^="https://wa.me/"]').getAttribute('href'),'https://wa.me/'+channel)
+   }
+  }
   if(online){
    await next()
-   await p.waitForFunction(()=>document.querySelector('[role=status]').textContent.includes('ainda não confirmou'))
+   await p.waitForFunction(()=>document.querySelector('.form [role=status]').textContent.includes('ainda não confirmou'))
    assert(await loc('#avancar').isEnabled())
    await next()
-   await p.waitForFunction(()=>document.querySelector('[role=status]').textContent.includes('Relato enviado'))
+   await p.waitForFunction(()=>document.querySelector('.form [role=status]').textContent.includes('Relato enviado'))
    assert(await loc('#avancar').isDisabled())
    assert.equal(calls.length,2)
    assert.deepEqual(calls[0],calls[1])

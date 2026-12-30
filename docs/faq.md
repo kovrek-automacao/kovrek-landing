@@ -2,7 +2,11 @@
 
 A Kovrek atende pessoas físicas e jurídicas de qualquer setor, inclusive quem trabalha por conta própria. Imobiliárias, clínicas e empresas de energia solar são exemplos de aplicação. O ponto de partida é o gargalo de um processo interno. Cada automação é feita sob medida, com valor sob consulta.
 
-## Percurso de leitura
+## A dobra que decide
+
+Edite os cinco blocos nativos `details` em `#faq` no componente `FAQ` de `src/landing/Page.jsx` e execute `npm run build`. O primeiro começa aberto. Teclas de seta, Home e End movem o foco entre os títulos, Enter e espaço alternam a resposta. A abertura não fecha as demais. O link para o relato permanece no início da seção.
+
+## Arquivo do percurso de leitura anterior
 
 - Logo após os três exemplos, o horizonte do sol se enrola e vira o ponto da interrogação. Os arcos formam o gancho. A lista acompanha a rolagem nativa. No desktop, a arte fica à esquerda enquanto as respostas abertas ocupam mais de uma tela. No celular, os fios se recolhem na margem para não cobrir a leitura.
 - A primeira resposta começa aberta para esclarecer quem pode contratar. As demais ajudam a identificar tarefas repetitivas, explicar um caso, escolher o que precisa de aprovação e entender o orçamento. Cada resposta pode ficar aberta para comparação.
