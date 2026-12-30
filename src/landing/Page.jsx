@@ -4,7 +4,7 @@ import {Brand, Icon} from './Artwork'
 import {navigateGroup, useViewport} from './hooks'
 
 const links = [
-  ['visao','A Kovrek'], ['processo','Método'], ['setores','Setores'], ['faq','Dúvidas']
+  ['automacoes','Automações'], ['visao','A Kovrek'], ['processo','Método'], ['setores','Setores'], ['faq','Dúvidas']
 ]
 
 export function Header({motion, toggle}) {
@@ -39,13 +39,45 @@ export function Header({motion, toggle}) {
     return () => events.forEach(name => document.removeEventListener(name, dismiss))
   }, [open])
 
+  const scrollController = useRef(null)
+  useLayoutEffect(()=>()=>scrollController.current?.abort(),[motion])
+
+  function follow(event,id) {
+    setOpen(false)
+    if(id!=='automacoes' || !motion || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)return
+    const gallery=document.getElementById(id)
+    if(!gallery)return
+    event.preventDefault()
+    if(location.hash!=='#automacoes')history.pushState(null,'','#automacoes')
+    gallery.focus({preventScroll:true})
+    // The browser can skip smooth scrolling even after an explicit opt-in.
+    // Animate this link only, and yield immediately to manual navigation.
+    scrollController.current?.abort()
+    const controller=new AbortController()
+    scrollController.current=controller
+    const start=window.scrollY
+    const distance=gallery.getBoundingClientRect().top-header.current.querySelector('.bar').offsetHeight
+    const t0=performance.now()
+    const advance=now=>{
+      if(controller.signal.aborted)return
+      const t=Math.min(1,Math.max(0,(now-t0)/720))
+      window.scrollTo({top:start+distance*t*t*(3-2*t),behavior:'instant'})
+      if(t<1)requestAnimationFrame(advance)
+      else controller.abort()
+    }
+    for(const name of ['wheel','pointerdown','touchstart','keydown','popstate','resize']){
+      window.addEventListener(name,()=>controller.abort(),{passive:true,signal:controller.signal})
+    }
+    requestAnimationFrame(advance)
+  }
+
   return <header className="wave-nav" ref={header}>
     <div className="wrap bar">
       <Brand />
       <nav id="nav" style={{"--active":Math.max(0,current)}} aria-label="Principal" ref={nav} className={open ? 'open' : ''}>
         {links.map(([id, text], i) => <a key={id} href={'#'+id}
           aria-current={i === current ? 'location' : undefined}
-          onClick={() => setOpen(false)}>{text}</a>)}
+          onClick={event=>follow(event,id)}>{text}</a>)}
       </nav>
       <button type="button" id="pause" onClick={toggle} title={motion ? 'Pausar animações' : 'Ativar animações'} aria-label={motion ? 'Pausar animações' : 'Ativar animações'}>
         <Icon name={motion ? 'pause' : 'play'} /><span>{motion ? 'Pausar' : 'Ativar'}</span>

@@ -36,7 +36,7 @@ fs.mkdirSync(dir,{recursive:true})
     const nodes=[...document.querySelectorAll('button,a,input,textarea,select,summary,p,h1,h2,h3,.scene,.form,.bar,.actions,.relay,.demo,.wrap')]
     return nodes.filter(e=>e.offsetHeight&&(
      (e.matches('button,a,input,textarea,select,summary')&&(e.offsetHeight<44||e.offsetWidth<44))||
-     e.getBoundingClientRect().left < -1||e.getBoundingClientRect().right>innerWidth+1||
+     (!e.closest('.show-rail')&&(e.getBoundingClientRect().left < -1||e.getBoundingClientRect().right>innerWidth+1))||
      (e.matches('.form,.scene,input,textarea,select,p,h2,h3')&&e.scrollWidth>e.clientWidth+2)
     )).map(e=>[e.id||e.className||e.tagName,e.offsetWidth,e.scrollWidth,e.innerText?.slice(0,14)])
    })
@@ -76,13 +76,19 @@ fs.mkdirSync(dir,{recursive:true})
    await p.keyboard.press('Escape')
    assert(await get('#moment-'+i).isHidden())
   }
-  await nav(0);await shot('visao')
+  await nav(0)
+  await p.waitForFunction(()=>Math.abs(document.querySelector('#automacoes').getBoundingClientRect().top-document.querySelector('header .bar').offsetHeight)<2)
+  await shot('automacoes')
+  await get('.lights').click()
+  await shot('noite')
+  await get('.lights').click()
+  await nav(1);await shot('visao')
   await click('.compare-text button',1)
   assert.equal(await get('.comparison').getAttribute('data-rule'),'true')
   await click('.compare-text button',0)
   await click('header .brand')
   await click('.wave-actions a');assert.equal(new URL(p.url()).hash,'#setores');await click('header .brand')
-  await click('.wave-actions a',1);assert.equal(new URL(p.url()).hash,'#contato');await nav(0)
+  await click('.wave-actions a',1);assert.equal(new URL(p.url()).hash,'#contato');await nav(1)
   await go('#filme');await shot('film')
   assert(await get('#filme video').evaluate(v=>v.paused))
   await click('.screen button')
@@ -92,7 +98,7 @@ fs.mkdirSync(dir,{recursive:true})
   await get('#filme video').evaluate(v=>{v.textTracks[0].mode='showing';v.currentTime=12})
   await p.waitForFunction(()=>document.querySelector('#filme video').textTracks[0].cues.length>0)
   await shot('player')
-  await nav(1)
+  await nav(2)
   for(let i=0;i<4;i++){
    await click('.method-index [aria-controls]',i)
    assert(await get('#step'+i).isVisible())
@@ -106,7 +112,7 @@ fs.mkdirSync(dir,{recursive:true})
   await get('.switcher button').first().press('End')
   assert(await get('#energia').isVisible())
   for(let i=0;i<3;i++){
-   await nav(2)
+   await nav(3)
    await click('.switcher button',i)
    await click('.demo:visible .reset')
    const controls='.demo:visible .inputs button[aria-pressed]'
@@ -121,7 +127,7 @@ fs.mkdirSync(dir,{recursive:true})
    assert.equal(await get('#ramo').inputValue(),['Imobiliária','Clínica','Energia solar'][i])
    assert(await get('#preselection').isVisible())
   }
-  await nav(3)
+  await nav(4)
   for(let i=0;i<5;i++){
    await click('summary',i)
    if(!i)await get('summary').first().press('Enter')

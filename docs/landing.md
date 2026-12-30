@@ -14,6 +14,21 @@ A landing React é pré-renderizada em `site/`. Após editar os componentes, exe
 - As decisões e referências estão no [mapeamento](../MAPEAMENTO.md). A página não importa o pacote 3D antigo. Preserve o aviso em `site/assets/react-bits-LICENSE.txt`.
 - Para os testes de interface, use um ambiente com Playwright resolvível pelo Node e `CHROME_PATH` apontando para o executável do Chrome. Com a prévia ativa, rode `node tools/dobra.cjs` e `node tools/contato.cjs`. O teste de servidor `node tools/relatos.mjs` é independente. As capturas ficam em `review/`.
 
+### Menu de automações
+
+A seção `#automacoes` fica entre a abertura e a comparação. Em `src/landing/Showcase.jsx` os três primeiros links levam às demonstrações e o quarto abre o contato. As ilustrações de interface são HTML e SVG sobre fotos reais de referência. Nenhum local fotografado é apresentado como cliente. As cores e os estados de iluminação ficam em `site/showcase.css`.
+
+O arquivo `src/landing/useScrollExpand.js` adapta o [Scroll Expand do React Bits](https://reactbits.dev/animations/scroll-expand) com o código fornecido e a licença em `site/assets/react-bits-LICENSE.txt`. A rolagem revela a faixa. O atalho Automações faz a transição em 720 ms e cede ao primeiro gesto manual. Na tela ampla, passar o mouse ou focar pelo teclado aproxima um cartão por vez. Ao sair, o conjunto volta à escala original. Nas telas menores a faixa usa a rolagem horizontal nativa e encaixa cada cartão. Execute `node tools/showcase.cjs` com a prévia local ativa para conferir os atalhos, a navegação e a redução de movimento.
+
+Os símbolos em SVG adaptam as camadas dos [Glass Icons](https://reactbits.dev/components/glass-icons) a pequenos discos coloridos. A galeria compartilha a fonte variável Inter da abertura, com licença em `site/assets/fonts/inter-LICENSE.txt`. A escolha aproxima as proporções das letras da gravação.
+
+As fotos foram obtidas no Unsplash e otimizadas em WebP para uso local, sob a [licença Unsplash](https://unsplash.com/license).
+
+- [Imóvel fotografado por Michael Brown](https://unsplash.com/photos/modern-luxury-home-with-swimming-pools-at-dusk-q6eSeT3euLU)
+- [Consultório fotografado por Kari Bjorn](https://unsplash.com/photos/a-dental-room-with-a-desk-and-chairs-Fdku_oMrDvk)
+- [Sistema fotovoltaico fotografado por Markus Winkler](https://unsplash.com/photos/a-house-with-solar-panels-on-the-roof-VX0ZEZSwqnY)
+- [Escritório fotografado por Caroline Badran](https://unsplash.com/photos/modern-office-space-with-plants-and-artwork-xTmez98cqAM)
+
 ---
 
 ## Arquivo da versão anterior com o nó de vidro

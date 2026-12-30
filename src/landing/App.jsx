@@ -2,6 +2,7 @@ import {useState, useEffect} from 'react'
 import {Artwork} from './Artwork'
 import {Header, Overview, Film, FAQ, Footer} from './Page'
 import {Hero} from './Hero'
+import {Showcase} from './Showcase'
 import {Method} from './Method'
 import {Sectors} from './Sectors'
 import {Contact} from './Contact'
@@ -39,6 +40,7 @@ export function App() {
     <Header motion={motion} toggle={toggle} />
     <main id="principal">
       <Hero motion={motion} />
+      <Showcase motion={motion} />
       <Overview />
       <Film />
       <Method motion={motion} />
