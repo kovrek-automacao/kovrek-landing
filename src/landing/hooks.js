@@ -1,14 +1,14 @@
 import {useEffect, useLayoutEffect, useState} from 'react'
 
-// Local art previews can explicitly opt into full motion on a workstation
-// with reduced Windows effects. Never carry that override into the public site.
-function previewMotion(readQuery=false) {
-  if (!['localhost','127.0.0.1','[::1]'].includes(location.hostname)) return false
-  const mode = readQuery && new URLSearchParams(location.search).get('motion')
+// Respect the operating system until this browser explicitly opts in.
+// The public site and local previews have separate storage origins.
+const motionKey = 'maatup:motion'
+function motionPreference(readQuery=false) {
+  const mode = readQuery ? new URLSearchParams(location.search).get('motion') : null
   try {
-    if (mode==='on') localStorage.setItem('maatup:preview-motion','on')
-    if (mode==='system') localStorage.removeItem('maatup:preview-motion')
-    return localStorage.getItem('maatup:preview-motion')==='on'
+    if (mode==='on') localStorage.setItem(motionKey,'on')
+    if (mode==='system') localStorage.removeItem(motionKey)
+    return localStorage.getItem(motionKey)==='on'
   } catch {
     return mode==='on'
   }
@@ -20,20 +20,20 @@ export function useMotion() {
     const media = matchMedia('(prefers-reduced-motion: reduce)')
     const root = document.documentElement
     const stop = () => root.classList.remove('wave-intro')
-    let preview = previewMotion(true)
+    let optedIn = motionPreference(true)
     const sync = () => {
-      const enabled = !media.matches || preview
+      const enabled = !media.matches || optedIn
       root.classList.toggle('motion', enabled)
       if (!enabled) stop()
       setMotion(enabled)
     }
     const changed = event => {
-      if (event.key==='maatup:preview-motion') {
-        preview = previewMotion()
+      if (event.key===motionKey || event.key===null) {
+        optedIn = motionPreference()
         sync()
       }
     }
-    if (preview || !media.matches) root.classList.add('wave-intro')
+    if (optedIn || !media.matches) root.classList.add('wave-intro')
     sync()
     const last = document.querySelector('.wave-step:last-child')
     last?.addEventListener('animationend', stop, {once:true})
