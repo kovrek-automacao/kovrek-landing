@@ -14,8 +14,8 @@ nav a[aria-current]:after{content:none}
  nav:has([aria-current]):before{opacity:1}
  .motion nav:before{transition:transform .38s var(--ease),opacity .22s}
 }
-.motion .brand .monograma{transform-origin:24px 24px;transition:transform .38s var(--ease)}
-.motion .brand:hover .monograma{transform:rotate(-10deg) scale(1.06)}
+.motion .brand img{transition:transform .38s var(--ease)}
+.motion header .brand:hover img{transform:translateY(-1px)}
 .hero{background:radial-gradient(ellipse 55% 68% at 79% 54%,#ffca95a6,transparent),linear-gradient(178deg,var(--page) 8%,#f8f0e4 80%,var(--page))}
 .hero:after{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(115deg,transparent 46%,#fffcf1b0 55%,#f5b97438 76%,transparent 78%);mask-image:linear-gradient(transparent,#000 30% 70%,transparent)}
 .slats{inset:-50% -8% -40% 12%;transform:skew(-33deg);mask-image:radial-gradient(ellipse 52% 37% at 63% 54%,black,transparent)}

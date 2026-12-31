@@ -1,4 +1,4 @@
-/* Método Kovrek */
+/* Método MaatUp */
 .stage{
  position:relative;isolation:isolate;overflow:clip;min-height:100svh;
  grid-template-columns:minmax(0, .9fr) minmax(0, 1fr);gap:6vw;

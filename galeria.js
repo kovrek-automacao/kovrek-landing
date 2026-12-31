@@ -259,7 +259,7 @@ function setupGallery(){
   visible=entry.intersectionRatio>=.4
   previous=null
  },{threshold:.4}).observe(track)
- window.kovrekGallery=now=>{
+ window.maatupGallery=now=>{
   if(!nearby||blocked()||drag||dialog.open)return
   if(slideTo){
    const t=clamp((now-slideTo.at)/480)

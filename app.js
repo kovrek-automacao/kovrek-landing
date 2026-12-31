@@ -331,7 +331,7 @@ function sectorMotion({t,arrival,turn,ask}){
  const reveal=smooth(t,0,.23)*(1-smooth(ask,.04,.4))
  // The Orb shares the page clock, even after the messages have settled.
  if(arrival>.45&&ask<.53){
-  window.kovrekSectorOrb?.(elapsed,turn)
+  window.maatupSectorOrb?.(elapsed,turn)
   if(!sectorOrb.classList.contains('ready'))orbit.style.setProperty('--spin',elapsed*.055+'deg')
  }
  const at=Math.min(4.96,Math.max(0,t))
@@ -687,8 +687,8 @@ function render(y=scrollY){
    gallery.style.setProperty('--crossing',8-16*crossing+'%')
   }
  }
- window.kovrekGallery?.(elapsed)
- window.kovrekVisuals?.(elapsed,clock,turnMs,out<1&&y<H,bottom<y+H)
+ window.maatupGallery?.(elapsed)
+ window.maatupVisuals?.(elapsed,clock,turnMs,out<1&&y<H,bottom<y+H)
  aperture(open,story.arrival)
  const phase=4+story.turn+story.ask+story.close
  updateSteps(value,run&&chapter>=3.48&&story.arrival<.6)
@@ -995,7 +995,7 @@ addEventListener('resize',resize)
 contact.addEventListener('focusout',()=>requestAnimationFrame(resize))
 addEventListener('scroll',()=>{
  if(locked)wake()
- if(!moving&&bottom<scrollY+H)window.kovrekVisuals?.(0,0,turnMs,false,true)
+ if(!moving&&bottom<scrollY+H)window.maatupVisuals?.(0,0,turnMs,false,true)
  if(!run&&root.clientHeight===viewportHeight)readY=scrollY
 },{passive:true})
 if('ResizeObserver' in window){
