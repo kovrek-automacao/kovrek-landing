@@ -17,9 +17,7 @@ header.wave-nav{position:sticky;top:0;z-index:15;height:0;background:none;pointe
 }
 .wave-nav.raised .bar{background:#fff9f0f0;backdrop-filter:blur(16px);box-shadow:0 1px #9e552520}
 .wave-nav .bar .brand{width:clamp(108px,8.4vw,160px);margin-right:auto}
-.wave-nav #pause,.wave-nav #menu{margin:0;position:relative;border-radius:7px;width:44px;min-width:44px}
-.wave-nav #pause span{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
-.wave-nav #pause .ico{display:block;width:17px;stroke-width:2}
+.wave-nav #menu{margin:0;position:relative;border-radius:7px;width:44px;min-width:44px}
 .wave-nav #menu span{position:absolute;height:1.7px;width:20px;background:currentColor;left:12px;top:18px}
 .wave-nav #menu span+span{top:25px}
 .wave-nav #menu[aria-expanded=true] span{transform:rotate(45deg);top:21px}
@@ -46,11 +44,19 @@ header.wave-nav{position:sticky;top:0;z-index:15;height:0;background:none;pointe
  min-height:100vh;min-height:100svh;padding:0;overflow:clip;isolation:isolate;
  background:radial-gradient(ellipse 70% 55% at 50% 31%,#ffe4c8aa,transparent 85%),linear-gradient(#fffaf3,#fff6e9 42%,#fffbf5 86%,var(--page))
 }
-.wave-art video{background:transparent;opacity:0}
-.wave-art video.playing{opacity:1}
-.wave-art:has(video.playing) img{visibility:hidden}
+.wave-art :is(canvas,video){background:transparent;opacity:0}
+.wave-art .playing{opacity:1}
+.wave-art:has(.playing) img{visibility:hidden}
+.wave-art :is(canvas,img){
+ position:absolute;left:0;top:calc(var(--top) * .66);
+ width:100%;height:calc(100% - var(--top) * .58);max-width:none;
+ mask-image:linear-gradient(transparent,#000 9%,#000 91%,transparent)
+}
+@media(max-width:600px){
+ .wave-art :is(canvas,img){width:127%;left:-13.5%;height:85%;top:15%}
+}
 .wave-art{position:relative;z-index:-1;mix-blend-mode:multiply;pointer-events:none}
-.wave-art :is(img,video){
+.wave-art video{
  position:absolute;left:50%;top:0;transform:translateX(-50%);
  width:117%;height:166%;object-fit:fill;max-width:none;
  mask-image:linear-gradient(transparent,#000 12%,#000 59%,#0002 85%,transparent)
@@ -106,14 +112,14 @@ header.wave-nav{position:sticky;top:0;z-index:15;height:0;background:none;pointe
  .wave-nav #nav.open{opacity:1;visibility:visible;transform:none}
  .wave-nav .bar #nav a{width:100%;justify-content:flex-start;min-height:49px;font-size:16px;animation:none}
  .hero.wave{--space:clamp(14px,2svh,22px);--title:clamp(37px,min(11.4vw,6svh),60px);--lead:clamp(15px,3.6vw,17px);--foot:13px}
- .wave-art :is(img,video){height:152%;top:6%;width:123%}
+ .wave-art video{height:152%;top:6%;width:123%}
  .wave-steps{padding-inline:var(--x)}
 }
 @media(max-width:600px){
  .wave-nav .bar .brand{width:clamp(93px,26vw,112px)}
  .wave-nav .bar .small{padding:0 11px;font-size:13px}
  .wave-nav .bar .small .ico{display:none}
- .wave-art :is(img,video){height:132%;top:13%;width:137%}
+ .wave-art video{height:132%;top:13%;width:137%}
  .wave-lede{max-width:26em;line-height:1.49}
  .wave-badge{font-size:12px;padding:7px 12px}
  .wave-actions{gap:8px}
@@ -133,7 +139,7 @@ header.wave-nav{position:sticky;top:0;z-index:15;height:0;background:none;pointe
 @media(max-height:700px){
  .hero.wave{--space:10px;--lead:14px;--title:clamp(32px,5.45svh,38px);grid-template-rows:minmax(180px,1fr) auto auto}
  .wave-steps{margin-top:16px;padding-bottom:8px}
- .wave-art :is(img,video){top:14%;height:136%}
+ .wave-art video{top:14%;height:136%}
  .wave-actions a{min-height:44px}
 }
 
@@ -145,17 +151,17 @@ header.wave-nav{position:sticky;top:0;z-index:15;height:0;background:none;pointe
  :root{--top:58px}
  .hero.wave{grid-template-rows:minmax(116px,1fr) auto auto;--space:7px;--title:32px;--lead:14px}
  .wave-steps{margin-top:5px;padding-bottom:3px}
- .wave-art :is(img,video){height:115%;top:29%}
+ .wave-art video{height:115%;top:29%}
  .wave-badge{padding:5px 12px}
  .wave h1 span{display:inline-block;vertical-align:top;padding-inline:.08em}
 }
 .motion .wave-nav #menu span,.motion .wave-nav #nav,.motion .wave-nav .bar,
-.motion .wave-nav .bar a,.motion .wave-nav #pause,.motion .wave-actions a,
+.motion .wave-nav .bar a,.motion .motion .wave-actions a,
 .motion .wave-steps button,.motion .wave-plus,.motion .wave-actions .ico{
  transition:transform .35s var(--ease),background-color .35s,border-color .35s,box-shadow .35s,color .35s,opacity .25s,visibility .25s
 }
 @media(hover:hover){
- .wave-nav .bar #nav a:hover,.wave-nav .bar #nav a[aria-current],.wave-nav #pause:hover,
+ .wave-nav .bar #nav a:hover,.wave-nav .bar #nav a[aria-current],
  .wave-actions a:last-child:hover{background:#fffdf8;border-color:#bc4f1b96;color:#9a3005;box-shadow:inset 0 0 0 1px #fff,0 5px 16px #832d0019}
  .wave-nav .bar .small:hover,.wave-actions a:first-child:hover{background:#952d06;box-shadow:inset 0 1px 0 #ffffff66,0 5px 15px #832d0030}
  .motion .wave-actions a:hover .ico{transform:translate(3px,0)}
@@ -173,7 +179,7 @@ header.wave-nav{position:sticky;top:0;z-index:15;height:0;background:none;pointe
 @keyframes w-star{from{transform:scale(.2) rotate(-50deg)}65%{transform:scale(1.2) rotate(8deg)}}
 @keyframes w-focus{from{opacity:.35;filter:blur(4px)}}
 @media(prefers-reduced-motion:no-preference){
- .motion.wave-intro :is(.wave-nav .brand,.wave-nav .small,.wave-nav #menu,.wave-nav #pause,.wave-nav #nav a,
+ .motion.wave-intro :is(.wave-nav .brand,.wave-nav .small,.wave-nav #menu,.wave-nav #nav a,
  .wave-badge,.wave-badge svg,.wave h1 b,.wave h1 em,.wave-lede,.wave-actions a,.wave-step){
    animation:var(--enter,w-scale) var(--duration,1.05s) cubic-bezier(.16,1,.3,1) var(--at,.08s) backwards
  }
@@ -181,7 +187,7 @@ header.wave-nav{position:sticky;top:0;z-index:15;height:0;background:none;pointe
  .wave-nav #nav a:nth-child(2){--at:.28s;--enter:w-soft}
  .wave-nav #nav a:nth-child(3){--at:.4s}
  .wave-nav #nav a:nth-child(4){--at:.52s;--enter:w-soft}
- .wave-nav :is(#menu,#pause,.small){--at:.34s}
+ .wave-nav :is(#menu,.small){--at:.34s}
  .wave-badge{--at:.22s;--enter:w-pop}
  .wave-badge svg{--at:.28s;--duration:.9s;--enter:w-star}
  .wave h1 b{--at:.42s;--enter:w-mask}

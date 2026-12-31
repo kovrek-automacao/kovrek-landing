@@ -42,8 +42,6 @@ nav{display:flex;gap:clamp(20px,3vw,64px);margin:auto}
 nav a{position:relative}
 nav a[aria-current]{color:var(--cu)}
 nav a[aria-current]:after{content:"";position:absolute;inset:auto 0 2px;height:2px;background:currentColor}
-#pause{gap:8px;min-width:44px}
-#pause .ico{width:18px}
 .cta.small{min-height:44px;background:var(--ink);padding:8px 20px;gap:16px;font-size:inherit}
 .small .ico{width:19px}
 #menu{display:none}
@@ -209,7 +207,7 @@ dt{font-size:.95rem;color:var(--dim);margin-top:12px}
 footer .wrap{padding-block:48px;gap:40px}
 footer .brand{color:var(--page);margin-right:auto;width:min(30vw,400px)}
 @media (hover:hover){
- nav a:hover,.edge a:hover,.line:hover,#pause:hover,summary:hover,.method-index button:enabled:hover,footer a:hover{color:var(--cu)}
+ nav a:hover,.edge a:hover,.line:hover,summary:hover,.method-index button:enabled:hover,footer a:hover{color:var(--cu)}
  .cta:hover,#avancar:hover,#baixar:hover,.screen button:hover{background:#862903}
  .motion :is(.cta,.line):hover .ico{transform:translate(2px,-2px)}
  .scenes button:hover,.paging button:enabled:hover,.branches button:hover,.inputs button:hover,.choices button:hover{border-color:var(--cu);color:var(--cu)}
@@ -230,7 +228,6 @@ footer .brand{color:var(--page);margin-right:auto;width:min(30vw,400px)}
  :root{--top:68px}
  .bar{gap:16px}
  .offer>p:not(.kicker){max-width:94%}
- #pause{margin-left:auto}
  #menu{display:flex;width:44px}
  nav{display:none;position:absolute;inset:100% 0 auto;background:var(--page);box-shadow:0 20px 24px #23130214;padding:8px 5% 24px}
  nav.open{display:grid;gap:0}
@@ -258,7 +255,6 @@ footer .brand{color:var(--page);margin-right:auto;width:min(30vw,400px)}
  .wrap{width:calc(100% - 40px)}
  .bar{gap:10px;font-size:.875rem}
  .brand{width:108px}
- #pause{gap:4px}
  .cta.small{gap:4px;padding:8px 14px}
  #menu{margin-right:-10px}
  .front{display:flex;flex-direction:column;align-items:stretch}
@@ -323,7 +319,7 @@ footer .brand{color:var(--page);margin-right:auto;width:min(30vw,400px)}
 @media(max-width:375px){
  .wrap{width:calc(100% - 28px)}
  .bar{gap:4px;font-size:.8rem}
- #pause svg,.actions .line svg,.paging button:last-child svg{display:none}
+ .actions .line svg,.paging button:last-child svg{display:none}
  .actions .cta{padding-inline:12px}
  .scenes i{display:none}
  .edge>a{flex:none}
@@ -337,7 +333,6 @@ footer .brand{color:var(--page);margin-right:auto;width:min(30vw,400px)}
  .bar{display:grid;grid-template-columns:1fr 1fr;gap:0}
  .bar .brand{width:100%}
  #menu{grid-area:1/2;justify-self:end;margin-right:0}
- #pause{margin:0}
  .edge>a{font-size:.92rem;width:auto;gap:8px}
  .edge{flex-direction:column-reverse;align-items:start}
  .scenes i,.scenes b,.paging span{display:none}

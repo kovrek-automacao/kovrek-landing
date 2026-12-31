@@ -1,4 +1,5 @@
 import {useEffect, useRef, useState} from 'react'
+import {createCopper} from './copper'
 import {Icon} from './Artwork'
 
 const moments = [
@@ -7,39 +8,102 @@ const moments = [
   ['team','A equipe confirma','Vamos escolher quem atende.']
 ]
 
-// The sample embeds its media. The landing requests only one resolution, on demand.
 function Wave({motion, clip, poster, first}) {
-  const ref = useRef(null)
+  const canvasRef = useRef(null)
+  const videoRef = useRef(null)
+  const fullMotion = useRef(motion)
   useEffect(() => {
-    const video = ref.current
-    if (!motion) return
-    let visible = false
-    const sync = () => {
-      if (document.hidden || !visible) return video.pause()
+    fullMotion.current = motion
+    videoRef.current.playbackRate = motion ? 1 : .5
+  },[motion])
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const video = videoRef.current
+    let visible = false, fallback = Boolean(clip)
+    let surface, frame, previous, seconds = 7.3, light = 7.3
+
+    function tick(now) {
+      // In reduced motion only the light shifts, with the silhouette at rest.
+      const delta = previous === undefined ? 0 : now-previous
+      if (!fullMotion.current && delta > 0 && delta < 40) {
+        frame = requestAnimationFrame(tick)
+        return
+      }
+      const dt = Math.min(delta, 64)/1000
+      if (fullMotion.current) seconds += dt
+      light += dt * (fullMotion.current ? 1 : .4)
+      previous = now
+      surface.draw(seconds, light)
+      frame = requestAnimationFrame(tick)
+    }
+
+    function resize() {
+      if (!surface) return
+      surface.resize()
+      surface.draw(seconds, light)
+    }
+
+    function sync() {
+      cancelAnimationFrame(frame)
+      previous = undefined
+      if (!visible || document.hidden) {
+        video.pause()
+        return
+      }
+      if (!surface && !fallback) {
+        surface = createCopper(canvas)
+        if (surface) {
+          resize()
+          canvas.classList.add('playing')
+        } else {
+          fallback = true
+        }
+      }
+      if (surface) {
+        frame = requestAnimationFrame(tick)
+        return
+      }
       if (!video.hasAttribute('src')) {
         video.src = clip || (innerWidth <= 600 ? 'assets/onda-mobile.mp4' : innerWidth > 1440 ? 'assets/onda-kovrek.mp4' : 'assets/onda-compacta.mp4')
       }
       video.muted = true
-      video.play().catch(() => {}) // Some devices permit only the poster in low-power mode.
+      video.defaultPlaybackRate = video.playbackRate = fullMotion.current ? 1 : .5
+      video.play().catch(() => {}) // Low-power mode may only allow the poster.
     }
+
+    function lost() {
+      canvas.classList.remove('playing')
+      surface = null
+      fallback = true
+      sync()
+    }
+
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting
       sync()
     })
-    observer.observe(video)
+    const size = new ResizeObserver(resize)
+    size.observe(canvas)
+    observer.observe(canvas.parentElement)
+    canvas.addEventListener('webglcontextlost',lost)
     document.addEventListener('visibilitychange',sync)
     return () => {
+      cancelAnimationFrame(frame)
       observer.disconnect()
+      size.disconnect()
       document.removeEventListener('visibilitychange',sync)
+      canvas.removeEventListener('webglcontextlost',lost)
+      surface?.dispose()
       video.pause()
+      video.removeAttribute('src')
     }
-  },[motion,clip])
+  },[clip])
+
   return <div className="wave-art" aria-hidden="true">
-    <picture>
-      <source media="(prefers-reduced-motion: no-preference)" srcSet={first || 'assets/onda-inicio.webp'} />
-      <img src={poster || 'assets/onda-kovrek.webp'} alt="" fetchPriority="high" />
-    </picture>
-    <video ref={ref} muted loop playsInline disablePictureInPicture preload="none"
+    <img src={first || poster || 'assets/onda-cobre.webp'} alt="" fetchPriority="high" />
+    <canvas ref={canvasRef} />
+    <video ref={videoRef} muted loop playsInline disablePictureInPicture preload="none"
       tabIndex={-1} onPlaying={e=>e.currentTarget.classList.add('playing')}
       onError={e=>e.currentTarget.classList.remove('playing')} />
   </div>

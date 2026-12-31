@@ -263,7 +263,6 @@ const views=[['grid','Visão geral'],['wallet','Pedidos'],['calendar','Visitas']
 function Panel({sector,motion,onContact}){
   const {title,filters,group,cases,ramo,series:chartTitle}=sectors[sector]
   const [collapsed,setCollapsed]=useState(false)
-  const [paused,setPaused]=useState(false)
   const [filter,setFilter]=useState(0)
   const [view,setView]=useState('auto')
   const [query,setQuery]=useState('')
@@ -271,7 +270,7 @@ function Panel({sector,motion,onContact}){
   const [state,update]=useState(initial)
   const workspace=useRef(null)
   const {phase,current,done}=state
-  const playing=usePlayback(workspace,motion&&!paused,state,update)
+  const playing=usePlayback(workspace,motion,state,update)
   const item=cases[current]
   const task={...item}
   if(sector===1)task.context=schedules[filter][current+1]+' · '+item.context
@@ -289,23 +288,19 @@ function Panel({sector,motion,onContact}){
   })
   const details=sector===1?'Agenda':'Cobertura'
   const contact=()=>{
-    setPaused(true)
     onContact({ramo,area:item.issue,dor:item.request})
   }
   const select=index=>{
-    setPaused(true)
     if(queueOpen)changeView('chart')
     else if(view==='auto')changeView(chart?'chart':'detail')
     update(old=>({...old,current:index,today:Math.max(old.today,index),phase:old.done[index]?3:0}))
   }
   const act=()=>{
-    setPaused(true)
     update(old=>({...old,phase:old.phase===3?0:3,done:old.done.map((v,i)=>i===old.current?!v:v)}))
   }
   function changeView(next){
     setView(next)
     setQuery('')
-    if(next==='cases')setPaused(true)
   }
   function changeFilter(index){
     if(sector && index!==filter)update(initial)
@@ -336,13 +331,11 @@ function Panel({sector,motion,onContact}){
         <h3><Glyph name="grid"/>{title}</h3>
         <label><Glyph name="search"/><input type="search" aria-label="Buscar gargalo" placeholder="Buscar gargalo…" value={query}
           onKeyDown={e=>{if(e.key==='Escape')changeView('chart')}}
-          onChange={e=>{setQuery(e.target.value);setView(e.target.value?'cases':'chart');setPaused(true)}}/></label>
+          onChange={e=>{setQuery(e.target.value);setView(e.target.value?'cases':'chart')}}/></label>
         <button type="button" aria-label="Ver fila de gargalos" aria-expanded={queueOpen} onClick={toggleQueue} data-alert={done.includes(false)}>
           <Glyph name="bell"/>
         </button>
         <span><Glyph name="wallet"/>Dados ilustrativos</span>
-        {motion&&<button type="button" className="lab-play" aria-label={paused?'Retomar simulação':'Pausar simulação'}
-          onClick={()=>{setPaused(!paused);if(paused&&queueOpen)changeView('auto')}}><Glyph name={paused?'play':'pause'}/></button>}
       </div>
       <div className="lab-workspace">
         <Totals sector={sector} series={list} contact={contact} queueOpen={queueOpen} openQueue={toggleQueue}/>

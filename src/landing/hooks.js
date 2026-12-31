@@ -4,10 +4,10 @@ export function useMotion() {
   const [motion, setMotion] = useState(false)
   useLayoutEffect(() => {
     const media = matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => setMotion(!media.matches && !navigator.connection?.saveData)
+    const sync = () => setMotion(!media.matches)
     sync()
     const root = document.documentElement
-    if (!media.matches && !navigator.connection?.saveData) root.classList.add("wave-intro")
+    if (!media.matches) root.classList.add("wave-intro")
     const stop = () => root.classList.remove("wave-intro")
     const last = document.querySelector(".wave-step:last-child")
     last?.addEventListener("animationend", stop, {once:true})
@@ -30,10 +30,7 @@ export function useMotion() {
     }
     return () => root.classList.remove('motion')
   }, [motion])
-  return [motion, () => {
-    document.documentElement.classList.remove("wave-intro")
-    setMotion(value => !value)
-  }]
+  return motion
 }
 
 // Measurements stay out of React state except when the current section changes.

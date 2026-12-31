@@ -97,14 +97,7 @@ async function exercise(browser,width,height){
     await settled(-1)
     for(let i=0;i<4;i++)assert(Math.abs((await bounds(i)).width-original.width)<1)
   }
-  const pause=await get('#pause').boundingBox()
-  await p.mouse.click(pause.x+10,pause.y+10)
-  await p.waitForTimeout(100)
-  if(!mobile)await p.mouse.move(original.x+20,original.y+50)
-  assert(await get('.show-stage').evaluate(e=>e.getAnimations({subtree:true}).length===0))
-  assert.equal((await bounds(0)).width,original.width)
-  assert((await get('.show-stage').boundingBox()).y>=0)
-  await p.mouse.click(pause.x+10,pause.y+10)
+  assert.equal(await get('#pause').count(),0)
   for(const [i,dest] of ['imobiliarias','clinicas','energia','contato'].entries()){
     await get('.lights').focus()
     await p.keyboard.press('Tab')

@@ -54,7 +54,6 @@ export function Artwork() {
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 7h18M3 16h13l4-4"/></symbol>
 <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
 <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z"/></symbol>
-<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></symbol>
 <symbol id="i-fold" viewBox="0 0 24 24"><path d="M2 17 9 4l6 16 7-13M5 20l5-9 3 8m4-13 2-3"/></symbol>
 <symbol id="i-listen" viewBox="0 0 24 24"><path d="M2 11v3m4-7v11m4-15v17m4-14v10m4-6v4m4-6-4 4"/></symbol>
 <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6h4v4H3zM17 3h4v4h-4zm0 14h4v4h-4zM7 8h3l3-3h4m-7 3v7l4 4h3"/></symbol>

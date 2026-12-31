@@ -7,7 +7,7 @@ const links = [
   ['automacoes','Automações'], ['visao','A Kovrek'], ['processo','Método'], ['setores','Setores'], ['faq','Dúvidas']
 ]
 
-export function Header({motion, toggle}) {
+export function Header({motion}) {
   const [open, setOpen] = useState(false)
   const [current, setCurrent] = useState(-1)
   const menu = useRef(null)
@@ -80,9 +80,6 @@ export function Header({motion, toggle}) {
           aria-current={i === current ? 'location' : undefined}
           onClick={event=>follow(event,id)}>{text}</a>)}
       </nav>
-      <button type="button" id="pause" onClick={toggle} title={motion ? 'Pausar animações' : 'Ativar animações'} aria-label={motion ? 'Pausar animações' : 'Ativar animações'}>
-        <Icon name={motion ? 'pause' : 'play'} /><span>{motion ? 'Pausar' : 'Ativar'}</span>
-      </button>
       <a className="cta small" href="#contato">Conversar <Icon name="up" /></a>
       <button type="button" id="menu" aria-label="Menu" aria-controls="nav" aria-expanded={open}
         ref={menu} onClick={() => setOpen(!open)}><span/><span/></button>

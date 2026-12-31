@@ -10,7 +10,7 @@ import {Contact} from './Contact'
 import {useMotion} from './hooks'
 
 export function App() {
-  const [motion, toggle] = useMotion()
+  const motion = useMotion()
   const [preset, setPreset] = useState(null)
   // Only action names leave the component. No form values or analytics requests.
   useEffect(() => {
@@ -38,7 +38,7 @@ export function App() {
   return <>
     <Artwork />
     <a href="#principal" className="skip">Pular para o conteúdo</a>
-    <Header motion={motion} toggle={toggle} />
+    <Header motion={motion} />
     <main id="principal">
       <Hero motion={motion} />
       <Showcase motion={motion} />
