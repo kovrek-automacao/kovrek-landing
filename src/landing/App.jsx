@@ -1,6 +1,8 @@
 import {useState, useEffect} from 'react'
 import {Artwork} from './Artwork'
-import {Header, Overview, Film, FAQ, Footer} from './Page'
+import {Header} from './Navigation'
+import {Overview} from './Overview'
+import {Film, FAQ, Footer} from './Page'
 import {Hero} from './Hero'
 import {Showcase} from './Showcase'
 import {AutomationLab} from './AutomationLab'
@@ -11,6 +13,7 @@ import {useMotion} from './hooks'
 
 export function App() {
   const motion = useMotion()
+  const [step, setStep] = useState(0)
   const [preset, setPreset] = useState(null)
   // Only action names leave the component. No form values or analytics requests.
   useEffect(() => {
@@ -21,7 +24,7 @@ export function App() {
       if (link.id === 'whatsapp') action = 'abrir_resumo'
       else if (link.href.startsWith('https://wa.me/')) action = 'contato_direto'
       else if (link.hash === '#contato') action = link.closest('.demo') ? 'contato_setor' : 'contato'
-      if (action) window.dispatchEvent(new CustomEvent('kovrek:acao', {detail:action}))
+      if (action) window.dispatchEvent(new CustomEvent('maatup:acao', {detail:action}))
     }
     document.addEventListener('click',track)
     return () => document.removeEventListener('click',track)
@@ -38,14 +41,14 @@ export function App() {
   return <>
     <Artwork />
     <a href="#principal" className="skip">Pular para o conteúdo</a>
-    <Header motion={motion} />
+    <Header motion={motion} setStep={setStep} />
     <main id="principal">
       <Hero motion={motion} />
       <Showcase motion={motion} />
       <AutomationLab motion={motion} onContact={setPreset} />
-      <Overview />
+      <Overview motion={motion} />
       <Film />
-      <Method motion={motion} />
+      <Method motion={motion} step={step} setStep={setStep} />
       <Sectors motion={motion} onContact={setPreset} />
       <FAQ />
       <Contact preset={preset} />

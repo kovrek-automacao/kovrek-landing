@@ -1,4 +1,4 @@
-// node tools/abertura.cjs http://127.0.0.1:4370/depois/kovrek-landing/
+// node tools/abertura.cjs http://127.0.0.1:4370/depois/maatup-landing/
 const fs=require('node:fs'),{chromium}=require('playwright'),assert=require('node:assert/strict')
 const folder='review/abertura'
 fs.mkdirSync(folder,{recursive:true})

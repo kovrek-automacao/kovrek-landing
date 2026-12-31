@@ -1,5 +1,5 @@
 import {useEffect, useLayoutEffect, useRef, useState} from 'react'
-import {Icon} from './Artwork'
+import {Icon} from './PanelIcon'
 import {navigateGroup} from './hooks'
 
 const sectors = [
@@ -92,12 +92,10 @@ function Demo({sector, active, motion, onContact}) {
         <small>{sector.receipt}</small>
         {sector.multiple && <span className="sheets" aria-hidden="true">{sector.options.map((name,i)=>
           <i key={name} data-filled={selected.includes(i)} />)}</span>}
-        <svg aria-hidden="true" className="illustration" viewBox="0 0 148 104">
-          <use href={'#paper-'+sector.illustration} />
-        </svg>
+        <Icon name={sector.icon}/>
       </div>
       <div role="status" ref={output}>
-        <strong className="state">{pending?'Exceção':'Próximo passo'}</strong>
+        <strong className="state"><Icon name={pending?'close':'check'}/>{pending?'Exceção':'Próximo passo'}</strong>
         <h3>{title}</h3><p>{detail}</p></div>
       <a href="#contato" className="line" onClick={() => onContact({ramo:sector.ramo, area:sector.area})}>
         {sector.action}<Icon name="up" />

@@ -346,7 +346,7 @@ footer{position:relative;z-index:7}
  footer{font-size:13px}
 }
 
-/* Kovrek · o laço passa por trás da haste e termina na diagonal da frente. */
+/* MaatUp · o laço passa por trás da haste e termina na diagonal da frente. */
 .brand{width:clamp(145px,13vw,180px);flex-shrink:0}
 .brand svg{width:100%;height:auto;stroke:none;overflow:visible}
 footer .brand{width:144px}
@@ -506,7 +506,7 @@ footer .brand{--kv-brilho:#ffb686}
 .film p{font-size:clamp(17px,1.42vw,22px);line-height:1.45;max-width:19em}
 .film-player{position:relative;aspect-ratio:16/9;min-width:0}
 .film-player :is(button,video){position:absolute;inset:0;width:100%;height:100%;border-radius:28px;
- background:#ffefde url("assets/kovrek-capa.jpg") center/cover;box-shadow:0 22px 60px -22px #6e331949,0 3px 8px #922f0314}
+ background:#ffefde url("assets/filme-1600.webp") center/cover;box-shadow:0 22px 60px -22px #6e331949,0 3px 8px #922f0314}
 .film-player [hidden]{display:none}
 .film-player button{border:2px solid white}
 .film-player span{display:flex;gap:14px;align-items:center;position:absolute;bottom:6%;left:4%;border-radius:100px;

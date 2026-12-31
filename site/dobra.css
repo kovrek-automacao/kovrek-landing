@@ -36,7 +36,7 @@ small,.eyeline,.kicker{display:flex;align-items:center;gap:12px;font-size:clamp(
 header{position:sticky;top:0;z-index:10;background:var(--page)}
 .bar{min-height:var(--top);display:flex;align-items:center;gap:32px;font-size:clamp(.94rem,1.05vw,1.15rem);font-weight:540}
 .brand{width:clamp(136px,10.5vw,192px);color:var(--ink)}
-.brand svg{width:100%;height:auto;overflow:visible}
+.brand img{display:block;width:100%;height:auto}
 .reflexo{display:none}
 nav{display:flex;gap:clamp(20px,3vw,64px);margin:auto}
 nav a{position:relative}
@@ -102,10 +102,10 @@ video:focus-visible{outline-offset:-6px;color:white}
 .letter p{color:#f6dfcd}
 .decision{background:var(--page);color:var(--ink);border-radius:12px;position:relative;margin:40px auto 0;padding:16px;width:fit-content;font-weight:620}
 .decision:before{content:"";width:1px;height:40px;background:var(--bright);position:absolute;bottom:100%}
-.decision svg{stroke-width:9;stroke-linecap:round;fill:none;width:32px;flex:none}
+.decision img{width:32px;height:auto;flex:none}
 .fork{display:block;width:100%;height:60px;stroke:#a99788;stroke-width:1.5;fill:none}
 .fork path{stroke-dasharray:1 1;stroke-linecap:round}
-.relay:not(.exception) path:first-child,.exception path+path{stroke:var(--bright);stroke-width:3}
+.relay:not(.exception) .fork path:first-child,.exception .fork path+path{stroke:var(--bright);stroke-width:3}
 .branches{display:flex;justify-content:space-between}
 .branches button{border-radius:12px;border:1px solid #96877c;width:47%;padding:12px 8px}
 .branches button[aria-pressed=true]{background:#543222;color:#ffbf8b;border-color:currentColor}
@@ -306,7 +306,7 @@ footer .brand{color:var(--page);margin-right:auto;width:min(30vw,400px)}
  #baixar{width:100%}
  footer .wrap{flex-wrap:wrap;gap:16px;padding-block:24px}
  footer .brand{width:100%;justify-content:start}
- footer .brand svg{width:168px}
+ footer .brand img{width:168px}
 }
 @media(max-width:480px){
  .small .ico{display:none}
@@ -358,7 +358,7 @@ footer .brand{color:var(--page);margin-right:auto;width:min(30vw,400px)}
  .screen button{font-size:.78rem;padding:4px 6px}
  .contact-actions #baixar,.contact-actions #avancar{padding:8px;font-size:.86rem;gap:6px}
  .decision{padding:8px}
- .decision svg{width:24px}
+ .decision img{width:24px}
  #area{min-height:104px}
  #empresa{min-height:80px}
  .eyeline{letter-spacing:.035em}

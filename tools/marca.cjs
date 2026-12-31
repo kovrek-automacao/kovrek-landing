@@ -1,91 +1,87 @@
-// Execute com site/ servido localmente. A captura usa apenas a marca da página.
+// Verifica o build local, sem enviar dados ou visitar o destino do WhatsApp.
 const {chromium}=require('playwright')
-const fs=require('node:fs'),assert=require('node:assert/strict')
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
 const url=process.argv[2]||'http://127.0.0.1:4327/'
-const dir=process.argv[3]||'review/marca/testes'
+const dir=process.argv[3]||'review/maatup'
 fs.mkdirSync(dir,{recursive:true})
 
-;(async()=>{
- const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--disable-webgl']})
- const results=[]
- for(const [width,height,reduced] of [[1366,820,false],[375,812,false],[320,568,true],[375,812,true]]){
-  const mobile=width<800,errors=[]
-  const p=await browser.newPage({viewport:{width,height},hasTouch:mobile,isMobile:mobile,
-   reducedMotion:reduced?'reduce':'no-preference'})
-  p.setDefaultTimeout(45000)
-  p.on('pageerror',e=>errors.push(e.message))
+async function favicons(browser) {
+  const p=await browser.newPage({viewport:{width:760,height:240}})
+  const icon=new URL('assets/brand/favicon.svg',url)
+  const row=(theme,name)=>'<section class="'+theme+'"><b>'+name+'</b>'+
+    [16,32].map(n=>'<div><img src="'+icon+'" width="'+n+'" height="'+n+'">MaatUp <small>'+n+' px</small><span>×</span></div>').join('')+'</section>'
+  await p.setContent(`<!doctype html><html lang="pt-BR"><style>
+    *{box-sizing:border-box}body{margin:0;font:16px system-ui;color:#111113}
+    section{height:120px;display:grid;grid-template-columns:120px 1fr 1fr;gap:24px;align-items:center;padding:0 32px}
+    .light{color-scheme:light;background:#e5e7ec;--tab:white}
+    .dark{color-scheme:dark;background:#202124;color:white;--tab:#37393d}
+    div{border-radius:16px;display:flex;align-items:center;height:60px;background:var(--tab);gap:12px;padding:0 20px}
+    small{opacity:.74}span{margin-left:auto;font-size:18px}
+    </style>`+row('light','Aba clara')+row('dark','Aba escura'))
+  await p.evaluate(()=>Promise.all([...document.images].map(i=>i.decode())))
+  await p.screenshot({path:dir+'/favicon.png'})
+  await p.close()
+}
+
+async function inspect(browser,width,height){
+  const mobile=width<768,errors=[]
+  const p=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,
+    reducedMotion:'reduce',deviceScaleFactor:1})
+  p.on('pageerror',err=>errors.push(err.message))
   p.on('response',r=>{if(r.status()>=400)errors.push(r.url())})
-  // Record animation starts before the first paint, including slow machines.
-  await p.addInitScript(()=>{
-   window.starts=[]
-   document.addEventListener('animationstart',e=>{
-    if(e.target.closest('.brand'))window.starts.push([e.target.closest('header')?'top':'end',e.animationName])
-   })
-  })
   await p.goto(url)
-  const path=dir+'/'+width+(reduced?'-reduzido':'')
-  const shot=s=>p.screenshot({path:path+'-'+s+'.jpg',quality:94})
-  const brand=p.locator('header .brand')
-  const pause=p.locator('#pause')
+  await p.evaluate(()=>document.fonts.ready)
+  await p.waitForFunction(()=>document.querySelector('.wave-art canvas')?.width>500)
+  await p.waitForTimeout(550)
+  assert.equal(await p.getByRole('link',{name:'MaatUp — Início'}).count(),2)
+  assert.equal((await p.locator('#headline').textContent()).trim(),'Dados em ordem. O trabalho flui.')
+  assert.equal((await p.locator('header [aria-controls="nav-visao"]').textContent()).trim(),'A MaatUp')
+  for (const [tag,tone] of [['header','dark'],['footer','light']]) {
+    const brand=p.locator(tag+' .brand')
+    const img=brand.locator('img')
+    await img.evaluate(e=>e.decode())
+    assert.equal(await img.getAttribute('src'),'assets/brand/maatup-logo-tricolor-'+tone+'.svg')
+    const box=await brand.boundingBox()
+    assert(box.height>=44&&box.x>=0&&box.x+box.width<=width)
+  }
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  const entries=await p.evaluate(()=>performance.getEntriesByType('resource')
+    .filter(r=>new URL(r.name).pathname.endsWith('/assets/landing.js')))
+  assert.equal(entries.length,1,'A entrada React deve carregar apenas uma vez')
+  assert.equal(await p.locator('meta[property="og:image"]').getAttribute('content'),
+               await p.locator('meta[name="twitter:image"]').getAttribute('content'))
+  const snap=name=>p.screenshot({path:dir+'/'+name+'-'+width+'.png'})
+  await snap('hero')
+  if(mobile){
+    await p.locator('#menu').tap()
+    assert(await p.locator('header [aria-controls="nav-visao"]').isVisible())
+    await snap('menu')
+    await p.keyboard.press('Escape')
+    assert(await p.locator('#menu').evaluate(e=>e===document.activeElement))
+    await p.locator('#menu').blur()
+  }
+  await p.locator('.screen img').evaluate(async img=>{
+    img.scrollIntoView({block:'center'})
+    await img.decode()
+  })
+  await snap('filme')
+  await p.evaluate(()=>scrollTo(0,document.body.scrollHeight))
+  await p.waitForTimeout(350)
+  await snap('rodape')
   const end=p.locator('footer .brand')
-  assert.equal(await p.getByRole('link',{name:'Kovrek — Início'}).count(),2)
-  const check=async target=>{
-   const layout=await target.evaluate(el=>{
-    const svg=el.querySelector('svg'),r=el.getBoundingClientRect(),siblings=[...el.parentElement.children]
-    const bounds=svg.getBoundingClientRect()
-    const overlap=siblings.some(s=>s!==el&&s.offsetWidth&&s.getBoundingClientRect().left<r.right)
-    const letters=[...el.querySelectorAll('.nome use')]
-    const visible=letters.every(item=>{
-     const b=item.getBoundingClientRect()
-     return b.width>0&&b.left>=bounds.left&&b.right<=bounds.right&&getComputedStyle(item).opacity==='1'
-    })
-    return {w:r.width,h:r.height,overlap,visible,letters:letters.length,overflow:document.documentElement.scrollWidth>innerWidth}
-   })
-   assert(layout.h>=44&&!layout.overlap&&layout.visible&&layout.letters===6&&!layout.overflow,JSON.stringify(layout))
-   return layout
-  }
-  const finish=el=>el.evaluate(async link=>{await Promise.all(link.getAnimations({subtree:true}).map(a=>a.finished))})
-  await finish(brand)
-  const top=await check(brand)
-  if(!reduced){
-   await p.waitForFunction(()=>elapsed>2220)
-   const started=await p.evaluate(()=>starts.filter(([zone])=>zone==='top').map(([,name])=>name))
-   assert.equal(started.filter(n=>n==='kv-tipo').length,6)
-   assert.equal(started.filter(n=>n==='kv-fio').length,3)
-  }
-  await shot('abertura')
-  await p.keyboard.press('Tab')
-  assert(await brand.evaluate(el=>el.matches(':focus-visible')&&getComputedStyle(el).outlineStyle!=='none'))
-  await shot('foco')
-  if(!reduced){
-   await p.waitForFunction(()=>starts.some(([,n])=>n==='kv-onda'))
-   await p.waitForFunction(()=>!document.querySelector('header .brand').classList.contains('acender'))
-   if(!mobile){
-    await brand.hover()
-    await p.waitForFunction(()=>document.querySelector('header .brand').classList.contains('acender'))
-   }
-   await pause.click()
-   assert(await brand.evaluate(el=>el.getAnimations({subtree:true}).length===0))
-   await check(brand)
-   await pause.click()
-  }else{
-   await p.waitForTimeout(450)
-   assert.deepEqual(await p.evaluate(()=>starts),[])
-  }
-  await p.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight))
-  if(!reduced)await p.waitForFunction(()=>starts.some(([zone,n])=>zone==='end'&&n==='kv-tipo'))
-  await finish(end)
-  const bottom=await check(end)
-  await shot('rodape')
-  if(reduced)assert.deepEqual(await p.evaluate(()=>starts),[])
   if(mobile)await end.tap()
-  else {await end.focus();await p.keyboard.press('Enter')}
+  else await end.press('Enter')
   await p.waitForFunction(()=>scrollY===0&&location.hash==='#inicio')
   assert.deepEqual(errors,[])
-  results.push({width,height,reduced,top,bottom,keyboard:true,backToTop:true,errors})
-  console.log(width,reduced?'reduzido':'animado','OK')
-  fs.writeFileSync(dir+'/marca.json',JSON.stringify(results,null,2))
+  console.log(width,height,'OK')
   await p.close()
- }
- await browser.close()
-})().catch(e=>{console.error(e);process.exit(1)})
+}
+
+;(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--enable-unsafe-swiftshader']})
+  try {
+    await favicons(browser)
+    for(const [w,h] of [[1440,900],[390,844]])await inspect(browser,w,h)
+  }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

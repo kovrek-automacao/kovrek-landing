@@ -1,10 +1,10 @@
-# Kovrek
+# MaatUp
 
 [Landing em produção](https://kovrek-automacao.github.io/kovrek-landing/) · [Direção e validação](MAPEAMENTO.md) · [Guia de edição](docs/landing.md) · [Contato](docs/contato.md) · [FAQ](docs/faq.md)
 
 ## Prévia local
 
-Com Node.js e npm disponíveis, execute `npm run preview` na raiz e abra [a prévia](http://127.0.0.1:4327/). A prévia serve o último build de **Kovrek com a abertura Agent Wave**. Para trabalhar no React, execute `npm ci` na primeira configuração e `npm run build` após editar os fontes. Para escolher outra porta, use `npm run preview -- 4330`.
+Com Node.js e npm disponíveis, execute `npm run preview` na raiz e abra [a prévia](http://127.0.0.1:4327/). A prévia serve o último build de **MaatUp com a abertura Agent Wave**. Para trabalhar no React, execute `npm ci` na primeira configuração e `npm run build` após editar os fontes. Para escolher outra porta, use `npm run preview -- 4330`.
 
 ## Estrutura
 

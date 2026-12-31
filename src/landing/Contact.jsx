@@ -1,5 +1,5 @@
 import {Fragment, useEffect, useLayoutEffect, useRef, useState} from 'react'
-import {Icon} from './Artwork'
+import {Icon} from './PanelIcon'
 import {collect, destination, download, report, sendReport, summary, validate} from './report'
 
 const steps = ['O desafio','Sua rotina','A conversa','Seu resumo']
@@ -32,7 +32,7 @@ function Direct({target}) {
 }
 
 function Notice({target, last, data}) {
-  if (target?.endpoint) return <>Ao enviar, você compartilha o relato e seu contato com a Kovrek por e-mail e WhatsApp para conversarmos sobre sua demanda.</>
+  if (target?.endpoint) return <>Ao enviar, você compartilha o relato e seu contato com a MaatUp por e-mail e WhatsApp para conversarmos sobre sua demanda.</>
   if (target?.href?.startsWith('https://wa.me/')) {
     if (!last) return 'Ao final, você pode revisar, baixar ou abrir o resumo no WhatsApp.'
     const link = target.href+'?text='+encodeURIComponent(report(data))
@@ -76,7 +76,7 @@ export function Contact({preset}) {
   const showNotice = !sent && (last || (!online && step === 0))
 
   useLayoutEffect(() => {
-    setTarget(destination(window.contatoKovrek))
+    setTarget(destination(window.contatoMaatUp))
     return () => request.current?.abort()
   }, [])
 
@@ -149,7 +149,7 @@ export function Contact({preset}) {
     if (!last) return go(editing ? 3 : step+1)
     if (!online) return
     setBusy(true)
-    setStatus('Enviando para a Kovrek…')
+    setStatus('Enviando para a MaatUp…')
     const controller = new AbortController()
     request.current = controller
     const timer = setTimeout(() => controller.abort(), 20000)
@@ -187,9 +187,9 @@ export function Contact({preset}) {
       <div>
         <p className="eyeline"><span>05</span> Seu desafio</p>
         <h2>Por onde <em>começamos?</em></h2>
-        <p>{target?.href ? 'Fale diretamente com a Kovrek ou monte um resumo da sua rotina em quatro etapas.' : 'Conte um caso da sua rotina. No final, revise as respostas e guarde o resumo.'}</p>
+        <p>{target?.href ? 'Fale diretamente com a MaatUp ou monte um resumo da sua rotina em quatro etapas.' : 'Conte um caso da sua rotina. No final, revise as respostas e guarde o resumo.'}</p>
         <Direct target={target} />
-        <p className="price">Valor sob consulta</p>
+        <p className="price"><Icon name="paper"/>Valor sob consulta</p>
         <p>O orçamento depende das etapas, regras e exceções do seu processo.</p>
       </div>
       <form ref={form} className="form" aria-label="Mapeamento da sua rotina" method="post"
@@ -216,7 +216,7 @@ export function Contact({preset}) {
             </button>)}
           </div>
           <label htmlFor="dor">Onde a tarefa costuma travar?</label>
-          <textarea {...bind('dor')} rows="3" aria-describedby="orientacao cuidado" placeholder="Na minha rotina, preciso…"></textarea>
+          <div className="report-field"><Icon name="chat"/><textarea {...bind('dor')} rows="3" aria-describedby="orientacao cuidado" placeholder="Na minha rotina, preciso…"></textarea></div>
           {message('dor')}
           <p className="hint" id="cuidado">Evite nomes de clientes e dados sensíveis.</p>
         </div>

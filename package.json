@@ -1,5 +1,5 @@
 {
-  "name": "kovrek-landing",
+  "name": "maatup-landing",
   "private": true,
   "scripts": {
     "preview": "node tools/preview.cjs",

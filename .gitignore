@@ -1,2 +1,24 @@
 node_modules/
 review/
+
+# Local Blender installs, scene backups and intermediate renders
+blender/
+blender-*/
+blender-*.zip
+blender-*.7z
+blender*.exe
+kv-studio-*/
+*.blend
+*.blend[0-9]*
+*.blend@
+*.blend~
+blendcache_*/
+renders/
+raw-renders/
+renders-raw/
+*.exr
+*.hdr
+*.tif
+*.tiff
+*.dpx
+*.tga

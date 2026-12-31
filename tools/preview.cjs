@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'../site')
 const port=Number(process.argv[2]||4327)
 const types={
  '.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript',
- '.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp',
+ '.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.ico':'image/x-icon','.webp':'image/webp','.avif':'image/avif',
  '.mp4':'video/mp4','.vtt':'text/vtt','.woff2':'font/woff2','.txt':'text/plain'
 }
 http.createServer((req,res)=>{

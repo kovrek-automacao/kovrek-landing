@@ -1,0 +1,63 @@
+/* Shared finishes below the fold. No tokens or type rules reach .hero or header. */
+:is(main > section:not(.hero),footer){
+  --carbon:#111113;--ink:var(--carbon);--dim:#565960;--rule:#11111321;
+  --cu:#d63b13;--steel:#486d92;--lavender:#806999;--clay:#b85d4e;--sage:#397259;
+  --page:#f9f9f8;--base:#eeefef;--paper-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='168'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.76' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='5' intercept='-2'/%3E%3CfeFuncG type='linear' slope='5' intercept='-2'/%3E%3CfeFuncB type='linear' slope='5' intercept='-2'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.033'/%3E%3C/svg%3E");
+  --mineral:var(--paper-grain) var(--base);
+  --card:28px;--float:20px;--pill:999px;--pop:12px;
+  --lift:0 12px 28px -12px #25283c24,0 2px 6px #25283c06;
+  --tint:var(--steel);
+  --pad:clamp(72px,7.2vw,136px);
+  overflow-x:clip;
+}
+main#principal{background:#f9f9f8}
+main > section:not(.hero){font-family:DM,sans-serif;color:var(--carbon)}
+main > section.showcase[data-night=true]{--cu:#ff9479}
+main > section:not(.hero) h2{
+  font-family:Inter,DM,sans-serif;font-weight:320;letter-spacing:-.065em;line-height:1.06;
+}
+main > section:not(.hero) h2 em,
+#show-title span,#lab-title>span:last-child>span,#visit-title span:last-child{
+  font:italic 400 1.13em/1.02 Instrument,Georgia,serif;letter-spacing:-.035em;color:var(--cu)
+}
+main > section:not(.hero) h3{font-weight:730;letter-spacing:-.043em}
+main > section:not(.hero) .ico,footer .ico,.form :is(.check,.route svg){
+  stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;fill:none
+}
+:where(.service,.lab-tabs button,.chapter-tabs button,.switcher button,.choices button,.visit-stage,.people button,.lab-filters button,.lab-cases button,.lab-channels>div):nth-child(4n+2){--tint:var(--lavender)}
+:where(.service,.lab-tabs button,.chapter-tabs button,.switcher button,.choices button,.visit-stage,.people button,.lab-filters button,.lab-cases button,.lab-channels>div):nth-child(4n+3){--tint:var(--clay)}
+:where(.service,.chapter-tabs button,.choices button,.visit-stage,.lab-filters button,.lab-channels>div):nth-child(4n+4){--tint:var(--cu)}
+:is(.service-badge,.visit-stage h3,.chapter-tabs button,.letter,.branches button,.demo-title small,.inputs button:not(.reset),.choices button,.price,.lab-cases button,.lab-filters button)>.ico:first-child,
+.receipt>div:first-child>.ico,.choices button .check,.receipt .state .ico,.lab-stat i{
+  box-sizing:border-box;flex:none;width:var(--disc,40px);height:var(--disc,40px);padding:calc(var(--disc,40px)*.23);
+  background:var(--tint);color:white;border-radius:var(--pill);
+  box-shadow:0 7px 14px -4px color-mix(in srgb,var(--tint) 48%,transparent)
+}
+:where(main > section:not(.hero),footer) :is(button,a,summary,input,select,textarea):focus-visible{
+  outline:3px solid var(--steel);outline-offset:3px;box-shadow:0 0 0 3px white
+}
+.eyeline{color:var(--dim);letter-spacing:.09em;font-size:clamp(.75rem,.95vw,.94rem);margin-bottom:24px}
+.eyeline span,.visit-badge,.credit span{
+  justify-content:center;padding:6px 13px;background:var(--carbon);color:#fff;border-radius:var(--pill);letter-spacing:.02em;font-weight:650
+}
+.eyeline span:after{display:none}
+:is(.comparison,.method,.demos,.answers,.contact,.film) .line{
+  color:var(--carbon);border:0;gap:16px;font-weight:680;min-height:48px
+}
+:is(.answers,.receipt,.contact) .line>.ico:last-child,footer .wrap a:not(.brand) .ico,
+.service-copy h3>.ico,.lab-next a,.show-controls button{
+  display:grid;place-items:center;background:var(--carbon);color:white;padding:11px;
+  width:44px;height:44px;border-radius:15px;box-shadow:0 6px 14px -6px #11111360;border:none
+}
+.motion :is(.line,.service-copy h3,footer a):hover>.ico:last-child{transform:translate(2px,-2px)}
+.motion :is(.chapter-tabs,.inputs,.choices,.branches,.lab-filters,.lab-cases,.lab-tabs) button,
+.motion .lab-slot,.motion .visit-lists li{
+  transition:background-color .2s,color .2s,box-shadow .25s,translate .36s var(--ease),transform .28s var(--ease)
+}
+@media(max-width:767px){
+  :is(main > section:not(.hero),footer){--pop:5px;--pad:56px}
+  main > section:not(.hero) :is(a,button,summary,select,input),footer a{min-width:44px;min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+  html:not(.motion) main>section:not(.hero) *,html:not(.motion) footer *{transition:none!important;animation:none!important}
+}

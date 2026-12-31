@@ -107,7 +107,7 @@ window.addEventListener('pointermove',e=>{
 const bends = layer('.color-bends', r=>plane(r,colorBends), 800, 24)
 const knot = layer('.knot',glassKnot, 900, 60)
 let ring
-window.kovrekVisuals = (ms, clock, period, hero, contact) => {
+window.maatupVisuals = (ms, clock, period, hero, contact) => {
   bends(ms,pointer)
   if (hero) knot(clock,period)
   if (contact) {
@@ -117,7 +117,7 @@ window.kovrekVisuals = (ms, clock, period, hero, contact) => {
 }
 
 let sector
-window.kovrekSectorOrb = (ms, turn) => {
+window.maatupSectorOrb = (ms, turn) => {
   sector ??= layer('.sector-orb', r=>sectorOrb(r,plane), 760, 40)
   sector(ms,turn)
 }

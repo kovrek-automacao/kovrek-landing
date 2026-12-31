@@ -30,7 +30,7 @@ const long='\n<em>Rascunho</em> & dúvidas — '.repeat(1800)
     return route.abort()
    }
    if(online&&u.pathname.endsWith('/contato.js'))
-    return route.fulfill({contentType:'application/javascript',body:'window.contatoKovrek='+JSON.stringify({endpoint})})
+    return route.fulfill({contentType:'application/javascript',body:'window.contatoMaatUp='+JSON.stringify({endpoint})})
    return route.continue()
   })
   await p.goto(url+'#contato')
@@ -115,7 +115,7 @@ const long='\n<em>Rascunho</em> & dúvidas — '.repeat(1800)
   assert(text.includes((story+extra).trim())&&text.includes('Repetir tarefas, Cobrar respostas')&&text.includes('Posso conferir'))
   assert.equal(calls.length,0)
   if (!online) {
-   const channel=await p.evaluate(()=>window.contatoKovrek.whatsapp)
+   const channel=await p.evaluate(()=>window.contatoMaatUp.whatsapp)
    if (channel) {
     const target=new URL(await loc('#whatsapp').getAttribute('href'))
     assert.equal(target.origin+target.pathname,'https://wa.me/'+channel)

@@ -9,6 +9,23 @@ const source = path.join(root, 'src', 'landing')
 const output = path.join(root, 'site')
 const options = {bundle:true, jsx:'automatic', write:false, target:'es2020'}
 
+// Vite preserves the existing static site. Refuse to package studio files
+// even if someone accidentally copies an ignored directory into the output.
+function checkPublicFiles(dir) {
+  if (!fs.existsSync(dir)) return
+  for (const file of fs.readdirSync(dir, {withFileTypes:true})) {
+    const full = path.join(dir, file.name)
+    const local = /^(review|renders|raw-renders|renders-raw|blender|blender-.*|kv-studio-.*|blendcache_.*)$/i
+    const raw = /\.(blend[0-9]*|blend[@~]|exr|hdr|tiff?|dpx|tga|exe)$/i
+    if (local.test(file.name) || raw.test(file.name)) {
+      throw new Error('Mova o arquivo de trabalho para fora da pasta pública: ' + full)
+    }
+    if (file.isDirectory()) checkPublicFiles(full)
+  }
+}
+checkPublicFiles(path.join(root, 'public'))
+checkPublicFiles(output)
+
 // Use the same component tree at build time and during hydration.
 const server = buildSync({
   ...options, entryPoints:[path.join(source, 'App.jsx')],
@@ -38,5 +55,6 @@ async function buildClient() {
     }
   })
   fs.writeFileSync(path.join(output,'index.html'), template.replace('<!--landing-->', () => markup))
+  checkPublicFiles(output)
 }
 buildClient().catch(error => {console.error(error); process.exitCode = 1})

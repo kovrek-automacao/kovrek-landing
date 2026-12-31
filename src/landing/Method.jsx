@@ -1,8 +1,8 @@
 import {useEffect, useRef, useState} from 'react'
-import {Icon} from './Artwork'
+import {Icon} from './PanelIcon'
 import {navigateGroup} from './hooks'
 
-const steps = [
+export const steps = [
   {
     name: 'Ouvir', icon: 'listen', message: 'Posso visitar o imóvel?',
     description: 'O pedido de visita chega por mensagem. A equipe copia os dados e espera uma resposta. Ouvimos quem atende para descobrir onde a conversa para.'
@@ -25,8 +25,7 @@ const routes = [
   {icon:'team', name:'Não, equipe', detail:'A equipe escolhe quem atende antes de confirmar a visita.'}
 ]
 
-export function Method({motion}) {
-  const [step, setStep] = useState(0)
+export function Method({motion, step, setStep}) {
   const [route, setRoute] = useState(0)
   const [period,setPeriod] = useState('Manhã')
   const first = useRef(null)
@@ -81,7 +80,7 @@ export function Method({motion}) {
           <div className="letter" key={step}><Icon name="chat" /><div>
             <b>Pedido de visita</b><p>“{steps[step].message}”</p>
           </div></div>
-          <div className="decision"><svg viewBox="0 0 50 50" aria-hidden="true"><use href="#kv-haste" stroke="url(#kv-vertical)"/><use href="#kv-volta" stroke="url(#kv-dobra)"/><use href="#kv-laco" stroke="url(#kv-frente)"/></svg>Há corretor responsável?</div>
+          <div className="decision"><img src="assets/brand/maatup-mark-tricolor.svg" width="32" height="32" alt="MaatUp"/>Há corretor responsável?</div>
           <svg ref={fork} className="fork" aria-hidden="true" viewBox="0 0 400 60" preserveAspectRatio="none"><path pathLength="1" d="M200 0v8q0 20-20 20h-60q-20 0-20 20v12"/><path pathLength="1" d="M200 0v8q0 20 20 20h60q20 0 20 20v12"/></svg>
           <div className="branches" role="group" aria-label="Há corretor responsável?">
             {routes.map(({name, icon}, i) => <button key={name} aria-pressed={route === i}

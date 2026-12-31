@@ -28,7 +28,7 @@ fs.mkdirSync(dir,{recursive:true})
   const info=await p.evaluate(()=>{
    const rect=$('.film-layout').getBoundingClientRect()
    return {top:rect.top,bottom:rect.bottom,overflow:document.documentElement.scrollWidth-innerWidth,
-    visible:!film.inert&&getComputedStyle(film).visibility==='visible',formOff:!window.contatoKovrek.endpoint}
+    visible:!film.inert&&getComputedStyle(film).visibility==='visible',formOff:!window.contatoMaatUp.endpoint}
   })
   const key=width+(reduce?'-estatico':'')
   console.log(key,info)

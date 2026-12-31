@@ -2,52 +2,16 @@ export function Icon({name}) {
   return <svg aria-hidden="true" className="ico"><use href={'#i-' + name} /></svg>
 }
 
-export function Brand() {
-  return (
-  <a className="brand assinar" href="#inicio" aria-label="Kovrek — Início">
-  <svg viewBox="0 -1 246 50" aria-hidden="true" focusable="false">
-   <g className="monograma" fill="none" strokeLinecap="round" strokeWidth="9.6">
-    <use className="haste" href="#kv-haste" stroke="url(#kv-vertical)" strokeWidth="10.8"/>
-    <use className="volta" href="#kv-volta" stroke="url(#kv-dobra)"/>
-    <use className="reflexo volta" href="#kv-volta"/>
-    <use className="laco" href="#kv-laco" stroke="url(#kv-frente)"/>
-    <use className="reflexo laco" href="#kv-laco"/>
-   </g>
-   <g className="nome" fill="currentColor" fillRule="evenodd" transform="translate(61 2)">
-    <use href="#kv-inicial" x="0"/>
-    <use href="#kv-o" x="35.2"/>
-    <use href="#kv-v" x="66.85"/>
-    <use href="#kv-r" x="100.35"/>
-    <use href="#kv-e" x="120"/>
-    <use href="#kv-final" x="152.45"/>
-   </g>
-  </svg>
- </a>
-  )
+export function Brand({inverse=false}) {
+  const tone = inverse ? 'light' : 'dark'
+  return <a className="brand" href="#inicio" aria-label="MaatUp — Início">
+    <img src={'assets/brand/maatup-logo-tricolor-'+tone+'.svg'} width="265" height="64" alt="MaatUp"/>
+  </a>
 }
 
 export function Artwork() {
   return (
   <svg width="0" height="0" style={{position:"absolute"}} aria-hidden="true"><defs>
-<linearGradient id="kv-vertical" gradientUnits="userSpaceOnUse" x1="6" y1="1" x2="6" y2="47">
-   <stop offset="0" stopColor="#ff7528"/><stop offset="0.23" stopColor="#df4409"/><stop offset="0.48" stopColor="#9c2600"/><stop offset="0.68" stopColor="#af2f00"/><stop offset="1" stopColor="#f8610b"/>
-  </linearGradient>
-  <linearGradient id="kv-dobra" gradientUnits="userSpaceOnUse" x1="7" y1="24" x2="44" y2="24">
-   <stop offset="0" stopColor="#e74606"/><stop offset="0.19" stopColor="#ff8526"/><stop offset="0.36" stopColor="#e64c08"/><stop offset="0.53" stopColor="#8d1c00"/><stop offset="0.78" stopColor="#e54a04"/><stop offset="1" stopColor="#ff842c"/>
-  </linearGradient>
-  <linearGradient id="kv-frente" gradientUnits="userSpaceOnUse" x1="7" y1="24" x2="44" y2="24">
-   <stop offset="0" stopColor="#e74606"/><stop offset="0.19" stopColor="#ff8526"/><stop offset="0.48" stopColor="#ff6415"/><stop offset="0.84" stopColor="#cd3100"/><stop offset="1" stopColor="#ea4c0b"/>
-  </linearGradient>
-  <path id="kv-haste" pathLength="100" d="M6 42V6"/>
-  <path id="kv-volta" pathLength="100" d="M44 5.5C31 5.5 29 32.7 16.5 32.7C10.8 32.7 7 28.8 7 24"/>
-  <path id="kv-laco" pathLength="100" d="M7 24C7 19.2 10.8 15.3 16.5 15.3C29 15.3 31 42.5 44 42.5"/>
-  <path id="kv-inicial" d="M0 5Q0 3 2 3H9V18H10.5C14 18 16 15 18.5 11.3L22.4 5.6Q24.2 3 27.3 3H35L26 16C24 19 22.4 20.7 20 21.6C22.7 22.6 24.5 24.6 26.4 27.5L35.5 41H27.8Q24.7 41 22.9 38.4L18 31C15.6 27.3 14 26 10 26H9V41H0Z"/>
-  <path id="kv-o" d="M15.9 10.4C25.4 10.4 31.7 16.4 31.7 26C31.7 35.4 25.4 41.6 15.9 41.6C6.4 41.6 0 35.4 0 26C0 16.4 6.4 10.4 15.9 10.4ZM15.9 17.4C11.5 17.4 8.6 20.3 8.6 26C8.6 31.6 11.5 34.6 15.9 34.6C20.3 34.6 23.1 31.6 23.1 26C23.1 20.3 20.3 17.4 15.9 17.4Z"/>
-  <path id="kv-v" d="M0 11H7Q9.1 11 9.8 13.2L16.1 33.1L22.6 13.2Q23.3 11 25.5 11H32L21.3 38.4Q20.3 41 17.7 41H12Z"/>
-  <path id="kv-r" d="M0 11H8.2V17C10.1 12.7 13.1 10.5 18.9 10.8V19.1C12.4 18.6 8.6 21.5 8.6 28.5V41H0Z"/>
-  <path id="kv-e" d="M29.4 31.6C27.4 38.2 22.3 41.6 15.2 41.6C5.8 41.6 0 35.3 0 26C0 16.9 6 10.4 15 10.4C24.9 10.4 29.7 17.3 29.7 25.9L8.9 30Q10.6 35 15.9 35C19.2 35 21.3 33.6 22.5 31.6ZM8.1 24.4L21.3 21.6C20.6 18.4 18.3 16.8 15 16.8C11.1 16.8 8.4 19.5 8.1 24.4Z"/>
-  <path id="kv-final" d="M0 3Q0 1 2 1H8.6V22H9.4C12 22 13.7 20.7 15.5 18L18.6 13.4Q20.2 11 22.9 11H30L23.2 20.3Q20.9 23.6 18.3 24.9Q21.4 26 23.6 29.6L31.3 41H24.3Q21.6 41 20 38.6L16 32.6C14.4 30.2 12.5 29 9.8 29H8.6V41H0Z"/>
-
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
 <symbol id="i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol>

@@ -1,6 +1,6 @@
-# Perguntas frequentes da Kovrek
+# Perguntas frequentes da MaatUp
 
-A Kovrek atende pessoas físicas e jurídicas de qualquer setor, inclusive quem trabalha por conta própria. Imobiliárias, clínicas e empresas de energia solar são exemplos de aplicação. O ponto de partida é o gargalo de um processo interno. Cada automação é feita sob medida, com valor sob consulta.
+A MaatUp atende pessoas físicas e jurídicas de qualquer setor, inclusive quem trabalha por conta própria. Imobiliárias, clínicas e empresas de energia solar são exemplos de aplicação. O ponto de partida é o gargalo de um processo interno. Cada automação é feita sob medida, com valor sob consulta.
 
 ## A dobra que decide
 

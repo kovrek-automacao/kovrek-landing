@@ -1,4 +1,4 @@
-# Kovrek · auditoria e direção de arte
+# MaatUp · auditoria e direção de arte
 
 Registro anterior à reconstrução. Base em [produção](https://kovrek-automacao.github.io/kovrek-landing/) no commit [7bcc82f](https://github.com/kovrek-automacao/kovrek-landing/commit/7bcc82ffba3220cdba7629390b25bb3ea5a060b7), sincronizado com [main](https://github.com/kovrek-automacao/kovrek-landing/commit/199df3f59afa06138ee5627f4db45b801a0d260a). A versão original pode ser recuperada integralmente pelo histórico.
 
@@ -56,7 +56,7 @@ A segunda ideia permite reconhecer a marca pela silhueta, sem alegar exclusivida
 - Fundo marfim #fffaf2, pêssego #ffe3ca, grafite #211f1b e cobre #b63b09. Laranja claro para luz e superfícies, cobre escuro para ler e agir. Ritmo de 4 e 8 px.
 - DM Sans variável e Instrument Serif itálica, ambas WOFF2 locais. Sans organiza o trabalho e a itálica sublinha a escolha humana.
 - Assinatura em três tempos. Agrupar, vincar e abrir. As linhas do título giram no vinco, o filme abre a margem, o diagrama traça o ramo e a FAQ desdobra a resposta. Sem capturar a rolagem. No celular reduzir amostras e retirar reação contínua ao ponteiro.
-- Pictogramas próprios de 24 × 24, traço de 1,75, cantos e pontas arredondados. O corte oblíquo remete à diagonal do K. A marca original permanece.
+- Pictogramas próprios de 24 × 24, traço de 1,75, cantos e pontas arredondados. A dobra do símbolo A1 identifica a marca.
 - Um relógio para a cena inicial. Pausa rotulada e preferência do sistema. Dados sempre ilustrativos, sem números promocionais ou clientes. O endpoint encontrado está vazio e não foi localizado contato empresarial confirmado. Não enviar relatos a terceiros improvisados.
 
 ## 3. Catálogo gratuito completo
@@ -342,7 +342,7 @@ Os recibos dos exemplos eram intercambiáveis. Desenhei uma casa dobrada, uma ag
 | Topo | Staggered Menu | Menu com Escape, foco, índice ativo, pausa rotulada e régua de progresso. |
 | Abertura | Fold Text, Micro Slats e Sliced Waves | O título abre uma vez. A escultura e a trama usam o mesmo relógio. As setas também mudam a forma em repouso. |
 | Problema e filme | Vinco próprio e Scroll Expand | A comparação abre pelo eixo central. Só a prévia muda de moldura, com o filme, as legendas e os controles originais preservados. |
-| Método | Agent Relay | Quatro capítulos, mensagem contextual e dois caminhos escolhidos pelo visitante. O K marca a decisão. |
+| Método | Agent Relay | Quatro capítulos, mensagem contextual e dois caminhos escolhidos pelo visitante. O símbolo da MaatUp marca a decisão. |
 | Setores | Rubber Segment | Responsável, horário e documentos alteram três resultados locais. Ramo e tarefa seguem para o formulário, com edição. |
 | FAQ | Abertura nativa com recorte da resposta | Cinco perguntas independentes. Foco pelas setas, Home e End. |
 | Relato | Spring Check e Status Mark | Confirmação visual das escolhas e das etapas concluídas. Editar, copiar e baixar funcionam localmente. |

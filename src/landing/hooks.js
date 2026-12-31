@@ -1,35 +1,56 @@
 import {useEffect, useLayoutEffect, useState} from 'react'
 
+// Local art previews can explicitly opt into full motion on a workstation
+// with reduced Windows effects. Never carry that override into the public site.
+function previewMotion(readQuery=false) {
+  if (!['localhost','127.0.0.1','[::1]'].includes(location.hostname)) return false
+  const mode = readQuery && new URLSearchParams(location.search).get('motion')
+  try {
+    if (mode==='on') localStorage.setItem('maatup:preview-motion','on')
+    if (mode==='system') localStorage.removeItem('maatup:preview-motion')
+    return localStorage.getItem('maatup:preview-motion')==='on'
+  } catch {
+    return mode==='on'
+  }
+}
+
 export function useMotion() {
   const [motion, setMotion] = useState(false)
   useLayoutEffect(() => {
     const media = matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => setMotion(!media.matches)
-    sync()
     const root = document.documentElement
-    if (!media.matches) root.classList.add("wave-intro")
-    const stop = () => root.classList.remove("wave-intro")
-    const last = document.querySelector(".wave-step:last-child")
-    last?.addEventListener("animationend", stop, {once:true})
-    const timer = setTimeout(stop, 10000)
+    const stop = () => root.classList.remove('wave-intro')
+    let preview = previewMotion(true)
+    const sync = () => {
+      const enabled = !media.matches || preview
+      root.classList.toggle('motion', enabled)
+      if (!enabled) stop()
+      setMotion(enabled)
+    }
+    const changed = event => {
+      if (event.key==='maatup:preview-motion') {
+        preview = previewMotion()
+        sync()
+      }
+    }
+    if (preview || !media.matches) root.classList.add('wave-intro')
+    sync()
+    const last = document.querySelector('.wave-step:last-child')
+    last?.addEventListener('animationend', stop, {once:true})
+    const timer = setTimeout(stop, 4000)
     media.addEventListener('change', sync)
+    window.addEventListener('pageshow', sync)
+    window.addEventListener('storage', changed)
     return () => {
-      last?.removeEventListener("animationend", stop)
+      last?.removeEventListener('animationend', stop)
       clearTimeout(timer)
       stop()
+      root.classList.remove('motion')
       media.removeEventListener('change', sync)
+      window.removeEventListener('pageshow', sync)
+      window.removeEventListener('storage', changed)
     }
   }, [])
-  useLayoutEffect(() => {
-    const root = document.documentElement
-    root.classList.remove('pre-hero')
-    root.classList.toggle('motion', motion)
-    if (!motion) {
-      // A media query can change while the pointer is leaving a control.
-      document.getAnimations().forEach(animation => animation.cancel())
-    }
-    return () => root.classList.remove('motion')
-  }, [motion])
   return motion
 }
 

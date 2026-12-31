@@ -46,14 +46,14 @@ export function summary(d) {
 }
 
 export function report(data) {
-  return 'Meu relato para a Kovrek\n\n' + summary(data).flat().map(([k,v]) => k+'\n'+v).join('\n\n')
+  return 'Meu relato para a MaatUp\n\n' + summary(data).flat().map(([k,v]) => k+'\n'+v).join('\n\n')
 }
 
 export function download(text) {
   const file = new Blob([text], {type:'text/plain;charset=utf-8'})
   const link = document.createElement('a')
   link.href = URL.createObjectURL(file)
-  link.download = 'meu-relato-kovrek.txt'
+  link.download = 'meu-relato-maatup.txt'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 30000)
 }
@@ -66,7 +66,7 @@ export async function sendReport(endpoint, data, id, signal) {
   const reply = await result.json()
   if (reply.id !== id) throw new Error('Recibo inválido')
   if (result.ok && reply.email === true && reply.whatsapp === true)
-    return {sent:true, message:'Relato enviado à Kovrek por e-mail e WhatsApp. Obrigado por compartilhar sua rotina!'}
+    return {sent:true, message:'Relato enviado à MaatUp por e-mail e WhatsApp. Obrigado por compartilhar sua rotina!'}
   if (reply.email === true && reply.whatsapp !== true) return {message:'E-mail aceito. O WhatsApp ainda não confirmou.'}
   if (reply.whatsapp === true && reply.email !== true) return {message:'WhatsApp aceito. O e-mail ainda não confirmou.'}
   throw new Error('Envio não confirmado')

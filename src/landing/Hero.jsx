@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react'
-import {createCopper} from './copper'
+import {createFlow} from './dataFlow'
 import {Icon} from './Artwork'
 
 const moments = [
@@ -8,105 +8,98 @@ const moments = [
   ['team','A equipe confirma','Vamos escolher quem atende.']
 ]
 
-function Wave({motion, clip, poster, first}) {
-  const canvasRef = useRef(null)
-  const videoRef = useRef(null)
-  const fullMotion = useRef(motion)
-  useEffect(() => {
-    fullMotion.current = motion
-    videoRef.current.playbackRate = motion ? 1 : .5
-  },[motion])
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    const video = videoRef.current
-    let visible = false, fallback = Boolean(clip)
-    let surface, frame, previous, seconds = 7.3, light = 7.3
-
+function DataFlow({motion}) {
+  const ref=useRef(null)
+  const elapsed=useRef(0)
+  const [fallback,setFallback]=useState(false)
+  const [renderer,setRenderer]=useState(null)
+  useEffect(()=>{
+    let alive=true
+    if(new URLSearchParams(location.search).get('hero')==='cycles'){
+      setRenderer('cycles')
+    }else{
+      import('./solidFlow').then(module=>{if(alive)setRenderer(module)})
+        .catch(()=>{if(alive)setFallback(true)})
+    }
+    return ()=>{alive=false}
+  },[])
+  useEffect(()=>{
+    if(!fallback && (!renderer || renderer==='cycles'))return
+    const canvas=ref.current
+    const hero=canvas.closest('section')
+    const flow=createFlow(canvas,fallback ? null : renderer.createSolidFlow)
+    if(!flow){setFallback(true);return}
+    const lost=()=>setFallback(true)
+    canvas.addEventListener('webglcontextlost',lost)
+    let frame=0,last=0,visible=true,target=0,tilt=0
+    let pointer=500,aim=500
+    function paint() {
+      flow.draw(elapsed.current,tilt,pointer,motion ? Math.min(1,elapsed.current/1.35) : 1)
+    }
     function tick(now) {
-      // In reduced motion only the light shifts, with the silhouette at rest.
-      const delta = previous === undefined ? 0 : now-previous
-      if (!fullMotion.current && delta > 0 && delta < 40) {
-        frame = requestAnimationFrame(tick)
-        return
-      }
-      const dt = Math.min(delta, 64)/1000
-      if (fullMotion.current) seconds += dt
-      light += dt * (fullMotion.current ? 1 : .4)
-      previous = now
-      surface.draw(seconds, light)
-      frame = requestAnimationFrame(tick)
+      const dt=Math.max(0,Math.min(.065,(now-last)/1000))
+      last=now
+      elapsed.current+=dt
+      tilt+=(target-tilt)*(1-Math.exp(-dt*4))
+      pointer+=(aim-pointer)*(1-Math.exp(-dt*6))
+      paint()
+      frame=requestAnimationFrame(tick)
     }
-
-    function resize() {
-      if (!surface) return
-      surface.resize()
-      surface.draw(seconds, light)
-    }
-
     function sync() {
       cancelAnimationFrame(frame)
-      previous = undefined
-      if (!visible || document.hidden) {
-        video.pause()
-        return
-      }
-      if (!surface && !fallback) {
-        surface = createCopper(canvas)
-        if (surface) {
-          resize()
-          canvas.classList.add('playing')
-        } else {
-          fallback = true
-        }
-      }
-      if (surface) {
-        frame = requestAnimationFrame(tick)
-        return
-      }
-      if (!video.hasAttribute('src')) {
-        video.src = clip || (innerWidth <= 600 ? 'assets/onda-mobile.mp4' : innerWidth > 1440 ? 'assets/onda-kovrek.mp4' : 'assets/onda-compacta.mp4')
-      }
-      video.muted = true
-      video.defaultPlaybackRate = video.playbackRate = fullMotion.current ? 1 : .5
-      video.play().catch(() => {}) // Low-power mode may only allow the poster.
+      if(!motion || !visible || document.hidden) return
+      last=performance.now()
+      frame=requestAnimationFrame(tick)
     }
-
-    function lost() {
-      canvas.classList.remove('playing')
-      surface = null
-      fallback = true
-      sync()
+    function move(event) {
+      if(event.pointerType!=='mouse') return
+      aim=event.clientX/innerWidth*1000
+      target=event.clientY/innerHeight*2-1
     }
-
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting
+    const leave=()=>{target=0;aim=500}
+    function resize() {
+      flow.resize()
+      paint()
+    }
+    const observer=new IntersectionObserver(entries=>{
+      visible=entries.at(-1).isIntersecting
       sync()
     })
-    const size = new ResizeObserver(resize)
+    resize()
+    sync()
+    const size=new ResizeObserver(resize)
     size.observe(canvas)
-    observer.observe(canvas.parentElement)
-    canvas.addEventListener('webglcontextlost',lost)
-    document.addEventListener('visibilitychange',sync)
-    return () => {
+    if(motion) {
+      observer.observe(canvas)
+      hero.addEventListener('pointermove',move)
+      hero.addEventListener('pointerleave',leave)
+      document.addEventListener('visibilitychange',sync)
+      window.addEventListener('pageshow',sync)
+    }
+    return ()=>{
       cancelAnimationFrame(frame)
       observer.disconnect()
       size.disconnect()
+      hero.removeEventListener('pointermove',move)
+      hero.removeEventListener('pointerleave',leave)
       document.removeEventListener('visibilitychange',sync)
+      window.removeEventListener('pageshow',sync)
       canvas.removeEventListener('webglcontextlost',lost)
-      surface?.dispose()
-      video.pause()
-      video.removeAttribute('src')
+      flow.dispose()
     }
-  },[clip])
+  },[motion,fallback,renderer])
 
-  return <div className="wave-art" aria-hidden="true">
-    <img src={first || poster || 'assets/onda-cobre.webp'} alt="" fetchPriority="high" />
-    <canvas ref={canvasRef} />
-    <video ref={videoRef} muted loop playsInline disablePictureInPicture preload="none"
-      tabIndex={-1} onPlaying={e=>e.currentTarget.classList.add('playing')}
-      onError={e=>e.currentTarget.classList.remove('playing')} />
-  </div>
+  if(renderer==='cycles' && !fallback){
+    const avif=new URLSearchParams(location.search).get('format')==='avif'
+    return <div className="wave-art wave-still" aria-hidden="true">
+      <picture>
+        {avif && <source type="image/avif" srcSet="assets/fita-cycles.avif"/>}
+        <img src="assets/fita-cycles.webp" alt="" onError={()=>setFallback(true)}/>
+      </picture>
+    </div>
+  }
+
+  return <div className="wave-art" aria-hidden="true"><canvas key={String(fallback)} ref={ref}/></div>
 }
 
 function Example() {
@@ -135,16 +128,15 @@ function Example() {
   </div>
 }
 
-export function Hero({motion, clip, poster, first}) {
+export function Hero({motion}) {
   return <section className="hero wave" aria-labelledby="headline">
-    <Wave motion={motion} clip={clip} poster={poster} first={first} />
+    <DataFlow motion={motion}/>
     <div className="wave-copy">
-      <p className="wave-badge">
-        <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path d="M10 0C11.7 8 12 8.3 20 10C12 11.7 11.7 12 10 20C8.3 12 8 11.7 0 10C8 8.3 8.3 8 10 0Z"/></svg>
-        Consultoria e automação sob medida
-      </p>
-      <h1 id="headline"><span><b>O trabalho <em>flui.</em></b></span>{' '}<span><b>Você decide.</b></span></h1>
-      <p className="wave-lede">A Kovrek transforma o trabalho repetitivo em automações sob medida. Sua equipe cuida das exceções e decide o próximo passo.</p>
+      <h1 id="headline">
+        <span><b>Dados em ordem.</b></span>{' '}
+        <span><b>O trabalho <em>flui.</em></b></span>
+      </h1>
+      <p className="wave-lede">Automação sob medida para organizar seus dados e deixar as decisões com sua equipe.</p>
       <div className="wave-actions">
         <a href="#setores">Testar exemplos <Icon name="arrow"/></a>
         <a href="#contato">Conte seu desafio <Icon name="up"/></a>

@@ -1,18 +1,31 @@
-# Landing Kovrek
+# Landing MaatUp
 
 A landing React é pré-renderizada em `site/`. Após editar os componentes, execute `npm run build`. Execute `npm run preview` na raiz para servir essa pasta por HTTP em [localhost](http://127.0.0.1:4327/), com suporte a intervalos de bytes para o vídeo.
 
 ## A matéria do fluxo
 
 - A árvore React começa em `src/landing/App.jsx`. O build renderiza a mesma árvore que `main.jsx` hidrata no navegador. Edite metadados em `template.html`. Mantenha caminhos relativos para o subdiretório do GitHub Pages.
-- Em `src/landing/`, a marca e os símbolos ficam em `Artwork.jsx`, a abertura em `Hero.jsx`, o método em `Method.jsx` e as demonstrações em `Sectors.jsx`. O cabeçalho, a comparação, o filme, a FAQ e o rodapé ficam em `Page.jsx`.
+- Em `src/landing/`, a marca e os símbolos ficam em `Artwork.jsx`, a abertura em `Hero.jsx`, o método em `Method.jsx` e as demonstrações em `Sectors.jsx`. A comparação fica em `Overview.jsx` e a onda de fios em `VisitRibbon.jsx`. O filme, a FAQ e o rodapé ficam em `Page.jsx`.
+- A navegação está em `src/landing/Navigation.jsx` e `site/navigation.css`. No desktop, o painel compartilhado acompanha o item ativo e ajusta as dimensões ao conteúdo. Até 900 px, os grupos abrem dentro do menu. O método compartilha o estado da etapa selecionada com o cabeçalho. Execute `node tools/navigation.cjs` com a prévia ativa para testar mouse, teclado, toque e movimento reduzido.
 - O Vite empacota o cliente e preserva os demais recursos de `site/assets/`. A base visual fica em `site/dobra.css`, os estilos compartilhados em `site/materia.css`, a abertura em `site/wave.css` e as seções seguintes em `site/chapters.css`.
-- A abertura em `Hero.jsx` adapta o fundo e a tipografia do [Agent Wave](https://motionsites.ai/design/agent-wave). A onda de cobre em `src/landing/copper.js` usa uma malha WebGL 2, com reflexos calculados pelas normais da superfície. O movimento segue o relógio do navegador e para ao sair da abertura ou ocultar a aba. O primeiro quadro em `onda-cobre.webp` dá lugar à animação automaticamente. Com movimento reduzido, a malha fica estável e só a luz varia. Sem aceleração gráfica compatível, a página recorre ao vídeo silencioso de 20 segundos em uma das três resoluções disponíveis, com meia velocidade no modo reduzido. Os três botões de exemplo funcionam por teclado e toque.
+- A abertura em `Hero.jsx` combina Inter com Instrument Serif. `ribbon.mjs` controla curva, malha e torção. `solidFlow.js` usa uma câmera ortográfica, material físico e iluminação de estúdio em Three.js. A oclusão é calculada na projeção da placa vizinha. Se o contexto falhar, o Canvas 2D acompanha a mesma curva. A altura da faixa acompanha a largura da janela no desktop. O desenho usa antisserrilhado nativo e superamostragem com limites de 2×, 3200 px de largura e 4,25 megapixels para o quadro inteiro. A animação para quando o desenho sai da tela ou a aba fica oculta. Com movimento reduzido, a composição permanece estática. Os três botões de exemplo funcionam por teclado e toque.
+- No servidor local, [avaliar a animação completa](http://127.0.0.1:4327/?motion=on) grava a escolha no navegador mesmo com o movimento reduzido do sistema. Para voltar à preferência do sistema, use [restaurar o padrão](http://127.0.0.1:4327/?motion=system). A versão pública respeita a preferência do dispositivo.
 - `sequence.js` carrega GSAP e ScrollTrigger com a animação ativa. Usa a rolagem nativa e desfaz as transformações ao solicitar movimento reduzido. O filme mantém MP4 e VTT originais e usa pôster WebP responsivo.
 - `hooks.js` centraliza o movimento e os atalhos. A seleção do setor passa pelo estado de `App.jsx` até `Contact.jsx`. `report.js` reúne validação, geração do resumo e envio. Confira o [guia de contato](contato.md) antes de configurar um destino.
-- O evento local `kovrek:acao` sinaliza cliques em contato, CTA de setor, canal direto e abertura do resumo. O campo `detail` contém somente o nome da ação. Nenhuma ferramenta de análise externa é carregada. Abrir uma conversa não confirma o envio da mensagem.
+- O evento local `maatup:acao` sinaliza cliques em contato, CTA de setor, canal direto e abertura do resumo. O campo `detail` contém somente o nome da ação. Nenhuma ferramenta de análise externa é carregada. Abrir uma conversa não confirma o envio da mensagem.
 - As decisões e referências estão no [mapeamento](../MAPEAMENTO.md). A página não importa o pacote 3D antigo. Preserve o aviso em `site/assets/react-bits-LICENSE.txt`.
 - Para os testes de interface, use um ambiente com Playwright resolvível pelo Node e `CHROME_PATH` apontando para o executável do Chrome. Com a prévia ativa, rode `node tools/dobra.cjs` e `node tools/contato.cjs`. O teste de servidor `node tools/relatos.mjs` é independente. As capturas ficam em `review/`.
+
+### Comparar o fundo 3D com Cycles
+
+A abertura usa [Three.js](http://127.0.0.1:4327/?motion=on) por padrão. As prévias [WebP](http://127.0.0.1:4327/?hero=cycles) e [AVIF](http://127.0.0.1:4327/?hero=cycles&format=avif) usam o quadro fixo do Blender. O texto e o menu permanecem em HTML. A câmera foi calibrada em 1440 × 900 e o arquivo tem 2880 × 1800. A luz física do Cycles e a aproximação de tempo real produzem reflexos diferentes.
+
+Na raiz do projeto, com Node no PATH, use Blender 4.5 LTS para renderizar. Para usar uma placa NVIDIA compatível, acrescente `-- --cuda` à primeira linha. A segunda linha gera uma cópia AVIF do WebP com FFmpeg. Se já existir um AVIF, o FFmpeg pedirá confirmação de substituição.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python tools/render_ribbon.py
+ffmpeg -hide_banner -loglevel error -i site/assets/fita-cycles.webp -frames:v 1 -c:v libaom-av1 -still-picture 1 -cpu-used 5 -crf 16 -pix_fmt yuv444p10le site/assets/fita-cycles.avif
+```
 
 ### Menu de automações
 

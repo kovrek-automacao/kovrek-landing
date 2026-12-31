@@ -61,7 +61,7 @@ function processPath(mode,t,j){
  // Three independent rails. Keep the outer ends inside the circular scale.
  return [(j===1?.5-t:t-.5)*1.31,[0,.43,-.43][j],0]
 }
-// Kovrek • uma malha contínua por filamento. MOTION: Percurso, Pulso, Assentamento.
+// MaatUp • uma malha contínua por filamento. MOTION: Percurso, Pulso, Assentamento.
 function makeBundle(canvas,compact=false,canvasOnly=false){
  const TAU=Math.PI*2, {cos,sin,PI}=Math
  const mix=(a,b,t)=>a+(b-a)*t

@@ -1,4 +1,4 @@
-# Conversa guiada da Kovrek
+# Conversa guiada da MaatUp
 
 ## Relato na prévia local
 
@@ -15,13 +15,13 @@ O Pages serve apenas `site/`. O envio automático depende de um serviço separad
 1. Prepare o e-mail de destino e o WhatsApp empresarial de destino com DDI e DDD. Configure os respectivos provedores, remetentes autorizados e, conforme o caso, modelo aprovado e destinatário apto a receber a mensagem empresarial.
 2. Hospede [server/relatos.mjs](../server/relatos.mjs) em um ambiente com as APIs Fetch e suporte a variáveis de ambiente. O módulo expõe `handle(request, env)` e um manipulador padrão `fetch`. Disponibilize uma rota HTTPS com proteção contra abuso, limites de requisições, política de privacidade e logs sem corpos ou credenciais.
 3. Configure os valores abaixo no ambiente do servidor. Os dois conectores devem seguir o contrato a seguir. URLs de APIs de fornecedores que usem outro formato exigem um adaptador.
-4. Valide com destinos de teste autorizados, inclusive falha parcial e repetição do envio. Depois, coloque somente a URL pública HTTPS da rota de envio em `endpoint` e atualize o Pages. O formulário passará a pedir nome e meio de retorno preferido. A preferência do visitante não muda os dois destinos internos da Kovrek.
+4. Valide com destinos de teste autorizados, inclusive falha parcial e repetição do envio. Depois, coloque somente a URL pública HTTPS da rota de envio em `endpoint` e atualize o Pages. O formulário passará a pedir nome e meio de retorno preferido. A preferência do visitante não muda os dois destinos internos da MaatUp.
 
 | Variável privada do serviço | Valor |
 | --- | --- |
 | SITE_ORIGIN | `https://kovrek-automacao.github.io` sem barra nem caminho |
-| EMAIL_TO | E-mail da Kovrek |
-| WHATSAPP_TO | Número de destino da Kovrek com código do país |
+| EMAIL_TO | E-mail da MaatUp |
+| WHATSAPP_TO | Número de destino da MaatUp com código do país |
 | EMAIL_URL e WHATSAPP_URL | URLs HTTPS dos conectores privados |
 | EMAIL_TOKEN e WHATSAPP_TOKEN | Credenciais Bearer distintas para os conectores |
 
