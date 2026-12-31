@@ -33,10 +33,10 @@ fs.mkdirSync(dir,{recursive:true})
   const shot=async name=>{
    await p.waitForTimeout(375)
    const bad=await p.evaluate(()=>{
-    const nodes=[...document.querySelectorAll('button,a,input,textarea,select,summary,p,h1,h2,h3,.scene,.form,.bar,.actions,.relay,.demo,.wrap')]
+    const nodes=[...document.querySelectorAll('button,a,input,textarea,select,summary,p,h1,h2,h3,.scene,.form,.bar,.actions,#processo,.lens,.wrap')]
     return nodes.filter(e=>e.offsetHeight&&(
      (e.matches('button,a,input,textarea,select,summary')&&(e.offsetHeight<44||e.offsetWidth<44))||
-     (!e.closest('.show-rail')&&(e.getBoundingClientRect().left < -1||e.getBoundingClientRect().right>innerWidth+1))||
+     (!e.closest('.show-rail,.lens-window')&&(e.getBoundingClientRect().left < -1||e.getBoundingClientRect().right>innerWidth+1))||
      (e.matches('.form,.scene,input,textarea,select,p,h2,h3')&&e.scrollWidth>e.clientWidth+2)
     )).map(e=>[e.id||e.className||e.tagName,e.offsetWidth,e.scrollWidth,e.innerText?.slice(0,14)])
    })
@@ -97,30 +97,31 @@ fs.mkdirSync(dir,{recursive:true})
   await shot('player')
   await nav(2)
   for(let i=0;i<4;i++){
-   await click('.method-index [aria-controls]',i)
-   assert(await get('#step'+i).isVisible())
-   await click('.branches button',i%2)
-   assert.equal(await get('.branches button').nth(i%2).getAttribute('aria-pressed'),'true')
-   await go('.workshop');await shot('step'+i)
-   if(i===3){await click('.period button',1);assert.match(await get('.resolution p').innerText(),/tarde/);await go('.relay');await shot('decision')}
+   await click('.flow-method button',i)
+   assert.equal(await get('#step'+i).getAttribute('aria-pressed'),'true')
+   assert((await get('#flow-detail').innerText()).length>0)
+   await go('#processo');await shot('step'+i)
   }
-  await click('.paging button');await click('.paging button',1);await click('.paging button',1)
+  for(let i=0;i<3;i++){
+   await click('.from .flow-pill',i)
+   assert(await get('#flow-tip').isVisible())
+   assert.equal(await get('#processo').getAttribute('data-route'),String(i))
+  }
+  await click('.flow-actions a')
   assert.equal(new URL(p.url()).hash,'#setores')
-  await get('.switcher button').first().press('End')
-  assert(await get('#energia').isVisible())
+  await get('#setores[data-renderer]').waitFor()
+  if(await get('[aria-label="Pausar carrossel"]').isVisible())await click('[aria-label="Pausar carrossel"]')
+  await click('.lens-filters button',1)
+  assert.equal(await get('#setores').getAttribute('data-current'),'01')
+  await click('.lens-filters button',2)
   for(let i=0;i<3;i++){
    await nav(3)
-   await click('.switcher button',i)
-   await click('.demo:visible .reset')
-   const controls='.demo:visible .inputs button[aria-pressed]'
-   for(let j=0;j<await get(controls).count();j++){
-    const before=await get(controls).nth(j).getAttribute('aria-pressed')
-    await click(controls,j)
-    assert.equal(await get(controls).nth(j).getAttribute('aria-pressed'),String(i!==2||before==='false'))
-   }
-   await go('.switcher');await shot('sector'+i)
-   await go('.demo:visible .receipt');await shot('result'+i)
-   await click('.demo:visible a')
+   if(i)await get('#setores .lens-foot button').last().click()
+   await p.waitForFunction(id=>document.querySelector('#setores').dataset.current===id,'0'+(2*i+2))
+   await go('#setores');await shot('sector'+i)
+   await get('.lens-tile[tabindex="0"]').press('Enter')
+   await shot('result'+i)
+   await click('.lens-detail a')
    assert.equal(await get('#ramo').inputValue(),['Imobiliária','Clínica','Energia solar'][i])
    assert(await get('#preselection').isVisible())
   }
@@ -170,7 +171,8 @@ fs.mkdirSync(dir,{recursive:true})
   await p.goto(url+'#inicio')
   assert.equal(await get('#pause,.lab-play').count(),0)
   await click('.wave-step button',1)
-  await click('.branches button',1);await click('.switcher button',1)
+  await click('.flow-method button',1)
+  await click('.from .flow-pill',1);await click('.lens-filters button',1)
   assert(await p.evaluate(()=>!document.getAnimations().length))
   const still=await artFrame()
   await p.waitForTimeout(270)

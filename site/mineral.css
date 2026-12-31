@@ -24,11 +24,11 @@ main > section:not(.hero) h3{font-weight:730;letter-spacing:-.043em}
 main > section:not(.hero) .ico,footer .ico,.form :is(.check,.route svg){
   stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;fill:none
 }
-:where(.service,.lab-tabs button,.chapter-tabs button,.switcher button,.choices button,.visit-stage,.people button,.lab-filters button,.lab-cases button,.lab-channels>div):nth-child(4n+2){--tint:var(--lavender)}
-:where(.service,.lab-tabs button,.chapter-tabs button,.switcher button,.choices button,.visit-stage,.people button,.lab-filters button,.lab-cases button,.lab-channels>div):nth-child(4n+3){--tint:var(--clay)}
-:where(.service,.chapter-tabs button,.choices button,.visit-stage,.lab-filters button,.lab-channels>div):nth-child(4n+4){--tint:var(--cu)}
-:is(.service-badge,.visit-stage h3,.chapter-tabs button,.letter,.branches button,.demo-title small,.inputs button:not(.reset),.choices button,.price,.lab-cases button,.lab-filters button)>.ico:first-child,
-.receipt>div:first-child>.ico,.choices button .check,.receipt .state .ico,.lab-stat i{
+:where(.service,.lab-tabs button,.choices button,.visit-stage,.lab-filters button,.lab-cases button,.lab-channels>div):nth-child(4n+2){--tint:var(--lavender)}
+:where(.service,.lab-tabs button,.choices button,.visit-stage,.lab-filters button,.lab-cases button,.lab-channels>div):nth-child(4n+3){--tint:var(--clay)}
+:where(.service,.choices button,.visit-stage,.lab-filters button,.lab-channels>div):nth-child(4n+4){--tint:var(--cu)}
+:is(.service-badge,.visit-stage h3,.choices button,.price,.lab-cases button,.lab-filters button)>.ico:first-child,
+.choices button .check,.lab-stat i{
   box-sizing:border-box;flex:none;width:var(--disc,40px);height:var(--disc,40px);padding:calc(var(--disc,40px)*.23);
   background:var(--tint);color:white;border-radius:var(--pill);
   box-shadow:0 7px 14px -4px color-mix(in srgb,var(--tint) 48%,transparent)
@@ -41,16 +41,16 @@ main > section:not(.hero) .ico,footer .ico,.form :is(.check,.route svg){
   justify-content:center;padding:6px 13px;background:var(--carbon);color:#fff;border-radius:var(--pill);letter-spacing:.02em;font-weight:650
 }
 .eyeline span:after{display:none}
-:is(.comparison,.method,.demos,.answers,.contact,.film) .line{
+:is(.comparison,.answers,.contact,.film) .line{
   color:var(--carbon);border:0;gap:16px;font-weight:680;min-height:48px
 }
-:is(.answers,.receipt,.contact) .line>.ico:last-child,footer .wrap a:not(.brand) .ico,
+:is(.answers,.contact) .line>.ico:last-child,footer .wrap a:not(.brand) .ico,
 .service-copy h3>.ico,.lab-next a,.show-controls button{
   display:grid;place-items:center;background:var(--carbon);color:white;padding:11px;
   width:44px;height:44px;border-radius:15px;box-shadow:0 6px 14px -6px #11111360;border:none
 }
 .motion :is(.line,.service-copy h3,footer a):hover>.ico:last-child{transform:translate(2px,-2px)}
-.motion :is(.chapter-tabs,.inputs,.choices,.branches,.lab-filters,.lab-cases,.lab-tabs) button,
+.motion :is(.choices,.lab-filters,.lab-cases,.lab-tabs) button,
 .motion .lab-slot,.motion .visit-lists li{
   transition:background-color .2s,color .2s,box-shadow .25s,translate .36s var(--ease),transform .28s var(--ease)
 }

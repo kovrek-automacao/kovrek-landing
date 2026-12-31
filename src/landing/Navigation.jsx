@@ -268,13 +268,6 @@ export function Header({motion,setStep}) {
   function follow(event,id) {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
     dismiss()
-    // Selecting a sector again after changing tabs doesn't fire hashchange.
-    if (location.hash==='#'+id && examples.some(([key])=>key===id)) {
-      event.preventDefault()
-      document.querySelector('.switcher button[aria-controls="'+id+'"]')?.click()
-      document.getElementById('setores').scrollIntoView()
-      return
-    }
     if(id!=='automacoes' || !motion)return
     const gallery=document.getElementById(id)
     if(!gallery)return

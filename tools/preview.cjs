@@ -7,7 +7,7 @@ const port=Number(process.argv[2]||4327)
 const types={
  '.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript',
  '.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.ico':'image/x-icon','.webp':'image/webp','.avif':'image/avif',
- '.mp4':'video/mp4','.vtt':'text/vtt','.woff2':'font/woff2','.txt':'text/plain'
+ '.mp4':'video/mp4','.webm':'video/webm','.vtt':'text/vtt','.woff2':'font/woff2','.txt':'text/plain'
 }
 http.createServer((req,res)=>{
  const fail=status=>res.writeHead(status).end()

@@ -7,13 +7,13 @@ import {Hero} from './Hero'
 import {Showcase} from './Showcase'
 import {AutomationLab} from './AutomationLab'
 import {Method} from './Method'
-import {Sectors} from './Sectors'
+import {LensShowcase} from './LensShowcase'
 import {Contact} from './Contact'
 import {useMotion} from './hooks'
 
 export function App() {
   const motion = useMotion()
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(null)
   const [preset, setPreset] = useState(null)
   // Only action names leave the component. No form values or analytics requests.
   useEffect(() => {
@@ -23,7 +23,7 @@ export function App() {
       let action
       if (link.id === 'whatsapp') action = 'abrir_resumo'
       else if (link.href.startsWith('https://wa.me/')) action = 'contato_direto'
-      else if (link.hash === '#contato') action = link.closest('.demo') ? 'contato_setor' : 'contato'
+      else if (link.hash === '#contato') action = link.closest('.lens-detail') ? 'contato_setor' : 'contato'
       if (action) window.dispatchEvent(new CustomEvent('maatup:acao', {detail:action}))
     }
     document.addEventListener('click',track)
@@ -49,7 +49,7 @@ export function App() {
       <Overview motion={motion} />
       <Film />
       <Method motion={motion} step={step} setStep={setStep} />
-      <Sectors motion={motion} onContact={setPreset} />
+      <LensShowcase motion={motion} onContact={setPreset} />
       <FAQ />
       <Contact preset={preset} />
     </main>
