@@ -3,9 +3,9 @@ export function Icon({name}) {
 }
 
 export function Brand({inverse=false}) {
-  const tone = inverse ? 'light' : 'dark'
+  const logo = inverse ? 'maatup-logo-tricolor-light' : 'maatup-logo-modular'
   return <a className="brand" href="#inicio" aria-label="MaatUp — Início">
-    <img src={'assets/brand/maatup-logo-tricolor-'+tone+'.svg'} width="265" height="64" alt="MaatUp"/>
+    <img src={'assets/brand/'+logo+'.svg'} width={inverse?265:309} height="64" alt="MaatUp"/>
   </a>
 }
 

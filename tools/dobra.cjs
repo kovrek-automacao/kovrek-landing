@@ -58,11 +58,21 @@ fs.mkdirSync(dir,{recursive:true})
   await p.waitForFunction(()=>!document.documentElement.classList.contains('wave-intro'),null,{timeout:14000})
   assert.equal(await get('#pause,.lab-play').count(),0)
   await shot('hero')
-  const canvas=get('.wave-art canvas')
-  const artFrame=()=>canvas.screenshot()
-  const firstFrame=await artFrame()
-  await p.waitForTimeout(350)
-  assert(!firstFrame.equals(await artFrame()),'blocos parados')
+  const art=get('.wave-art')
+  if(await art.locator('video').count()){
+   const video=art.locator('video')
+   const t=await video.evaluate(v=>v.currentTime)
+   await p.waitForFunction(t=>Math.abs(document.querySelector('.wave-art video').currentTime-t)>.12,t)
+   await p.waitForFunction(()=>document.querySelectorAll('.m-issue').length===3)
+  }else{
+   await art.locator('img').evaluate(e=>e.decode())
+   assert.equal(await art.locator('.m-resolved').count(),1)
+  }
+  const boxes=await art.locator('.m-label').evaluateAll(nodes=>nodes.map(e=>e.getBoundingClientRect().toJSON()))
+  boxes.forEach((box,i)=>{
+   assert(box.left>=0&&box.right<=width,'rótulo cortado')
+   if(i)assert(box.top>boxes[i-1].bottom,'rótulos sobrepostos')
+  })
   if(await get('#menu').isVisible()){
    await click('#menu');await shot('menu');await p.keyboard.press('Escape')
    assert(await get('#menu').evaluate(e=>e===document.activeElement))

@@ -1,5 +1,7 @@
-import {useEffect, useRef, useState} from 'react'
-import {createFlow} from './dataFlow'
+import {useEffect, useLayoutEffect, useRef, useState} from 'react'
+import {flushSync} from 'react-dom'
+import anchors from '../data/header-m-anchors.json'
+import {cycleLabels} from '../data/bottlenecks'
 import {Icon} from './Artwork'
 
 const moments = [
@@ -8,98 +10,130 @@ const moments = [
   ['team','A equipe confirma','Vamos escolher quem atende.']
 ]
 
-function DataFlow({motion}) {
+const poster='assets/header-m-poster.webp'
+const frameCount=anchors.seconds*anchors.fps
+const clamp=value=>Math.max(0,Math.min(1,value))
+
+// Use the presented frame as the only clock for the HTML layer. The last
+// few frames bring in the next set so the loop boundary has no text cut.
+function Labels({frame,cycle}) {
+  const t=frame/anchors.fps
+  const sample=anchors.frames[frame]
+  const returning=t>=7.72
+  const groups=cycleLabels(returning?cycle+1:cycle)
+  if(t>=5.95&&!returning) {
+    const opacity=clamp(Math.min((t-5.95)/.26,(6.94-t)/.22))
+    if(!opacity) return null
+    const [x,y]=sample[2]
+    return <span className="m-label m-resolved" style={{
+      left:x*100+'%',top:y*100+'%',opacity,filter:'blur('+6*(1-opacity)+'px)'
+    }}>
+      <svg viewBox="0 0 16 16"><path d="m3 8 3 3 7-7" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      {groups[0][(cycle+1)%3].resolved}
+    </span>
+  }
+
+  const batch=t<2.18||returning?0:1
+  const enter=returning?clamp((t-7.72)/.28):batch?clamp((t-2.18)/.23):1
+  return groups[batch].map(({text,short},lane)=>{
+    const [x,,progress]=sample[batch][lane]
+    const [origin,y]=anchors.frames[0][batch][lane]
+    // Hold the baseline and cap the travel before the blocks converge.
+    const fade=clamp(progress/.58)
+    if(fade===1) return null
+    return <span key={text} className="m-label m-issue" data-lane={lane} style={{
+      '--origin':100*origin+'%',
+      left:100*Math.min(x,origin+.085)+'%',top:y*100+'%',
+      opacity:enter*(1-fade),filter:'blur('+8*fade+'px)',
+      '--scale':1-.65*fade
+    }}>{short}</span>
+  })
+}
+
+function MotionMark({onFailure}) {
   const ref=useRef(null)
-  const elapsed=useRef(0)
-  const [fallback,setFallback]=useState(false)
-  const [renderer,setRenderer]=useState(null)
-  useEffect(()=>{
-    let alive=true
-    if(new URLSearchParams(location.search).get('hero')==='cycles'){
-      setRenderer('cycles')
-    }else{
-      import('./solidFlow').then(module=>{if(alive)setRenderer(module)})
-        .catch(()=>{if(alive)setFallback(true)})
+  const [tick,setTick]=useState(-1)
+  useLayoutEffect(()=>{
+    const video=ref.current
+    let last=-1,cycle=0,handle,visible=true,alive=true
+    const nativeFrames=typeof video.requestVideoFrameCallback==='function'
+    function update(_,metadata) {
+      if(!alive)return
+      const seconds=metadata?.mediaTime??video.currentTime
+      // WebM timestamps can round to the nearest millisecond.
+      const index=metadata?Math.round(seconds*anchors.fps):Math.floor(seconds*anchors.fps)
+      const frame=Math.min(frameCount-1,index)
+      if(frame!==last) {
+        if(last-frame>frameCount/2)cycle=(cycle+1)%7
+        last=frame
+        // The browser is about to paint this frame. Commit its three labels
+        // now, rather than scheduling an independent update after the paint.
+        flushSync(()=>setTick(cycle*frameCount+frame))
+      }
+      schedule()
     }
-    return ()=>{alive=false}
-  },[])
-  useEffect(()=>{
-    if(!fallback && (!renderer || renderer==='cycles'))return
-    const canvas=ref.current
-    const hero=canvas.closest('section')
-    const flow=createFlow(canvas,fallback ? null : renderer.createSolidFlow)
-    if(!flow){setFallback(true);return}
-    const lost=()=>setFallback(true)
-    canvas.addEventListener('webglcontextlost',lost)
-    let frame=0,last=0,visible=true,target=0,tilt=0
-    let pointer=500,aim=500
-    function paint() {
-      flow.draw(elapsed.current,tilt,pointer,motion ? Math.min(1,elapsed.current/1.35) : 1)
+    function schedule(){
+      handle=nativeFrames?video.requestVideoFrameCallback(update):requestAnimationFrame(update)
     }
-    function tick(now) {
-      const dt=Math.max(0,Math.min(.065,(now-last)/1000))
-      last=now
-      elapsed.current+=dt
-      tilt+=(target-tilt)*(1-Math.exp(-dt*4))
-      pointer+=(aim-pointer)*(1-Math.exp(-dt*6))
-      paint()
-      frame=requestAnimationFrame(tick)
+    function cancel(){
+      if(handle===undefined)return
+      if(nativeFrames)video.cancelVideoFrameCallback(handle)
+      else cancelAnimationFrame(handle)
+      handle=undefined
     }
-    function sync() {
-      cancelAnimationFrame(frame)
-      if(!motion || !visible || document.hidden) return
-      last=performance.now()
-      frame=requestAnimationFrame(tick)
+    function sync(){
+      cancel()
+      if(!visible||document.hidden){
+        video.pause()
+        return
+      }
+      schedule()
+      video.play().catch(error=>{
+        if(alive&&error.name!=='AbortError')onFailure(true)
+      })
     }
-    function move(event) {
-      if(event.pointerType!=='mouse') return
-      aim=event.clientX/innerWidth*1000
-      target=event.clientY/innerHeight*2-1
-    }
-    const leave=()=>{target=0;aim=500}
-    function resize() {
-      flow.resize()
-      paint()
-    }
+    video.muted=true
     const observer=new IntersectionObserver(entries=>{
       visible=entries.at(-1).isIntersecting
       sync()
     })
-    resize()
+    observer.observe(video)
+    document.addEventListener('visibilitychange',sync)
+    window.addEventListener('pageshow',sync)
     sync()
-    const size=new ResizeObserver(resize)
-    size.observe(canvas)
-    if(motion) {
-      observer.observe(canvas)
-      hero.addEventListener('pointermove',move)
-      hero.addEventListener('pointerleave',leave)
-      document.addEventListener('visibilitychange',sync)
-      window.addEventListener('pageshow',sync)
-    }
     return ()=>{
-      cancelAnimationFrame(frame)
+      alive=false
+      cancel()
       observer.disconnect()
-      size.disconnect()
-      hero.removeEventListener('pointermove',move)
-      hero.removeEventListener('pointerleave',leave)
       document.removeEventListener('visibilitychange',sync)
       window.removeEventListener('pageshow',sync)
-      canvas.removeEventListener('webglcontextlost',lost)
-      flow.dispose()
+      video.pause()
     }
-  },[motion,fallback,renderer])
+  },[onFailure])
 
-  if(renderer==='cycles' && !fallback){
-    const avif=new URLSearchParams(location.search).get('format')==='avif'
-    return <div className="wave-art wave-still" aria-hidden="true">
-      <picture>
-        {avif && <source type="image/avif" srcSet="assets/fita-cycles.avif"/>}
-        <img src="assets/fita-cycles.webp" alt="" onError={()=>setFallback(true)}/>
-      </picture>
-    </div>
-  }
+  const frame=tick<0?anchors.stills.assembled:tick%frameCount
+  // On narrow screens, follow the camera push to keep the result in view.
+  const tip=anchors.frames[frame][2][0]
+  const end=anchors.frames[anchors.stills.assembled][2][0]
+  const offset=clamp((tip-end)/(anchors.frames[0][2][0]-end))
+  return <div className="wave-art m-motion" aria-hidden="true"
+    style={{'--pan':offset}} data-frame={frame}>
+    <video ref={ref} width="1280" height="824" autoPlay muted loop playsInline
+      preload="auto" poster={poster} onError={event=>{if(event.target===event.currentTarget)onFailure(true)}}>
+      <source src="assets/header-m-motion.mp4" type="video/mp4"/>
+      <source src="assets/header-m-motion.webm" type="video/webm" onError={()=>onFailure(true)}/>
+    </video>
+    <Labels frame={frame} cycle={tick<0?0:Math.floor(tick/frameCount)}/>
+  </div>
+}
 
-  return <div className="wave-art" aria-hidden="true"><canvas key={String(fallback)} ref={ref}/></div>
+function ModularMark({motion}) {
+  const [failed,setFailed]=useState(false)
+  if(motion&&!failed)return <MotionMark onFailure={setFailed}/>
+  return <div className="wave-art m-assembled" aria-hidden="true">
+    <img src={poster} width="1920" height="1236" alt=""/>
+    <Labels frame={anchors.stills.assembled} cycle={0}/>
+  </div>
 }
 
 function Example() {
@@ -130,17 +164,19 @@ function Example() {
 
 export function Hero({motion}) {
   return <section className="hero wave" aria-labelledby="headline">
-    <DataFlow motion={motion}/>
-    <div className="wave-copy">
-      <h1 id="headline">
-        <span><b>Dados em ordem.</b></span>{' '}
-        <span><b>O trabalho <em>flui.</em></b></span>
-      </h1>
-      <p className="wave-lede">Automação sob medida para organizar seus dados e deixar as decisões com sua equipe.</p>
-      <div className="wave-actions">
-        <a href="#setores">Testar exemplos <Icon name="arrow"/></a>
-        <a href="#contato">Conte seu desafio <Icon name="up"/></a>
+    <div className="m-stage">
+      <div className="wave-copy">
+        <h1 id="headline">
+          <span><b>Dados em ordem.</b></span>{' '}
+          <span><b>O trabalho <em>flui.</em></b></span>
+        </h1>
+        <p className="wave-lede">Automação sob medida para organizar seus dados e deixar as decisões com sua equipe.</p>
+        <div className="wave-actions">
+          <a href="#setores">Testar exemplos <Icon name="arrow"/></a>
+          <a href="#contato">Conte seu desafio <Icon name="up"/></a>
+        </div>
       </div>
+      <ModularMark motion={motion}/>
     </div>
     <Example />
   </section>

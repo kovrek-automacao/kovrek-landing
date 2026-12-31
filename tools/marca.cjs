@@ -32,16 +32,16 @@ async function inspect(browser,width,height){
   p.on('response',r=>{if(r.status()>=400)errors.push(r.url())})
   await p.goto(url)
   await p.evaluate(()=>document.fonts.ready)
-  await p.waitForFunction(()=>document.querySelector('.wave-art canvas')?.width>500)
+  await p.locator('.wave-art.m-assembled img').evaluate(e=>e.decode())
   await p.waitForTimeout(550)
   assert.equal(await p.getByRole('link',{name:'MaatUp — Início'}).count(),2)
   assert.equal((await p.locator('#headline').textContent()).trim(),'Dados em ordem. O trabalho flui.')
   assert.equal((await p.locator('header [aria-controls="nav-visao"]').textContent()).trim(),'A MaatUp')
-  for (const [tag,tone] of [['header','dark'],['footer','light']]) {
+  for (const [tag,tone] of [['header','modular'],['footer','tricolor-light']]) {
     const brand=p.locator(tag+' .brand')
     const img=brand.locator('img')
     await img.evaluate(e=>e.decode())
-    assert.equal(await img.getAttribute('src'),'assets/brand/maatup-logo-tricolor-'+tone+'.svg')
+    assert.equal(await img.getAttribute('src'),'assets/brand/maatup-logo-'+tone+'.svg')
     const box=await brand.boundingBox()
     assert(box.height>=44&&box.x>=0&&box.x+box.width<=width)
   }
