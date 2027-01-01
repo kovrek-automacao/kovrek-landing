@@ -51,79 +51,59 @@ function useStageTilt(motion) {
   return stage
 }
 
-const poster='assets/header-m-poster.webp?v=m-vortex-1'
+const cover='assets/hero-ceramic-cover.webp'
+const poster='assets/hero-ceramic-still.png'
 
 function smooth(time,start,end) {
   const t=Math.min(1,Math.max(0,(time-start)/(end-start)))
   return t*t*(3-2*t)
 }
 
-// Every badge and cube uses the presented frame, including after a seek,
-// background-tab suspension or dropped frames. Never run a second clock.
-function followVideo(video,timeline) {
+// Capture the presented frame, never advance labels on an independent timer.
+// One three-sector group per film. Both sides read the very same records.
+function followVideo(video,{frames,fps,events}) {
   const stage=video.closest('.wave-art')
   const badges=[...stage.querySelectorAll('.m-label')]
-  const {frames,fps,windows,seconds}=timeline
-  let last=-1,cycle=0,token,active=''
   const native=typeof video.requestVideoFrameCallback==='function'
+  let last=-1,cycle=0,token
+  let trio=cycleLabels(0)[0]
   function paint(mediaTime){
-    const frame=Math.min(frames.length-1,Math.max(0,Math.round(mediaTime*fps)))
+    const frame=Math.max(0,Math.min(frames.length-1,Math.round(mediaTime*fps)))
     if(frame===last)return
-    // Chrome can present frame zero while the loop's internal seek is pending.
-    // Count the wrap on the presented frame, regardless of the seek event order.
-    if(last>=frames.length-fps&&frame<fps)cycle=(cycle+1)%7
+    if(last>=frames.length-fps && frame<fps){
+      cycle=(cycle+1)%14
+      trio=cycleLabels(Math.floor(cycle/2))[cycle%2]
+    }
     last=frame
     stage.dataset.frame=String(frame)
     stage.dataset.cycle=String(cycle)
-    const t=frame/fps
-    const lift=smooth(t,11.4,windows[0][3])*(1-smooth(t,windows[1][6],seconds))
-    stage.style.setProperty('--lift-art',lift)
-    stage.style.setProperty('--intake',smooth(t,0,.8)*(1-smooth(t,windows[1][1],windows[1][2])))
-    // In the short handoffs, finish one set of labels before showing the next.
-    const batch=frames[frame].find(({kind,group})=>{
-      const [enter,,arrival,release,read,,end]=windows[group]
-      return kind==='in' ? t>=enter && t<arrival-.2 : t>=read-(read-release)*.44 && t<end
-    })
-    if(!batch){
-      if(active)badges.forEach(el=>{el.hidden=true})
-      active=''
-      return
-    }
-    const {group,kind,points}=batch
-    const out=kind==='out'
-    const [enter,move,arrival,release,read,fade,end]=windows[group]
-    const key=cycle+':'+group+kind
-    if(active!==key){
-      active=key
-      const trio=cycleLabels(cycle)[group]
-      badges.forEach((el,i)=>{
-        const {short,resolved,full}=trio[i]
-        el.className='m-label '+(out?'m-resolved':'m-issue')
-        el.dataset.pair=String(cycle*6+group*3+i)
-        el.dataset.full=full
-        el.lastElementChild.textContent=out?resolved:short
-        el.hidden=false
-      })
-    }
-    const entering=out?smooth(t,read-(read-release)*.44,read):smooth(t,enter,enter+.8)
-    const leaving=out?smooth(t,fade,end):smooth(t,move,arrival-.2)
-    const opacity=entering*(1-leaving)
-    const scale=out ? .68+.32*opacity : 1-.65*leaving
-    for(const [i,el] of badges.entries()){
-      let [x,y]=points[i]
-      // Keep the three lanes distinct while the cubes wind inward. Follow the
-      // projected anchor exactly on the settled frames, including both exits.
-      if(!out){
-        const [homeX,homeY]=frames[Math.round((enter+.8)*fps)][0].points[i]
-        x=Math.max(homeX-.008,Math.min(homeX+.105,x))
-        y=Math.max(homeY-.009,Math.min(homeY+.009,y))
+    const {problems,solutions,t}=frames[frame]
+    badges.forEach((badge,i)=>{
+      const {entry,absorbed,landing,dissolve}=events[i]
+      const out=!!solutions[i]
+      const point=solutions[i]||problems[i]
+      const appear=out?smooth(t,landing-.14,landing+.16):smooth(t,entry+.87,entry+1.09)
+      const disappear=out?smooth(t,dissolve,dissolve+.47):smooth(t,absorbed-.91,absorbed-.56)
+      const opacity=appear*(1-disappear)
+      if(!point||!opacity){
+        if(!badge.hidden)badge.hidden=true
+        return
       }
-      el.style.left=x*100+'%'
-      el.style.top=y*100+'%'
-      el.style.opacity=opacity
-      el.style.filter=opacity===1?'none':`blur(${(1-opacity)*8}px)`
-      el.style.setProperty('--label-scale',scale)
-    }
+      const key=cycle+':'+(out?'out':'in')
+      if(badge.dataset.phase!==key){
+        badge.dataset.phase=key
+        badge.dataset.pair=String(cycle*3+i)
+        badge.dataset.full=trio[i].full
+        badge.className='m-label '+(out?'m-resolved':'m-issue')
+        badge.lastElementChild.textContent=out?trio[i].resolved:trio[i].short
+      }
+      badge.hidden=false
+      badge.style.left=(out?point[0]:Math.max(.218,point[0]))*100+'%'
+      badge.style.top=point[1]*100+'%'
+      badge.style.opacity=opacity
+      badge.style.filter=opacity===1?'none':`blur(${(1-opacity)*6}px)`
+      badge.style.setProperty('--label-scale',out ? .82+.18*opacity : 1-.65*disappear)
+    })
   }
   function next(){
     token=native?video.requestVideoFrameCallback((_,info)=>{
@@ -144,19 +124,45 @@ function followVideo(video,timeline) {
     video.removeEventListener('loadeddata',seek)
     if(native)video.cancelVideoFrameCallback(token)
     else cancelAnimationFrame(token)
-    stage.style.removeProperty('--lift-art')
-    stage.style.removeProperty('--intake')
+    delete stage.dataset.frame
+    delete stage.dataset.cycle
   }
 }
 
 function AnimatedMark({timeline,onError}){
   const ref=useRef(null)
-  useLayoutEffect(()=>followVideo(ref.current,timeline),[timeline])
+  useLayoutEffect(()=>{
+    const video=ref.current
+    video.muted=true
+    const stop=followVideo(video,timeline)
+    let visible=false
+    function sync(){
+      if(!visible||document.hidden)video.pause()
+      else if(video.paused)video.play().catch(error=>{
+        if(error.name==='NotAllowedError')video.controls=true
+      })
+    }
+    const observer=new IntersectionObserver(entries=>{
+      visible=entries[entries.length-1].isIntersecting
+      sync()
+    })
+    observer.observe(video)
+    document.addEventListener('visibilitychange',sync)
+    const guard=()=>{if(!visible||document.hidden)video.pause()}
+    video.addEventListener('playing',guard)
+    return ()=>{
+      observer.disconnect()
+      document.removeEventListener('visibilitychange',sync)
+      video.removeEventListener('playing',guard)
+      video.pause()
+      stop()
+    }
+  },[timeline])
   return <>
-    <video ref={ref} width="1200" height="800" poster={poster}
+    <video ref={ref} width="1920" height="1280" poster={cover}
       autoPlay muted loop playsInline preload="auto" onError={onError}>
-      <source src="assets/header-m-vortex.mp4" type="video/mp4"/>
-      <source src="assets/header-m-vortex.webm" type="video/webm"/>
+      <source src="assets/hero-ceramic.mp4" type="video/mp4"/>
+      <source src="assets/hero-ceramic.webm" type="video/webm"/>
     </video>
     {[0,1,2].map(i=><span key={i} hidden className="m-label" data-lane={i}>
       <Icon name="check"/><span/>
@@ -165,23 +171,39 @@ function AnimatedMark({timeline,onError}){
 }
 
 function ModularMark({motion}) {
-  const stage=useStageTilt(motion)
+  const [allow,setAllow]=useState(false)
+  const [failed,setFailed]=useState(false)
   const [timeline,setTimeline]=useState(null)
+  const animate=motion&&allow&&!failed
+  const stage=useStageTilt(animate)
+  useLayoutEffect(()=>{
+    const media=matchMedia('(prefers-reduced-motion: reduce)')
+    const sync=()=>setAllow(!media.matches)
+    sync()
+    media.addEventListener('change',sync)
+    return ()=>media.removeEventListener('change',sync)
+  },[])
   useEffect(()=>{
-    if(!motion)return
+    if(!animate||timeline)return
     const controller=new AbortController()
     const {signal}=controller
-    fetch('assets/header-m-anchors.json',{signal})
+    fetch('assets/hero-ceramic.json',{signal})
       .then(response=>response.ok?response.json():null)
-      .then(data=>{if(!signal.aborted&&data?.frames?.length)setTimeline(data)})
-      .catch(()=>{}) // Keep the poster available if timing data cannot load.
+      .then(data=>{
+        if(!signal.aborted&&data?.frames?.length===480&&data.events?.length===3)setTimeline(data)
+        else if(!signal.aborted)setFailed(true)
+      })
+      .catch(()=>{if(!signal.aborted)setFailed(true)})
     return ()=>controller.abort()
-  },[motion])
+  },[animate,timeline])
   return <div className="wave-art" role="img"
-    aria-label="Gargalos de clínicas, energia solar e imobiliárias se organizam no M da MaatUp. Cada pedido recebe uma resposta.">
+    aria-label="Três gargalos entram pelo nó coral, percorrem o M da MaatUp e saem organizados em três blocos turquesa.">
     <div className="m-plane" ref={stage} aria-hidden="true">
-      {motion&&timeline?<AnimatedMark timeline={timeline} onError={()=>setTimeline(null)}/>:
-        <img src={poster} fetchPriority="high" width="1800" height="1200" alt=""/>}
+      {animate&&timeline?<AnimatedMark timeline={timeline} onError={()=>setFailed(true)}/>:
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcSet={poster}/>
+          <img src={failed?poster:cover} fetchPriority="high" width="1920" height="1280" alt=""/>
+        </picture>}
     </div>
   </div>
 }
