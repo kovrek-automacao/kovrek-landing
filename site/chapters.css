@@ -1,4 +1,4 @@
-.questions,.form{background:var(--mineral);border-radius:var(--card);border:none;box-shadow:none;min-width:0}
+.form{background:var(--mineral);border-radius:var(--card);border:none;box-shadow:none;min-width:0}
 .choices button{
   --disc:36px;min-width:0;border-radius:var(--float);border:1px solid transparent;background:transparent;
   padding:12px 16px;color:var(--carbon);font-weight:660
@@ -10,46 +10,6 @@
   .choices button:hover{
     background:white;box-shadow:var(--lift);translate:var(--pop) 0;color:var(--carbon)
   }
-}
-
-/* Dúvidas */
-#faq{background:white}
-.answers{grid-template-columns:4fr 7fr;gap:7%}
-.fan{height:160px;position:relative;margin:48px 0 0 20px}
-.fan i{
-  position:absolute;bottom:0;left:0;width:29%;height:86%;border-radius:18px;transform-origin:left bottom;
-  transform:translateX(calc(var(--n)*10%)) rotate(calc(-14deg + var(--n)*(4deg + .65deg*var(--bend))));
-  background:linear-gradient(155deg,#fff9,transparent 54%,#11111338),var(--tint);
-  border:1px solid #ffffff94;box-shadow:-5px 6px 15px #212a4d20,inset 1px 2px 1px #ffffff70
-}
-.fan i:nth-child(4n+2){--tint:#d78778}
-.fan i:nth-child(4n+3){--tint:#bc7587}
-.fan i:nth-child(4n){--tint:#a58cb8}
-.motion .fan i{transition:transform .5s var(--ease)}
-.questions{padding:20px 22px}
-.questions details{border:0}
-.questions details+details{margin-top:6px}
-.questions summary{
-  position:relative;grid-template-columns:30px 1fr 44px;gap:14px;padding:16px 16px 16px 24px;
-  font-weight:690;font-size:clamp(1.06rem,1.42vw,1.5rem);letter-spacing:-.03em;border-radius:var(--float);
-}
-.questions summary b{font-weight:680;color:var(--dim)}
-.questions summary .ico{
-  width:44px;height:44px;padding:11px;background:white;box-shadow:var(--lift);border-radius:50%;color:var(--carbon)
-}
-.questions details[open] summary{
-  background:var(--steel);color:white;translate:var(--pop) 0;margin-right:-20px;
-  box-shadow:0 10px 22px -10px #486d9266
-}
-.questions details[open] summary b{color:white}
-.questions details[open] summary .ico{transform:rotate(-180deg)}
-.questions p{margin:0;padding:26px 26px 20px 68px;color:#45474d;max-width:42em}
-.motion .questions summary{transition:translate .35s var(--ease),background-color .3s,margin .35s var(--ease),color .18s}
-@media(hover:hover){.questions details:not([open]) summary:hover{background:white;color:var(--ink);translate:6px 0}}
-@supports (interpolate-size:allow-keywords){
- .motion details{interpolate-size:allow-keywords}
- .motion details::details-content{block-size:0;overflow:clip;transition:block-size .34s var(--ease),content-visibility .34s allow-discrete}
- .motion details[open]::details-content{block-size:auto}
 }
 
 /* Contato e resumo */
@@ -108,25 +68,12 @@
  #whatsapp:hover{background:#bf330f}
 }
 @media(max-width:1100px){
-  .questions{padding:16px}
-  .questions summary{padding:14px;gap:8px}
   .contact{grid-template-columns:2fr 3fr;gap:5%}
   .form{padding:24px}
-  .answers{gap:5%}
-}
-@media(max-width:900px){
-  .questions p{padding:18px 16px}
-  .fan{height:116px}
 }
 @media(max-width:800px){
-  .answers,.contact,.editorial{grid-template-columns:100%;gap:28px}
-  .editorial h2 em,.answers h2 em{display:inline}
-  .fan{display:none}
-  .answers a{margin-top:16px}
-  .questions{padding:10px}
-  .questions summary{grid-template-columns:22px 1fr 44px;padding:12px 8px 12px 12px;font-size:1rem}
-  .questions summary b{font-size:.78rem}
-  .questions details[open] summary{margin-right:-10px}
+  .contact,.editorial{grid-template-columns:100%;gap:28px}
+  .editorial h2 em{display:inline}
   .contact h2{font-size:clamp(42px,11vw,72px)}
   .contact h2 em{display:inline}
   .contact .line{gap:8px;font-size:.96rem;padding-left:12px}
@@ -141,9 +88,6 @@
 @media(max-width:375px){
  .choices{grid-template-columns:1fr}
  .contact .line{font-size:.89rem}
- .questions .ico{width:36px;height:36px}
- .questions summary{grid-template-columns:1fr 44px}
- .questions summary b{display:none}
 }
 @media(max-width:315px){
  .contact .line .ico:first-child{display:none}
@@ -151,7 +95,7 @@
  #whatsapp{padding:8px 4px;font-size:.86rem}
 }
 
-
+/* Rodapé */
 .site-footer{
   --aqua:#00bde5;
   background:var(--page);color:white;font-family:Geist,system-ui,sans-serif;

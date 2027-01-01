@@ -7,8 +7,6 @@ gsap.registerPlugin(ScrollTrigger)
 // legíveis, inclusive se a pausa acontecer no meio de uma transição.
 export function sequence(){
   const ctx=gsap.context(()=>{
-    const scrub=(trigger,start='top 94%',end='top 55%')=>({trigger,start,end,scrub:true})
-    gsap.from('.fan',{rotation:-18,transformOrigin:'left bottom',scrollTrigger:scrub('#faq')})
     gsap.matchMedia().add('(prefers-reduced-motion: no-preference)',()=>{
       gsap.from('.footer-signature .brand',{y:14,opacity:.6,duration:.85,ease:'power3.out',
         scrollTrigger:{trigger:'.footer-signature',start:'top 98%',once:true}})
