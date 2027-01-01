@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react'
-import {Brand, Icon} from './Artwork'
+import {Brand} from './Artwork'
+import {BrandGlyph as Icon} from './BrandGlyph'
 import {navigateGroup, useViewport} from './hooks'
 import {steps} from './Method'
 
@@ -369,9 +370,7 @@ export function Header({motion,setStep}) {
                 pinned.current=next
               }}>
               {label}
-              <svg className="nav-chevron" width="12" height="8" viewBox="0 0 12 8" aria-hidden="true">
-                <path d="m1.5 1.75 4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
+              <Icon name="down" className="nav-chevron"/>
             </button>
             {compact && <div className="nav-fold" id={'nav-'+id} inert={active!==i}>
               <div><MenuContent index={i} setStep={setStep}/></div>
@@ -383,7 +382,7 @@ export function Header({motion,setStep}) {
       </nav>
       <a className="cta small" href="#contato">Conversar <Icon name="arrow"/></a>
       <button type="button" id="menu" aria-label={open?'Fechar menu':'Menu'} aria-controls="nav" aria-expanded={open}
-        ref={menu} onClick={()=>open?dismiss():setOpen(true)}><span/><span/></button>
+        ref={menu} onClick={()=>open?dismiss():setOpen(true)}><Icon name={open?'close':'menu'}/></button>
     </div>
   </header>
 }
