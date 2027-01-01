@@ -8,11 +8,12 @@ const moments = [
   ['team','A equipe confirma','Vamos escolher quem atende.']
 ]
 
-function useStageTilt() {
+function useStageTilt(motion) {
   const stage=useRef(null)
   useEffect(()=>{
+    if(!motion)return
     const el=stage.current
-    const media=matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)')
+    const media=matchMedia('(hover:hover) and (pointer:fine)')
     let frame=0,x=0,y=0,tx=0,ty=0
     function tick(){
       x+=(tx-x)*.105
@@ -41,11 +42,12 @@ function useStageTilt() {
     media.addEventListener('change',reset)
     return ()=>{
       cancelAnimationFrame(frame)
+      el.style.transform=''
       area.removeEventListener('pointermove',aim)
       area.removeEventListener('pointerleave',reset)
       media.removeEventListener('change',reset)
     }
-  },[])
+  },[motion])
   return stage
 }
 
@@ -162,36 +164,23 @@ function AnimatedMark({timeline,onError}){
   </>
 }
 
-function ModularMark() {
-  const stage=useStageTilt()
+function ModularMark({motion}) {
+  const stage=useStageTilt(motion)
   const [timeline,setTimeline]=useState(null)
   useEffect(()=>{
-    const motion=matchMedia('(prefers-reduced-motion: reduce)')
-    let controller
-    function load(){
-      controller?.abort()
-      if(motion.matches){
-        setTimeline(null)
-        return
-      }
-      controller=new AbortController()
-      const {signal}=controller
-      fetch('assets/header-m-anchors.json',{signal})
-        .then(response=>response.ok?response.json():null)
-        .then(data=>{if(!signal.aborted&&data?.frames?.length)setTimeline(data)})
-        .catch(()=>{if(!signal.aborted)setTimeline(null)})
-    }
-    load()
-    motion.addEventListener('change',load)
-    return ()=>{
-      controller?.abort()
-      motion.removeEventListener('change',load)
-    }
-  },[])
+    if(!motion)return
+    const controller=new AbortController()
+    const {signal}=controller
+    fetch('assets/header-m-anchors.json',{signal})
+      .then(response=>response.ok?response.json():null)
+      .then(data=>{if(!signal.aborted&&data?.frames?.length)setTimeline(data)})
+      .catch(()=>{}) // Keep the poster available if timing data cannot load.
+    return ()=>controller.abort()
+  },[motion])
   return <div className="wave-art" role="img"
     aria-label="Gargalos de clínicas, energia solar e imobiliárias se organizam no M da MaatUp. Cada pedido recebe uma resposta.">
     <div className="m-plane" ref={stage} aria-hidden="true">
-      {timeline?<AnimatedMark timeline={timeline} onError={()=>setTimeline(null)}/>:
+      {motion&&timeline?<AnimatedMark timeline={timeline} onError={()=>setTimeline(null)}/>:
         <img src={poster} fetchPriority="high" width="1800" height="1200" alt=""/>}
     </div>
   </div>
@@ -223,7 +212,7 @@ function Example() {
   </div>
 }
 
-export function Hero() {
+export function Hero({motion}) {
   return <section className="hero wave" aria-labelledby="headline">
     <div className="m-stage">
       <div className="wave-copy">
@@ -237,7 +226,7 @@ export function Hero() {
           <a href="#contato">Conte seu desafio <Icon name="up"/></a>
         </div>
       </div>
-      <ModularMark/>
+      <ModularMark motion={motion}/>
     </div>
     <Example />
   </section>
