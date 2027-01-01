@@ -81,8 +81,6 @@ figure:before{content:"";position:absolute;inset:80% 9% 2%;background:radial-gra
 .editorial h2 em,.contact em{display:block}
 video{width:100%;height:100%;position:absolute;inset:0;background:black}
 video:focus-visible{outline-offset:-6px;color:white}
-/* Rodapé */
-footer{background:var(--ink);color:var(--page);--rule:#fff8ee40;--cu:var(--bright)}
 @keyframes foldout{from{clip-path:inset(0 0 100%)}to{clip-path:inset(0)}}
 .questions p,.scene>p{margin-top:12px;color:var(--dim)}
 .choices button{border:1px solid #958579;border-radius:10px;justify-content:start;padding:12px 16px;text-align:left}
@@ -106,7 +104,7 @@ details[open] .ico{transform:rotate(45deg)}
 .price{margin-top:56px;padding:16px 0 8px;border-top:1px solid var(--rule);font-weight:650}
 .contact>div>p.price+p{font-size:1em}
 .form{background:#fffdf9;padding:clamp(24px,3.5vw,64px);border-radius:20px;box-shadow:0 32px 76px -40px #6b280a38;border:1px solid #320e0314;min-width:0}
-.map-head,.summary-head,.contact-actions,.route,footer .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between}
+.map-head,.summary-head,.contact-actions,.route{display:flex;gap:16px;align-items:center;justify-content:space-between}
 .map-head{margin-bottom:32px;flex-wrap:wrap}
 .route{gap:4px}
 .route i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#efe8de}
@@ -140,13 +138,11 @@ textarea,input,select{color:var(--ink);width:100%;max-width:100%;padding:12px;ba
 .summary-head button,#copiar,#voltar{color:var(--cu);text-decoration:underline;text-underline-offset:4px}
 dl{margin:0;white-space:pre-line}
 dt{font-size:.95rem;color:var(--dim);margin-top:12px}
-.contact-actions button,.summary-head button,footer a{min-width:44px}
+.contact-actions button,.summary-head button{min-width:44px}
 .contact-actions{justify-content:flex-end;flex-wrap:wrap;margin-top:24px}
 #voltar{margin-right:auto}
-footer .wrap{padding-block:48px;gap:40px}
-footer .brand{color:var(--page);margin-right:auto;width:min(30vw,400px)}
 @media (hover:hover){
- nav a:hover,.edge a:hover,.line:hover,summary:hover,footer a:hover{color:var(--cu)}
+ nav a:hover,.edge a:hover,.line:hover,summary:hover{color:var(--cu)}
  .cta:hover,#avancar:hover,#baixar:hover{background:#862903}
  .motion :is(.cta,.line):hover .ico{transform:translate(2px,-2px)}
  .scenes button:hover,.choices button:hover{border-color:var(--cu);color:var(--cu)}
@@ -221,9 +217,6 @@ footer .brand{color:var(--page);margin-right:auto;width:min(30vw,400px)}
  .choices .ico{width:20px}
  .contact-actions{gap:12px}
  #baixar{width:100%}
- footer .wrap{flex-wrap:wrap;gap:16px;padding-block:24px}
- footer .brand{width:100%;justify-content:start}
- footer .brand img{width:168px}
 }
 @media(max-width:480px){
  .small .ico{display:none}

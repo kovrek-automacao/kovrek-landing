@@ -33,7 +33,7 @@ main > section:not(.hero) .ico,footer .ico,.form :is(.check,.route svg){
   background:var(--tint);color:white;border-radius:var(--pill);
   box-shadow:0 7px 14px -4px color-mix(in srgb,var(--tint) 48%,transparent)
 }
-:where(main > section:not(.hero),footer) :is(button,a,summary,input,select,textarea):focus-visible{
+:where(main > section:not(.hero)) :is(button,a,summary,input,select,textarea):focus-visible{
   outline:3px solid var(--steel);outline-offset:3px;box-shadow:0 0 0 3px white
 }
 .eyeline{color:var(--dim);letter-spacing:.09em;font-size:clamp(.75rem,.95vw,.94rem);margin-bottom:24px}
@@ -44,19 +44,19 @@ main > section:not(.hero) .ico,footer .ico,.form :is(.check,.route svg){
 :is(.answers,.contact) .line{
   color:var(--carbon);border:0;gap:16px;font-weight:680;min-height:48px
 }
-:is(.answers,.contact) .line>.ico:last-child,footer .wrap a:not(.brand) .ico,
+:is(.answers,.contact) .line>.ico:last-child,
 .service-copy h3>.ico,.lab-next a,.show-controls button{
   display:grid;place-items:center;background:var(--carbon);color:white;padding:11px;
   width:44px;height:44px;border-radius:15px;box-shadow:0 6px 14px -6px #11111360;border:none
 }
-.motion :is(.line,.service-copy h3,footer a):hover>.ico:last-child{transform:translate(2px,-2px)}
+.motion :is(.line,.service-copy h3):hover>.ico:last-child{transform:translate(2px,-2px)}
 .motion :is(.choices,.lab-filters,.lab-cases,.lab-tabs) button,
 .motion .lab-slot{
   transition:background-color .2s,color .2s,box-shadow .25s,translate .36s var(--ease),transform .28s var(--ease)
 }
 @media(max-width:767px){
   :is(main > section:not(.hero),footer){--pop:5px;--pad:56px}
-  main > section:not(.hero) :is(a,button,summary,select,input),footer a{min-width:44px;min-height:44px}
+  main > section:not(.hero) :is(a,button,summary,select,input){min-width:44px;min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){
   html:not(.motion) main>section:not(.hero) *,html:not(.motion) footer *{transition:none!important;animation:none!important}

@@ -9,8 +9,10 @@ export function sequence(){
   const ctx=gsap.context(()=>{
     const scrub=(trigger,start='top 94%',end='top 55%')=>({trigger,start,end,scrub:true})
     gsap.from('.fan',{rotation:-18,transformOrigin:'left bottom',scrollTrigger:scrub('#faq')})
-    gsap.from('footer .brand',{yPercent:12,scale:.94,transformOrigin:'left bottom',
-      scrollTrigger:scrub('footer','top bottom','bottom bottom')})
+    gsap.matchMedia().add('(prefers-reduced-motion: no-preference)',()=>{
+      gsap.from('.footer-signature .brand',{y:14,opacity:.6,duration:.85,ease:'power3.out',
+        scrollTrigger:{trigger:'.footer-signature',start:'top 98%',once:true}})
+    })
   })
   // The arrow follows the mouse slightly, while the link itself stays put.
   const follow = event => {
