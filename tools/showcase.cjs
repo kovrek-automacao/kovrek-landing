@@ -1,130 +1,141 @@
-// Local-only interaction checks for the photographic service menu.
-const assert = require('node:assert/strict')
-const {chromium} = require('playwright')
+// npm run preview • node tools/showcase.cjs [pasta] [larguras...]
+const fs=require('node:fs')
+const path=require('node:path')
+const assert=require('node:assert/strict')
+const {chromium}=require('playwright')
+const dir=process.argv[2]||'review/automacoes'
+const url=process.env.PREVIEW_URL||'http://127.0.0.1:4327/'
+const sizes=[[1366,768],[375,812],[768,1024],[1920,1080],[1280,720],[1024,768],[390,844],[820,820]]
+const requested=process.argv.slice(3).map(Number)
+fs.mkdirSync(dir,{recursive:true})
 
-async function exercise(browser,width,height){
-  const mobile=width<1024
-  const p=await browser.newPage({viewport:{width,height},hasTouch:mobile,isMobile:mobile})
-  const errors=[]
-  p.on('pageerror',e=>errors.push(e.message))
-  const url=(process.argv[3]||'http://127.0.0.1:4327/')+'#automacoes'
-  const get=s=>p.locator(s)
-  const cards=get('.service')
-  const step=get('.show-controls button').last()
-  p.setDefaultTimeout(5000)
-  await p.goto(url)
-  await p.waitForFunction(()=>document.documentElement.classList.contains('motion'))
-  const bounds=async i=>(await cards.nth(i).boundingBox())
-  const fullyVisible=async i=>{
-    const b=await bounds(i)
-    assert(b.x>=-1 && b.x+b.width<=width+1,JSON.stringify({width,i,b}))
-    assert(await cards.nth(i).locator('img').evaluate(img=>img.naturalWidth>0))
-  }
-  await p.waitForFunction(()=>!document.documentElement.classList.contains('wave-intro'),null,{timeout:14000})
-  const stage=get('.show-stage')
-  await p.evaluate(()=>document.fonts.ready)
-  await p.waitForFunction(()=>document.querySelector('.show-stage[data-expanded]')?.style.getPropertyValue('--closed')==='0')
-  const [end,travel]=await stage.evaluate(el=>[scrollY,el.parentElement.offsetHeight-el.offsetHeight])
-  const seek=async y=>{
-    await p.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),y)
-    await stage.evaluate(async el=>{
-      const next=()=>new Promise(requestAnimationFrame)
-      await next()
-      await next()
-      let value
-      do{
-        value=el.style.getPropertyValue('--closed')
-        await next()
-      }while(value!==el.style.getPropertyValue('--closed'))
-    })
-    return get('.show-frame').boundingBox()
-  }
-  if(travel){
-    const full=await get('.show-frame').boundingBox()
-    const start=await seek(end-travel)
-    const middle=await seek(end-travel*.55)
-    assert(start.width<middle.width && middle.width<full.width && start.height<full.height*.9,
-      JSON.stringify({width,end,travel,start,middle,full}))
-    assert(Math.abs((await stage.boundingBox()).y-(await get('header .bar').boundingBox()).height)<2)
-    const reverse=await seek(end-travel)
-    assert(Math.abs(reverse.width-start.width)<2,JSON.stringify({width,start,middle,reverse}))
-    await seek(end)
-  }
-  await get('.lights').click()
-  assert.equal(await get('.lights').getAttribute('aria-checked'),'true')
-  const original=await bounds(0)
-  if(mobile){
-    assert(await step.isVisible())
-    for(let i=1;i<=3;i++){
-      await step.tap()
-      await p.waitForTimeout(860)
-      await fullyVisible(i)
-    }
-    assert.equal((await bounds(3)).width,original.width)
-  }else{
-    // Enter with a stationary cursor, then move across the entire row.
-    const x=original.x+original.width/2
-    const y=original.y+original.height/2
-    const settled=async index=>p.waitForFunction(({index,width})=>{
-      return [...document.querySelectorAll('.service')].every((card,i)=>{
-        const ratio=card.getBoundingClientRect().width/width
-        const target=index<0?1:i===index?1.27:.91
-        return Math.abs(ratio-target)<.001
-      })
-    },{index,width:original.width})
-    await p.mouse.move(x,y)
-    await settled(0)
-    await p.mouse.wheel(0,-Math.ceil(original.height*.9))
-    await p.waitForFunction(()=>!document.querySelector(".show-stage[data-expanded]"))
-    await p.mouse.wheel(0,Math.ceil(original.height*.9))
-    for(let i=0;i<4;i++){
-      if(i){
-        // locator.hover() can scroll the page before moving the mouse.
-        const b=await bounds(i)
-        await p.mouse.move(b.x+b.width/2,b.y+b.height/2)
+function measure(el){
+   const rect=n=>n.getBoundingClientRect()
+   const r=s=>rect(el.querySelector(s))
+   const box=r('.au-desk'),bad=[]
+   const windows=[...el.querySelectorAll('.au-glass')].filter(n=>n.offsetWidth)
+   let clearance=1e3,which=''
+   for(const n of windows){
+    const b=rect(n)
+    if(n.scrollWidth>n.clientWidth+1||n.scrollHeight>n.clientHeight+1)bad.push(n.className)
+    if(b.left<box.left||b.right>box.right||b.top<box.top||b.bottom>box.bottom)bad.push('outside '+n.className)
+    const walk=document.createTreeWalker(n,NodeFilter.SHOW_TEXT)
+    while(walk.nextNode()){
+     if(!walk.currentNode.data.trim())continue
+     const range=document.createRange()
+     range.selectNodeContents(walk.currentNode)
+     for(const t of range.getClientRects()){
+      if(!t.width)continue
+      for(const m of windows.slice(windows.indexOf(n)+1)){
+       const o=rect(m)
+       if(o.left>b.right||o.right<b.left||o.top>b.bottom||o.bottom<b.top)continue
+       const gap=Math.max(t.left-o.right,o.left-t.right,o.top-t.bottom,t.top-o.bottom)
+       if(gap<clearance){clearance=gap;which=walk.currentNode.data+' / '+m.className}
       }
-      await settled(i)
-      assert(Math.abs((await get('.show-stage').boundingBox()).y-(await get('header .bar').boundingBox()).height)<2)
-      let right=0
-      for(let j=0;j<4;j++){
-        const b=await bounds(j)
-        assert(j===i ? b.width>original.width*1.24 : b.width<original.width,JSON.stringify({width,i,j,b}))
-        assert(b.x>right && b.x+b.width<width && b.y+b.height<height)
-        right=b.x+b.width
-      }
+     }
     }
-    await p.mouse.move(width/2,125)
-    await settled(-1)
-    for(let i=0;i<4;i++)assert(Math.abs((await bounds(i)).width-original.width)<1)
+   }
+   const pill=el.querySelector('[aria-selected=true]')
+   return {sector:el.dataset.sector,height:rect(el).height,overflow:document.documentElement.scrollWidth-innerWidth,desk:[box.width,box.height],
+    layers:windows.length,bad,clearance,which,active:getComputedStyle(pill).backgroundColor,glass:getComputedStyle(el.querySelector('.au-main')).backgroundColor}
   }
-  assert.equal(await get('#pause').count(),0)
-  for(const [i,dest] of ['imobiliarias','clinicas','energia','contato'].entries()){
-    await get('.lights').focus()
-    await p.keyboard.press('Tab')
-    for(let k=0;k<i;k++)await p.keyboard.press('ArrowRight')
-    if(mobile)await p.waitForTimeout(200)
-    else await p.waitForFunction(i=>document.querySelectorAll(".service")[i].getBoundingClientRect().width>document.querySelector(".show-rail").clientWidth*.295,i)
-    await fullyVisible(i)
-    assert(await cards.nth(i).evaluate(el=>el===document.activeElement))
-    await p.keyboard.press('Enter')
-    await p.waitForURL('**#'+dest)
-    await p.waitForSelector('#'+dest+':visible')
-    await p.goto(url)
-  }
-  await p.emulateMedia({reducedMotion:'reduce'})
-  await p.waitForFunction(()=>!document.documentElement.classList.contains('motion'))
-  await get('.lights').click()
-  assert.equal(await get('.show-stage').evaluate(e=>e.getAnimations({subtree:true}).length),0)
-  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)
-  assert.deepEqual(errors,[])
-  console.log(width,'OK')
-  await p.close()
+async function review(browser,w,h){
+ const p=await browser.newPage({viewport:{width:w,height:h},hasTouch:w<1024,isMobile:w<768,reducedMotion:'no-preference'})
+ p.setDefaultTimeout(7500)
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
+ p.on('response',r=>{if(r.status()>=400)errors.push(r.url())})
+ await p.goto(url)
+ await p.evaluate(()=>document.fonts.ready)
+ const s=p.locator('#automacoes')
+ const tabs=s.getByRole('tab')
+ await s.evaluate(el=>scrollBy({top:el.getBoundingClientRect().top-(innerWidth<768?95:Math.min(98,(innerHeight-el.offsetHeight)/2)),behavior:'instant'}))
+ await p.waitForSelector('#automacoes[data-playing]')
+ await p.waitForTimeout(1450)
+ const result={w,h,errors,scenes:[]}
+ for(let i=0;i<5;i++){
+  if(i)await tabs.nth(i).click()
+  await p.waitForFunction(i=>document.querySelector('#automacoes').dataset.sector===String(i),i)
+  await s.evaluate(el=>{for(const a of el.getAnimations({subtree:true})){a.pause();a.currentTime=15500}})
+  await p.waitForTimeout(w<768?400:135)
+  const data=await s.evaluate(measure)
+  result.scenes.push(data)
+  if([1366,375,768,1920].includes(w))await p.screenshot({path:path.join(dir,w+'-0'+(i+1)+'.png')})
+ }
+ if([375,1366].includes(w)){
+   const choose=i=>p.waitForFunction(i=>document.querySelector('#automacoes').dataset.sector===String(i),i)
+   await tabs.nth(4).focus()
+   await p.keyboard.press('Home')
+   await choose(0)
+   await p.keyboard.press('ArrowRight')
+   await choose(1)
+   await p.keyboard.press('End')
+   await choose(4)
+   await p.keyboard.press('ArrowRight')
+   await choose(0)
+   await p.keyboard.press('Enter')
+   const getTime=()=>s.evaluate(s=>s.querySelector('.au-lens').getAnimations()[0].currentTime)
+   assert.ok(await getTime()<400)
+   await p.waitForTimeout(650)
+   assert.ok(await getTime()>500)
+   if(w===1366){
+     const desk=s.locator('.au-desk')
+     await desk.hover({position:{x:90,y:80}})
+     await p.waitForTimeout(120)
+     const t=await getTime()
+     await p.waitForTimeout(430)
+     assert.equal(await getTime(),t)
+     assert.ok(await desk.evaluate(d=>!!d.style.getPropertyValue('--turn')))
+     await p.mouse.move(5,5)
+     await p.waitForTimeout(250)
+     assert.ok(await getTime()>t+120)
+   }
+   await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}))
+   await p.waitForSelector('#automacoes:not([data-playing])')
+   await p.waitForTimeout(100)
+   const paused=await getTime()
+   await p.waitForTimeout(280)
+   assert.equal(paused,await getTime())
+   if(await p.locator('#menu').isVisible())await p.locator('#menu').click()
+   await p.locator('#nav .nav-link').first().click()
+   await p.locator('#nav [href="#automacoes"]').click()
+   await p.waitForFunction(()=>location.hash==='#automacoes'&&document.querySelector('#automacoes[data-playing]'))
+   await p.waitForTimeout(1100)
+   assert.ok(await getTime()>paused)
+   await p.emulateMedia({reducedMotion:'reduce'})
+   await p.waitForFunction(()=>!document.querySelector('#automacoes').getAnimations({subtree:true}).length)
+   for(let i=0;i<5;i++){
+     await tabs.nth(i).click()
+     await choose(i)
+     assert.equal(await s.locator('.au-alert:visible').count(),3)
+     assert.equal(await s.evaluate(el=>el.getAnimations({subtree:true}).length),0)
+   }
+   assert.equal(await p.locator('#automacoes').count(),1)
+   assert.equal(await p.locator('a[href="#automacoes"]').count(),1)
+   result.interactions='OK'
+ }
+ console.log(w,result.scenes.map(d=>[d.height.toFixed(1),d.clearance.toFixed(1),d.bad]),errors)
+ await p.close()
+ return result
 }
 ;(async()=>{
-  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--disable-webgl']})
-  try{
-    for(const [w,h] of [[1366,820],[390,844],[768,1024],[1920,1080],[320,650]]){
-      if(!process.argv[2]||process.argv[2].includes(String(w)))await exercise(browser,w,h)
+ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+ try{
+  const stats=[]
+  for(const [w,h] of sizes)if(!requested.length||requested.includes(w))stats.push(await review(browser,w,h))
+  fs.writeFileSync(path.join(dir,'medidas.json'),JSON.stringify(stats,null,2))
+  for(const report of stats){
+    assert.deepEqual(report.errors,[])
+    for(const x of report.scenes){
+      assert.ok(x.height<=(report.w>=768?.8:1.2)*report.h+.02)
+      assert.equal(x.overflow,0)
+      assert.deepEqual(x.bad,[])
+      assert.ok(x.clearance>=12)
+      assert.equal(x.active,'rgb(17, 17, 19)')
+      assert.equal(x.glass,'rgba(255, 255, 255, 0.42)')
+      assert.ok(x.layers<=8)
     }
-  } finally {await browser.close()}
+  }
+ }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
