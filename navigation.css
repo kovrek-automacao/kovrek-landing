@@ -18,7 +18,9 @@
   letter-spacing:-.024em;font-weight:480;line-height:1.25;white-space:nowrap;
   padding-inline:clamp(10px,1.1vw,22px);transition:color .22s;
 }
-#nav .nav-link>.ico{display:none}
+#nav .nav-link>.ico:not(.nav-chevron){display:none}
+.wave-nav .nav-options .brand-glyph,.wave-nav .nav-method .brand-glyph,.wave-nav .nav-more .brand-glyph{padding:3px;height:auto;aspect-ratio:1}
+.wave-nav .nav-stories .brand-glyph{background:#111113;padding:7px}
 #nav .nav-link:is([aria-expanded=true],[aria-current],:hover,:focus-visible){color:#a83608}
 .nav-chevron{width:.73em;height:auto;transition:transform .44s var(--exchange)}
 [aria-expanded=true] .nav-chevron{transform:rotate(-180deg)}
