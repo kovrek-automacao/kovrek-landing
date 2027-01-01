@@ -13,7 +13,7 @@ button{border:none;background:none;padding:0;font-weight:560}
 button:disabled{cursor:default;opacity:.5}
 :focus-visible{outline:3px solid currentColor;outline-offset:4px}
 a:focus-visible,button:focus-visible,summary:focus-visible{outline-color:var(--cu)}
-video:focus-visible,.screen button:focus-visible{outline:3px solid var(--cu);box-shadow:0 0 0 4px white}
+video:focus-visible{outline:3px solid var(--cu);box-shadow:0 0 0 4px white}
 .skip{position:fixed;top:-10rem;left:12px;background:white;padding:12px;z-index:20}
 .skip:focus{top:12px}
 .ico{width:24px;height:24px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linejoin:round;stroke-linecap:round;flex:none}
@@ -27,8 +27,8 @@ small,.eyeline,.kicker{display:flex;align-items:center;gap:12px;font-size:clamp(
 .eyeline{margin-bottom:32px}
 .eyeline span{display:flex;gap:16px;align-items:center;font-variant-numeric:tabular-nums}
 .eyeline span:after{content:"";width:48px;height:1px;background:currentColor}
-.cta,.line,.screen button,.contact-actions button{font-size:clamp(1rem,1.17vw,1.25rem);font-weight:600}
-.cta,.screen button,#avancar,#baixar{min-height:56px;background:var(--cu);color:white;border-radius:40px;padding:12px 24px;gap:24px}
+.cta,.line,.contact-actions button{font-size:clamp(1rem,1.17vw,1.25rem);font-weight:600}
+.cta,#avancar,#baixar{min-height:56px;background:var(--cu);color:white;border-radius:40px;padding:12px 24px;gap:24px}
 .line{gap:16px;border-bottom:1px solid currentColor;align-self:center}
 .motion :is(a,button,summary,.ico){transition:color .24s,background-color .24s,transform .32s var(--ease),border-color .24s}
 :is(button,a):active:not(:disabled){transform:scale(.975)}
@@ -75,19 +75,12 @@ figure:before{content:"";position:absolute;inset:80% 9% 2%;background:radial-gra
 .motion.intro h1>*{animation:unfold .86s var(--ease) backwards}
 .motion h1 em{animation-delay:.13s}
 @keyframes unfold{from{transform:rotateX(-78deg);opacity:.2;clip-path:inset(0 0 85%)}to{transform:none;clip-path:inset(-15%)}}
-/* O pedido e o filme */
 .editorial,.answers,.contact{display:grid;grid-template-columns:5fr 6fr;gap:8%}
 .editorial{grid-template-columns:1.3fr 1fr;align-items:end}
 .editorial p,.contact>div>p:not(.eyeline,.price){font-size:clamp(1.125rem,1.52vw,1.75rem);max-width:29em;color:var(--dim)}
 .editorial h2 em,.contact em{display:block}
-.film{max-width:1360px;padding-bottom:var(--pad)}
-.screen{aspect-ratio:16/9;background:#fce8da;display:grid;place-items:center;border-radius:16px;overflow:hidden;position:relative}
 video{width:100%;height:100%;position:absolute;inset:0;background:black}
 video:focus-visible{outline-offset:-6px;color:white}
-.screen button{position:absolute;bottom:8%;background:var(--ink);gap:12px;left:12%}
-.credit{display:flex;align-items:center;gap:24px;margin-top:24px}
-.credit h3{font-size:clamp(1.375rem,2vw,2.1rem)}
-.credit span{margin-left:auto}
 /* Rodapé */
 footer{background:var(--ink);color:var(--page);--rule:#fff8ee40;--cu:var(--bright)}
 @keyframes foldout{from{clip-path:inset(0 0 100%)}to{clip-path:inset(0)}}
@@ -154,7 +147,7 @@ footer .wrap{padding-block:48px;gap:40px}
 footer .brand{color:var(--page);margin-right:auto;width:min(30vw,400px)}
 @media (hover:hover){
  nav a:hover,.edge a:hover,.line:hover,summary:hover,footer a:hover{color:var(--cu)}
- .cta:hover,#avancar:hover,#baixar:hover,.screen button:hover{background:#862903}
+ .cta:hover,#avancar:hover,#baixar:hover{background:#862903}
  .motion :is(.cta,.line):hover .ico{transform:translate(2px,-2px)}
  .scenes button:hover,.choices button:hover{border-color:var(--cu);color:var(--cu)}
 }
@@ -217,9 +210,6 @@ footer .brand{color:var(--page);margin-right:auto;width:min(30vw,400px)}
  .eyeline{margin-bottom:24px;gap:8px}
  .eyeline span{gap:8px}
  .eyeline span:after{width:24px}
- .credit{display:grid;grid-template-columns:1fr auto;gap:8px}
- .credit p{grid-area:2/1/3/-1}
- .screen button{bottom:5%;min-height:44px;padding:8px 16px;font-size:.875rem}
  .answers a,.price{margin-top:20px}
  summary{padding:20px 0;grid-template-columns:24px 1fr auto}
  .questions p{margin:0 0 24px 36px}
@@ -270,12 +260,11 @@ footer .brand{color:var(--page);margin-right:auto;width:min(30vw,400px)}
  .actions a{padding-inline:4px;font-size:.84rem}
  .form{padding:20px 10px}
  .choices button{padding:8px 4px;font-size:.875rem}
- h3,.credit h3{font-size:1.3125rem}
+ h3{font-size:1.3125rem}
  summary{grid-template-columns:1fr auto;font-size:1rem;gap:4px}
  .questions p{margin-left:0}
  .map-head{flex-wrap:wrap}
  .route{gap:2px}
- .screen button{font-size:.78rem;padding:4px 6px}
  .contact-actions #baixar,.contact-actions #avancar{padding:8px;font-size:.86rem;gap:6px}
  #area{min-height:104px}
  #empresa{min-height:80px}

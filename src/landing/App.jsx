@@ -1,19 +1,17 @@
 import {useState, useEffect} from 'react'
 import {Artwork} from './Artwork'
 import {Header} from './Navigation'
-import {Overview} from './Overview'
-import {Film, FAQ, Footer} from './Page'
+import {FAQ, Footer} from './Page'
 import {Hero} from './Hero'
 import {Showcase} from './Showcase'
 import {AutomationLab} from './AutomationLab'
-import {Method} from './Method'
 import {LensShowcase} from './LensShowcase'
 import {Contact} from './Contact'
 import {useMotion} from './hooks'
 
 export function App() {
   const motion = useMotion()
-  const [step, setStep] = useState(null)
+  const [, setStep] = useState(null)
   const [preset, setPreset] = useState(null)
   // Only action names leave the component. No form values or analytics requests.
   useEffect(() => {
@@ -46,9 +44,6 @@ export function App() {
       <Hero motion={motion} />
       <Showcase motion={motion} />
       <AutomationLab motion={motion} onContact={setPreset} />
-      <Overview motion={motion} />
-      <Film />
-      <Method motion={motion} step={step} setStep={setStep} />
       <LensShowcase motion={motion} onContact={setPreset} />
       <FAQ />
       <Contact preset={preset} />

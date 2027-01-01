@@ -136,7 +136,7 @@ export function LensShowcase({motion,onContact,pilot=false,folder='assets/s03/',
     }}>
     <div className="lens-intro">
       <div>
-        <p className="lens-eye">03 · Proteção &amp; setores</p>
+        <p className="lens-eye">01 · Proteção &amp; setores</p>
         <h2 id="lens-title">Proteção real, <em>em cada setor.</em></h2>
       </div>
       <div className="lens-copy">

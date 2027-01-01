@@ -185,7 +185,7 @@ export function Contact({preset}) {
   return <section id="contato">
     <div className="wrap block contact">
       <div>
-        <p className="eyeline"><span>05</span> Seu desafio</p>
+        <p className="eyeline"><span>03</span> Seu desafio</p>
         <h2>Por onde <em>começamos?</em></h2>
         <p>{target?.href ? 'Fale diretamente com a MaatUp ou monte um resumo da sua rotina em quatro etapas.' : 'Conte um caso da sua rotina. No final, revise as respostas e guarde o resumo.'}</p>
         <Direct target={target} />

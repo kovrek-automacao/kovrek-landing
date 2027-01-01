@@ -8,9 +8,6 @@ gsap.registerPlugin(ScrollTrigger)
 export function sequence(){
   const ctx=gsap.context(()=>{
     const scrub=(trigger,start='top 94%',end='top 55%')=>({trigger,start,end,scrub:true})
-    if(document.querySelector('.screen img')) gsap.from('.screen img',{scale:1.1,scrollTrigger:scrub('.film','top bottom','top 22%')})
-    gsap.from('.film .screen',{ '--crop':'8%', ease:'power1.out',
-      scrollTrigger:scrub('.film','top bottom','top 32%')})
     gsap.from('.fan',{rotation:-18,transformOrigin:'left bottom',scrollTrigger:scrub('#faq')})
     gsap.from('footer .brand',{yPercent:12,scale:.94,transformOrigin:'left bottom',
       scrollTrigger:scrub('footer','top bottom','bottom bottom')})
