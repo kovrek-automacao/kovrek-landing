@@ -1,54 +1,34 @@
 import {useEffect, useLayoutEffect, useState} from 'react'
 
-// Respect the operating system until this browser explicitly opts in.
-// The public site and local previews have separate storage origins.
-const motionKey = 'maatup:motion'
-function motionPreference(readQuery=false) {
-  const mode = readQuery ? new URLSearchParams(location.search).get('motion') : null
-  try {
-    if (mode==='on') localStorage.setItem(motionKey,'on')
-    if (mode==='system') localStorage.removeItem(motionKey)
-    return localStorage.getItem(motionKey)==='on'
-  } catch {
-    return mode==='on'
-  }
-}
-
 export function useMotion() {
   const [motion, setMotion] = useState(false)
   useLayoutEffect(() => {
-    const media = matchMedia('(prefers-reduced-motion: reduce)')
+    // The ordinary URL always animates. Only the explicit system view
+    // follows device changes, without persisting a choice across visits.
+    const system = new URLSearchParams(location.search).get('motion') === 'system'
+    const media = system ? matchMedia('(prefers-reduced-motion: reduce)') : null
     const root = document.documentElement
     const stop = () => root.classList.remove('wave-intro')
-    let optedIn = motionPreference(true)
     const sync = () => {
-      const enabled = !media.matches || optedIn
+      const enabled = !media?.matches
       root.classList.toggle('motion', enabled)
       if (!enabled) stop()
       setMotion(enabled)
     }
-    const changed = event => {
-      if (event.key===motionKey || event.key===null) {
-        optedIn = motionPreference()
-        sync()
-      }
-    }
-    if (optedIn || !media.matches) root.classList.add('wave-intro')
+    if (!media?.matches) root.classList.add('wave-intro')
     sync()
     const last = document.querySelector('.wave-step:last-child')
     last?.addEventListener('animationend', stop, {once:true})
     const timer = setTimeout(stop, 4000)
-    media.addEventListener('change', sync)
+    media?.addEventListener('change', sync)
     window.addEventListener('pageshow', sync)
-    window.addEventListener('storage', changed)
     return () => {
       last?.removeEventListener('animationend', stop)
       clearTimeout(timer)
       stop()
       root.classList.remove('motion')
-      media.removeEventListener('change', sync)
+      media?.removeEventListener('change', sync)
       window.removeEventListener('pageshow', sync)
-      window.removeEventListener('storage', changed)
     }
   }, [])
   return motion
