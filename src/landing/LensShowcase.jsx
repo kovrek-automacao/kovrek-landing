@@ -13,12 +13,8 @@ const glyphs={
   sun:'M6 12A6 6 0 1 0 18 12A6 6 0 1 0 6 12ZM10 4L12 0L14 4ZM16 5L21 3L19 8ZM20 10L24 12L20 14ZM19 16L21 21L16 19ZM14 20L12 24L10 20ZM8 19L3 21L5 16ZM4 14L0 12L4 10ZM5 8L3 3L8 5Z',
   shop:'M4 3H20L23 9Q22 14 18 11Q15 14 12 11Q9 14 6 11Q2 14 1 9ZM4 14H20V22H4ZM7 16V20H13V16Z',
   modules:'M12 1L22 6L12 11L2 6ZM2 8L11 13V23L2 18ZM13 13L22 8V18L13 23Z',
-  next:'M2 10.5H16.3L10.9 5.1L13 3L22 12L13 21L10.9 18.9L16.3 13.5H2Z',
-  back:'M22 10.5H7.7L13.1 5.1L11 3L2 12L11 21L13.1 18.9L7.7 13.5H22Z',
   go:'M5 4H20V19H17V9.1L5.6 20.5L3.5 18.4L14.9 7H5Z',
   close:'M4 6L6 4L12 10L18 4L20 6L14 12L20 18L18 20L12 14L6 20L4 18L10 12Z',
-  pause:'M5 4H10V20H5ZM14 4H19V20H14Z',
-  play:'M6 3L21 12L6 21Z'
 }
 function Badge({name,tone='#111113'}){
   return <span className="lens-badge" style={{'--tone':tone}} aria-hidden="true">
@@ -26,15 +22,13 @@ function Badge({name,tone='#111113'}){
   </span>
 }
 const filters=[
-  ['all','Todos','all','#D63B13'],
-  ['protection','Proteção','shield','#19B882'],
-  ['sectors','Setores & Comércio','building','#587CA1']
+  ['all','Todos','all','#111113'],
+  ['protection','Proteção','shield','#00BDE5'],
+  ['sectors','Setores & Comércio','building','#00546C']
 ]
-const slots=[0,1,2,3,4,5,6]
-const byFilter=items=>Object.fromEntries(filters.map(([key])=>[key,items.filter(i=>key==='all'||i.group===key)]))
-
-const groups=byFilter(items)
-const pilots=byFilter(items.slice(0,2))
+const groups=Object.fromEntries(filters.map(([key])=>[
+  key,items.filter(item=>key==='all'||item.group===key)
+]))
 
 function Details({item,contact,close}){
   const dialog=useRef()
@@ -50,22 +44,19 @@ function Details({item,contact,close}){
       <button type="button" aria-label="Fechar" onClick={close}><Badge name="close"/></button>
       <h3 id="lens-name">{item.title}</h3>
       <p>{item.detail}</p>
-      <a href={contact} onClick={()=>{
-        close()
-      }}>Conversar <Badge name="go"/></a>
+      <a href={contact} onClick={close}>Conversar <Badge name="go"/></a>
     </div>
   </dialog>
 }
 
-export function LensShowcase({motion,pilot=false,folder='assets/s03/',contact='#preco'}){
+export function LensShowcase({motion,contact='#preco'}){
   const [selection,setSelection]=useState({filter:'all',start:0})
   const [near,setNear]=useState(false)
-  const {filter,start}=selection
-  const [paused,pause]=useState(false)
+  const {filter}=selection
   const [detail,open]=useState(null)
   const root=useRef()
   const controller=useRef()
-  const group=(pilot?pilots:groups)[filter]
+  const group=groups[filter]
   useEffect(()=>{
     const observer=new IntersectionObserver(([entry])=>{
       if(entry.isIntersecting){
@@ -79,7 +70,6 @@ export function LensShowcase({motion,pilot=false,folder='assets/s03/',contact='#
 
   // Existing sector links open their matching example, even on a repeat visit.
   useEffect(()=>{
-    if(pilot)return
     let frame
     function follow(event){
       const hash=location.hash.slice(1)
@@ -112,27 +102,19 @@ export function LensShowcase({motion,pilot=false,folder='assets/s03/',contact='#
       window.removeEventListener('hashchange',follow)
       document.removeEventListener('click',repeat)
     }
-  },[pilot])
+  },[])
 
   useLayoutEffect(()=>{
     if(!near)return
-    const view=mountLens(root.current,group,folder,open,start)
+    const view=mountLens(root.current,open)
     controller.current=view
     return ()=>view.destroy()
-  },[near,group,folder,selection])
+  },[near])
   useLayoutEffect(()=>{
-    controller.current?.configure(motion,paused,!!detail)
-  },[near,group,folder,selection,motion,paused,detail])
+    controller.current?.configure(group,selection,motion,!!detail)
+  },[near,group,selection,motion,detail])
 
-  const shift=dir=>controller.current?.shift(dir)
-  return <section ref={root} className="lens" id="setores" aria-labelledby="lens-title" aria-roledescription="carrossel"
-    onKeyDown={e=>{
-      if(detail||group.length<2)return
-      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
-        e.preventDefault()
-        shift(e.key==='ArrowLeft'?-1:1)
-      }
-    }}>
+  return <section ref={root} className="lens" id="setores" aria-labelledby="lens-title">
     <div className="lens-intro">
       <div>
         <p className="lens-eye">01 · Proteção &amp; setores</p>
@@ -147,25 +129,34 @@ export function LensShowcase({motion,pilot=false,folder='assets/s03/',contact='#
       </div>
     </div>
     <div className="lens-window" aria-label="Infraestrutura e segmentos atendidos · Cenários ilustrativos" role="group">
-      <canvas aria-hidden="true"/>
-      <svg className="lens-fallback" aria-hidden="true">
-        <defs>{slots.map(i=><clipPath key={i} id={'lens-'+i}><path/></clipPath>)}</defs>
-        {slots.map(i=><image key={i} clipPath={'url(#lens-'+i+')'} preserveAspectRatio="xMidYMid slice"/>)}
-      </svg>
-      <svg aria-hidden="true" className="lens-rules">{slots.map(i=><path key={i}/>)}</svg>
-      {slots.map(i=><button hidden className="lens-tile" type="button" key={i}>
-        <span/><span/>
-      </button>)}
+      <canvas className="fc-canvas" aria-hidden="true"/>
+      <div className="fc-flat" aria-hidden="true"/>
+      <div className="fc-sources" hidden>
+        {near&&items.map(item=><div key={item.id} data-id={item.id}>
+          <picture>
+            <source type="image/avif" srcSet={'assets/s03/'+item.image+'.avif'}/>
+            <img width="1800" height="2400" decoding="async" src={'assets/s03/'+item.image+'.webp'} alt={item.alt}/>
+          </picture>
+          <span className="fc-label">{item.label} · {item.id}</span>
+          <span className="fc-title">{item.title}</span>
+        </div>)}
+      </div>
+      <ul className="fc-access" onBlur={()=>controller.current?.focus(null)}
+        onKeyDown={e=>{
+          if(!['ArrowLeft','ArrowRight'].includes(e.key))return
+          e.preventDefault()
+          const buttons=[...e.currentTarget.querySelectorAll('button')]
+          const next=buttons.indexOf(e.target)+(e.key==='ArrowRight'?1:-1)
+          buttons[(next+buttons.length)%buttons.length].focus({preventScroll:true})
+        }}>
+        {group.map((item,index)=><li key={item.id}>
+          <button type="button" aria-label={'Ver detalhes de '+item.title}
+            aria-describedby={'fc-desc-'+item.id} onFocus={()=>controller.current?.focus(index)}
+            onClick={()=>open(item)}>{item.title}</button>
+          <span id={'fc-desc-'+item.id}>{item.alt}</span>
+        </li>)}
+      </ul>
       <p className="lens-message">Segurança e operação<span>Feitas sob medida</span></p>
-    </div>
-    <div className="lens-foot">
-      <p>Infraestrutura e segmentos atendidos <span>· Cenários ilustrativos</span></p>
-      {group.length>1&&<div role="group" aria-label="Navegar pelos cenários">
-        <button type="button" aria-label="Anterior" onClick={()=>shift(-1)}><Badge name="back"/></button>
-        {motion&&<button type="button" aria-label={paused?'Retomar carrossel':'Pausar carrossel'}
-          onClick={()=>pause(!paused)}><Badge name={paused?'play':'pause'}/></button>}
-        <button type="button" aria-label="Próximo" onClick={()=>shift(1)}><Badge name="next"/></button>
-      </div>}
     </div>
     {detail&&<Details item={detail} close={()=>open(null)} contact={contact}/>}
   </section>

@@ -1,209 +1,234 @@
-import {geometry,contour,lens} from './lens'
+import {createLens,optics} from './lens'
 
-const mod=(i,n)=>(i%n+n)%n
-// Invert the x component of cubic-bezier(.65,0,.35,1).
-function ease(t){
-  let lo=0, hi=1
-  for(let k=0;k<14;k++){
-    const u=(lo+hi)/2
-    if(3*u*(1-u)*(.65-.30*u)+u**3<t)lo=u
-    else hi=u
+const SPEED=45 // CSS pixels per second at 1440px
+const GAP=12, SQUEEZE=.2
+const mod=(value,length)=>((value%length)+length)%length
+
+function measure(stage){
+  const width=stage.clientWidth,height=stage.clientHeight
+  const mobile=width<=767
+  const cardHeight=mobile?Math.min(width*.61*4/3,height*.76):(height-63)/1.34
+  const cardWidth=cardHeight*.75
+  const dpr=Math.min(devicePixelRatio,2,Math.sqrt(4500000/(width*height)))
+  const top=mobile?13:24,bottom=mobile?13:32
+  for(const [key,value] of Object.entries({w:cardWidth,h:cardHeight,top,bottom})){
+    stage.style.setProperty('--fc-'+key,value+'px')
   }
-  return lo*lo*(3-2*lo)
+  return {...optics(width,height),cardHeight,cardWidth,pitch:cardWidth+GAP,
+    dpr,top,bottom,margin:44,speed:Math.max(24,SPEED*width/1440)}
 }
 
-export function mountLens(root,items,folder,open,initial=0){
-  const area=root.querySelector('.lens-window')
-  const canvas=area.querySelector('canvas')
-  const fallback=area.querySelector('.lens-fallback')
-  const slots=Array.from(area.querySelectorAll('.lens-tile'),(tile,i)=>({
-    tile, label:tile.firstElementChild, caption:tile.lastElementChild,
-    line:area.querySelectorAll('.lens-rules path')[i],
-    clip:fallback.querySelectorAll('path')[i],
-    photo:fallback.querySelectorAll('image')[i]
-  }))
-  let dims,renderer,frame,timer,position=initial,target=initial,drag,disposed=false
-  let suppressClick=false
-  let automatic=false,visible=false,paused=false,hover=false,opened=false,focus=false
-  const photos=items.map(item=>{
-    const img=new Image()
-    img.src=folder+item.image+'.webp'
-    img.onerror=()=>{
-      img.onerror=null
-      img.src=folder+item.image+'.png'
+export function mountLens(root,open){
+  const stage=root.querySelector('.lens-window')
+  const canvas=stage.querySelector('.fc-canvas')
+  const flat=stage.querySelector('.fc-flat')
+  const originals=new Map([...stage.querySelectorAll('.fc-sources>div')].map(el=>[el.dataset.id,el]))
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const events=new AbortController()
+  const {signal}=events
+  let dim,renderer,group,selection,drag,pendingClick,focusIndex=null,slots=[],offset=0,velocity=0,scale=1
+  let visible=false,motion=false,modal=false,raf=0,last=null
+
+  function enabled(){
+    return motion&&!reduced.matches&&document.documentElement.classList.contains('motion')
+  }
+  function running(){
+    return visible&&!document.hidden&&enabled()&&!modal&&focusIndex===null&&!drag
+  }
+  function layout(){
+    // Tile the infinite strip by index, even when a filter is shorter than the viewport.
+    const {pitch,width}=dim
+    const length=pitch*group.length
+    if(Math.abs(offset)>length*8)offset=mod(offset,length)
+    const count=Math.ceil(width/(2*pitch))+1
+    const center=Math.round(offset/pitch)
+    slots=[]
+    for(let i=center-count;i<=center+count;i++){
+      const x=i*pitch-offset
+      const item=group[mod(i,group.length)]
+      slots.push({id:item.id,item,x,caption:Math.max(0,Math.min(1, (.6-Math.abs(x)/pitch)*5))})
     }
-    return img
-  })
-  function paint(){
-    const {w,h,width,height,pitch,project,mobile}=dims
-    renderer?.begin(dims)
-    const center=Math.round(position)
-    root.dataset.current=items[mod(center,items.length)].id
-    slots.forEach(({tile,label,caption,line,clip,photo},k)=>{
-      // Recycle only offscreen slots, retaining focus on the same physical card.
-      const delta=mod(k-center+3,7)-3
-      const index=mod(center+delta,items.length)
-      const item=items[index]
-      const x=(center+delta-position)*pitch
-      const hidden=Math.abs(x)>w*.5+pitch*.5
-      tile.hidden=hidden
-      line.style.display=hidden?'none':''
-      if(!renderer)photo.style.display=hidden?'none':''
-      if(hidden)return
-      if(tile.dataset.id!==item.id){
-        tile.dataset.id=item.id
-        label.textContent=item.label+' · '+item.id
-        caption.textContent=item.title
-        tile.setAttribute('aria-label','Ver detalhes de '+item.title)
+  }
+  function draw(){
+    if(!dim||!visible||document.hidden)return
+    layout()
+    scale=enabled()?1-SQUEEZE*Math.min(1,Math.abs(velocity)/1500):1
+    if(renderer)renderer.draw(slots,dim,scale)
+    else {
+      // HTML fallback uses the same frame clock and CSS transforms.
+      for(const [i,{x,id,caption}] of slots.entries()){
+        let el=flat.children[i]
+        if(el?.dataset.id!==id){
+          const copy=originals.get(id).cloneNode(true)
+          if(el)el.replaceWith(copy)
+          else flat.append(copy)
+          el=copy
+        }
+        el.style.transform='translate3d('+x+'px,0,0) scale('+scale+')'
+        el.lastElementChild.style.opacity=caption
       }
-      tile.tabIndex=delta===0?0:-1
-      const [left,top]=project(x-width/2,-height/2)
-      const [right,end]=project(x+width/2,-height/2)
-      const [cx,cy]=project(x,-height/2)
-      const tilt=Math.atan2(end-top,right-left)
-      const extra=mobile ? 21:24
-      const y=Math.min(cy,(top+end)/2)
-      tile.style.cssText='left:'+left+'px;width:'+(right-left)+'px;top:'+cy+'px;height:'+(h-2*cy)+'px'
-      const dx=cx-left
-      label.style.transform='translate('+(dx)+'px,'+(y-cy-extra)+'px) translate(-50%,-50%) rotate('+tilt+'rad)'
-      const clearance=Math.min(cx,w-cx)
-      const gutter=mobile ? 58 : Math.min(w*.076,118)
-      label.style.opacity=Math.max(0,Math.min(1,(clearance-gutter*.73)/(gutter*.42)))
-      caption.style.transform='translate('+dx+'px,'+(h-2*cy+32)+'px) translate(-50%,-50%)'
-      caption.style.opacity=Math.max(0,1-Math.abs(x/pitch))**1.5
-      const edge=x-pitch*.5
-      const [ex,ey]=project(edge,-height/2-17)
-      const [mx]=project(edge,0)
-      line.setAttribute('d','M'+ex+','+ey+' Q'+(2*mx-ex)+','+h/2+' '+ex+','+(h-ey))
-      if(renderer){
-        renderer.draw(index,x)
-      }else{
-        clip.setAttribute('d',contour(dims,x))
-        const src=photos[index].src
-        if(photo.getAttribute('href')!==src)photo.setAttribute('href',src)
-        const t=Math.min(top,end,cy)
-        photo.setAttribute('x',left-2)
-        photo.setAttribute('y',t-1)
-        photo.setAttribute('width',right-left+4)
-        photo.setAttribute('height',h-2*t+2)
-      }
-    })
+      while(flat.childElementCount>slots.length)flat.lastChild.remove()
+    }
+  }
+  function tick(now){
+    raf=0
+    if(!running()||!dim)return
+    const dt=(now-(last??now))/1000
+    last=now
+    const decay=Math.exp(-6*dt)
+    offset+=dim.speed*dt+velocity*(1-decay)/6
+    velocity*=decay
+    draw()
+    raf=requestAnimationFrame(tick)
+  }
+  function refresh(){
+    cancelAnimationFrame(raf)
+    last=null
+    if(!enabled())velocity=0
+    draw()
+    if(dim&&running())raf=requestAnimationFrame(tick)
   }
   function resize(){
-    dims=geometry(area.clientWidth,area.clientHeight)
-    if(dims.w>0)paint()
+    if(!stage.clientWidth||!stage.clientHeight)return
+    const units=dim?offset/dim.pitch:offset
+    dim=measure(stage)
+    offset=units*dim.pitch
+    renderer?.resize(dim)
+    refresh()
   }
-  function schedule(){
-    clearTimeout(timer)
-    if(automatic&&visible&&!paused&&!hover&&!focus&&!opened&&!drag&&!frame&&!document.hidden&&items.length>1)
-      timer=setTimeout(()=>move(target+1),850)
+  function snapshot(){
+    // Capture before swapping the group. No second WebGL context during the fade.
+    if(!dim||!visible||document.hidden||!enabled()||!stage.animate)return
+    let layer
+    if(renderer){
+      draw()
+      layer=canvas.cloneNode(false)
+      layer.getContext('2d').drawImage(canvas,0,0)
+    }else layer=flat.cloneNode(true)
+    layer.classList.add('fc-fade')
+    stage.querySelector('.fc-fade')?.remove()
+    flat.after(layer)
+    const animation=layer.animate([{opacity:1},{opacity:0}],{duration:600,easing:'ease-out'})
+    animation.onfinish=()=>layer.remove()
   }
-  function move(next){
-    clearTimeout(timer)
-    cancelAnimationFrame(frame)
-    target=next
-    const from=position,start=performance.now()
-    function tick(now){
-      const t=automatic?Math.min(1,Math.max(0,(now-start)/560)):1
-      position=t===1?target:from+(target-from)*ease(t)
-      paint()
-      if(t<1)frame=requestAnimationFrame(tick)
-      else{
-        frame=0
-        if(focus&&area.contains(document.activeElement))
-          area.querySelector('.lens-tile[tabindex="0"]')?.focus({preventScroll:true})
-        schedule()
-      }
+  function configure(next,choice,allow,dialog){
+    motion=allow
+    modal=dialog
+    if(choice!==selection){
+      selection=choice
+      if(group&&next!==group)snapshot()
+      group=next
+      offset=choice.start*(dim?.pitch??1)
+      velocity=0
+      focusIndex=null
+      drag=null
     }
-    tick(start)
+    refresh()
+  }
+  function focus(index){
+    focusIndex=index
+    if(index!==null){
+      offset=index*(dim?.pitch??1)
+      velocity=0
+    }
+    refresh()
   }
 
-  const ro=new ResizeObserver(resize)
-  const io=new IntersectionObserver(([e])=>{visible=e.isIntersecting;schedule()})
-  ro.observe(area)
-  io.observe(root)
-  const events=new AbortController()
-  const on=(node,type,fn)=>node.addEventListener(type,fn,{signal:events.signal})
-  on(document,'visibilitychange',schedule)
-  on(area,'pointermove',e=>{
-    if(e.pointerType==='mouse'&&!drag){
-      const over=!!e.target.closest('.lens-tile')
-      if(over!==hover){hover=over;schedule()}
-    }
-  })
-  on(area,'pointerleave',()=>{hover=false;schedule()})
-  on(root,'focusin',e=>{focus=e.target.matches(':focus-visible');schedule()})
-  on(root,'focusout',()=>{focus=false;schedule()})
-  on(area,'pointerdown',e=>{
-    if(!e.isPrimary||e.button!==0)return
-    const tile=e.target.closest('.lens-tile')
-    if(!tile)return
-    cancelAnimationFrame(frame)
-    frame=0
-    suppressClick=false
-    drag={x:e.clientX,start:position,id:e.pointerId,moved:false}
-    tile.setPointerCapture(e.pointerId)
-    schedule()
-  })
-  on(area,'pointermove',e=>{
-    if(!drag||drag.id!==e.pointerId)return
-    const dx=e.clientX-drag.x
-    if(!drag.moved&&Math.abs(dx)<6)return
-    drag.moved=true
-    position=drag.start-dx/dims.pitch
-    paint()
-  })
-  function release(e){
-    if(!drag||e.pointerId!==drag.id)return
-    const {start,moved}=drag
-    drag=null
-    if(moved||e.type==='pointercancel'){
-      suppressClick=true
-      const distance=position-start
-      move(Math.round(position+Math.sign(distance)*.24))
-    }else{
-      move(Math.round(position))
-    }
+  function pick(event){
+    const rect=stage.getBoundingClientRect()
+    const x=event.clientX-rect.left-dim.width/2,y=dim.height/2-event.clientY+rect.top
+    const [sx,sy]=renderer?dim.source(x,y):[x,y]
+    if(Math.abs(sy)>dim.cardHeight*scale/2)return
+    return slots.find(s=>Math.abs(sx-s.x)<dim.cardWidth*scale/2)?.item
   }
-  on(area,'pointerup',release)
-  on(area,'pointercancel',release)
-  on(area,'click',e=>{
-    const tile=e.target.closest('.lens-tile')
-    // On touch devices opening at pointerup would send the subsequent click
-    // to the new dialog backdrop, immediately closing the detail.
-    if(!tile||(suppressClick&&e.detail!==0))return
-    open(items.find(item=>item.id===tile.dataset.id))
+  stage.addEventListener('pointerdown',e=>{
+    pendingClick=null
+    if(!dim||!e.isPrimary||e.button!==0)return
+    const item=pick(e)
+    if(!item)return
+    stage.setPointerCapture(e.pointerId)
+    drag={item,id:e.pointerId,start:e.clientX,x:e.clientX,y:e.clientY,at:e.timeStamp}
+    velocity=0
+    refresh()
+  },{signal})
+  stage.addEventListener('pointermove',e=>{
+    if(!dim)return
+    if(!drag){
+      stage.style.cursor=pick(e)?'pointer':''
+      return
+    }
+    if(e.pointerId!==drag.id)return
+    if(!drag.moved&&Math.hypot(drag.start-e.clientX,drag.y-e.clientY)<6)return
+    drag.moved=true
+    const dx=drag.x-e.clientX
+    offset+=dx
+    velocity=Math.max(-1500,Math.min(1500,dx*1000/Math.max(8,e.timeStamp-drag.at)))
+    drag.x=e.clientX
+    drag.at=e.timeStamp
+    draw()
+  },{signal})
+  function release(e){
+    if(!drag||drag.id!==e.pointerId)return
+    const {moved,item,at}=drag
+    drag=null
+    if(e.timeStamp-at>90||e.type!=='pointerup')velocity=0
+    if(!moved&&e.type==='pointerup'&&pick(e)===item)pendingClick=item
+    refresh()
+  }
+  for(const name of ['pointerup','pointercancel','lostpointercapture']){
+    stage.addEventListener(name,release,{signal})
+  }
+  // On touch the browser dispatches click after pointerup. Opening earlier
+  // would send that same click to the newly created dialog's backdrop.
+  stage.addEventListener('click',e=>{
+    if(pendingClick&&e.target===stage)open(pendingClick)
+    pendingClick=null
+  },{signal})
+  const intersection=new IntersectionObserver(([entry])=>{
+    visible=entry.isIntersecting
+    refresh()
   })
-  function setRenderer(next){
-    renderer=next
-    root.dataset.renderer=renderer?'webgl2':'svg'
-    fallback.style.display=renderer?'none':'block'
+  const observer=new ResizeObserver(()=>{
+    if(!dim||dim.width!==stage.clientWidth||dim.height!==stage.clientHeight)resize()
+  })
+  intersection.observe(stage)
+  reduced.addEventListener('change',refresh,{signal})
+  document.addEventListener('visibilitychange',refresh,{signal})
+  function setup(){
+    if(signal.aborted)return
+    const loaded=[...originals.values()].every(el=>el.querySelector("img").naturalWidth)
+    try{renderer=loaded?createLens(canvas,originals):null}
+    catch{renderer=null}
     canvas.hidden=!renderer
+    flat.replaceChildren()
     resize()
   }
-  on(canvas,'webglcontextlost',event=>{event.preventDefault();setRenderer(null)})
-  on(canvas,'webglcontextrestored',()=>setRenderer(lens(canvas,photos)))
-  resize()
-  Promise.all(photos.map(img=>img.decode())).then(()=>{
-    if(!disposed)setRenderer(lens(canvas,photos))
-  }).catch(()=>{if(!disposed)setRenderer(null)})
-  return {
-    shift(dir){move(target+dir)},
-    configure(motion,hold,detail){
-      automatic=motion
-      paused=hold
-      opened=detail
-      if(!motion&&frame)move(target)
-      schedule()
-    },
-    destroy(){
-      disposed=true
-      clearTimeout(timer)
-      cancelAnimationFrame(frame)
-      ro.disconnect()
-      io.disconnect()
-      events.abort()
-      renderer?.destroy()
+  canvas.hidden=true
+  canvas.addEventListener('webglcontextlost',e=>{
+    e.preventDefault()
+    renderer=null
+    canvas.hidden=true
+    refresh()
+  },{signal})
+  canvas.addEventListener('webglcontextrestored',setup,{signal})
+  async function load(el){
+    const img=el.querySelector('img')
+    try{await img.decode()}
+    catch{
+      el.querySelector('source')?.remove()
+      await img.decode().catch(()=>{}) // Keep remaining cards and accessible text available.
     }
   }
+  Promise.all([document.fonts.ready,...Array.from(originals.values(),load)]).then(()=>{
+    if(signal.aborted)return
+    setup()
+    observer.observe(stage)
+  })
+  return {configure,focus,destroy(){
+    events.abort()
+    intersection.disconnect()
+    observer.disconnect()
+    cancelAnimationFrame(raf)
+    renderer?.destroy()
+  }}
 }
