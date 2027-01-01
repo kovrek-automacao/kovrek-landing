@@ -24,7 +24,7 @@ export function Footer() {
           <p className="footer-index"><span>04</span> Vamos conversar</p>
           <h2>Automação sob medida para tirar os gargalos da sua operação.</h2>
         </div>
-        <a className="footer-cta" href="#contato">Conversar <BrandGlyph name="arrow" /></a>
+        <a className="footer-cta" href="#preco">Conversar <BrandGlyph name="arrow" /></a>
       </div>
       <div className="footer-groups">
         <div>
@@ -35,7 +35,7 @@ export function Footer() {
             <li><a href="#solucoes">Soluções</a></li>
             <li><a href="#setores">Setores</a></li>
             <li><a href="#faq">Dúvidas</a></li>
-            <li><a href="#contato">Contato</a></li>
+            <li><a href="#preco">Contato</a></li>
           </ul>
         </div>
         <div>

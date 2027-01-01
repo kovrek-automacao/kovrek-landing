@@ -36,7 +36,7 @@ const byFilter=items=>Object.fromEntries(filters.map(([key])=>[key,items.filter(
 const groups=byFilter(items)
 const pilots=byFilter(items.slice(0,2))
 
-function Details({item,contact,close,onContact}){
+function Details({item,contact,close}){
   const dialog=useRef()
   useEffect(()=>{
     const el=dialog.current
@@ -51,14 +51,13 @@ function Details({item,contact,close,onContact}){
       <h3 id="lens-name">{item.title}</h3>
       <p>{item.detail}</p>
       <a href={contact} onClick={()=>{
-        if(item.ramo)onContact?.({ramo:item.ramo,area:item.area})
         close()
       }}>Conversar <Badge name="go"/></a>
     </div>
   </dialog>
 }
 
-export function LensShowcase({motion,onContact,pilot=false,folder='assets/s03/',contact='#contato'}){
+export function LensShowcase({motion,pilot=false,folder='assets/s03/',contact='#preco'}){
   const [selection,setSelection]=useState({filter:'all',start:0})
   const [near,setNear]=useState(false)
   const {filter,start}=selection
@@ -168,6 +167,6 @@ export function LensShowcase({motion,onContact,pilot=false,folder='assets/s03/',
         <button type="button" aria-label="Próximo" onClick={()=>shift(1)}><Badge name="next"/></button>
       </div>}
     </div>
-    {detail&&<Details onContact={onContact} item={detail} close={()=>open(null)} contact={contact}/>}
+    {detail&&<Details item={detail} close={()=>open(null)} contact={contact}/>}
   </section>
 }

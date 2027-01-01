@@ -12,51 +12,40 @@
 }
 main#principal{background:#f9f9f8}
 main > section:not(.hero){font-family:DM,sans-serif;color:var(--carbon)}
-main > section.showcase[data-night=true]{--cu:#ff9479}
 main > section:not(.hero) h2{
   font-family:Inter,DM,sans-serif;font-weight:320;letter-spacing:-.065em;line-height:1.06;
 }
 main > section:not(.hero) h2 em,
-#show-title span,#lab-title>span:last-child>span,#visit-title span:last-child{
+#lab-title>span:last-child>span{
   font:italic 400 1.13em/1.02 Instrument,Georgia,serif;letter-spacing:-.035em;color:var(--cu)
 }
 main > section:not(.hero) h3{font-weight:730;letter-spacing:-.043em}
-main > section:not(.hero) .ico,footer .ico,.form :is(.check,.route svg){
+main > section:not(.hero) .ico,footer .ico{
   stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;fill:none
 }
-:where(.service,.lab-tabs button,.choices button,.lab-filters button,.lab-cases button,.lab-channels>div):nth-child(4n+2){--tint:var(--lavender)}
-:where(.service,.lab-tabs button,.choices button,.lab-filters button,.lab-cases button,.lab-channels>div):nth-child(4n+3){--tint:var(--clay)}
-:where(.service,.choices button,.lab-filters button,.lab-channels>div):nth-child(4n+4){--tint:var(--cu)}
-:is(.service-badge,.choices button,.price,.lab-cases button,.lab-filters button)>.ico:first-child,
-.choices button .check,.lab-stat i{
+:where(.lab-tabs button,.lab-filters button,.lab-cases button,.lab-channels>div):nth-child(4n+2){--tint:var(--lavender)}
+:where(.lab-tabs button,.lab-filters button,.lab-cases button,.lab-channels>div):nth-child(4n+3){--tint:var(--clay)}
+:where(.lab-filters button,.lab-channels>div):nth-child(4n+4){--tint:var(--cu)}
+:is(.lab-cases button,.lab-filters button)>.ico:first-child,
+.lab-stat i{
   box-sizing:border-box;flex:none;width:var(--disc,40px);height:var(--disc,40px);padding:calc(var(--disc,40px)*.23);
   background:var(--tint);color:white;border-radius:var(--pill);
   box-shadow:0 7px 14px -4px color-mix(in srgb,var(--tint) 48%,transparent)
 }
-:where(main > section:not(.hero)) :is(button,a,summary,input,select,textarea):focus-visible{
+:where(main > section:not(.hero)) :is(button,a,input,select,textarea):focus-visible{
   outline:3px solid var(--steel);outline-offset:3px;box-shadow:0 0 0 3px white
 }
-.eyeline{color:var(--dim);letter-spacing:.09em;font-size:clamp(.75rem,.95vw,.94rem);margin-bottom:24px}
-.eyeline span{
-  justify-content:center;padding:6px 13px;background:var(--carbon);color:#fff;border-radius:var(--pill);letter-spacing:.02em;font-weight:650
-}
-.eyeline span:after{display:none}
-:is(.contact) .line{
-  color:var(--carbon);border:0;gap:16px;font-weight:680;min-height:48px
-}
-:is(.contact) .line>.ico:last-child,
-.service-copy h3>.ico,.lab-next a,.show-controls button{
+.lab-next a{
   display:grid;place-items:center;background:var(--carbon);color:white;padding:11px;
   width:44px;height:44px;border-radius:15px;box-shadow:0 6px 14px -6px #11111360;border:none
 }
-.motion :is(.line,.service-copy h3):hover>.ico:last-child{transform:translate(2px,-2px)}
-.motion :is(.choices,.lab-filters,.lab-cases,.lab-tabs) button,
+.motion :is(.lab-filters,.lab-cases,.lab-tabs) button,
 .motion .lab-slot{
   transition:background-color .2s,color .2s,box-shadow .25s,translate .36s var(--ease),transform .28s var(--ease)
 }
 @media(max-width:767px){
   :is(main > section:not(.hero),footer){--pop:5px;--pad:56px}
-  main > section:not(.hero) :is(a,button,summary,select,input){min-width:44px;min-height:44px}
+  main > section:not(.hero) :is(a,button,select,input){min-width:44px;min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){
   html:not(.motion) main>section:not(.hero) *,html:not(.motion) footer *{transition:none!important;animation:none!important}

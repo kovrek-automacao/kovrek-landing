@@ -282,7 +282,7 @@ export function Hero({motion}) {
         <p className="wave-lede">A MaatUp encontra onde sua operação trava e cria automações sob medida que recebem, organizam e encaminham cada demanda no tempo certo. Sua equipe para de apagar incêndio e volta a decidir.</p>
         <div className="wave-actions">
           <a href="#setores">Encontrar meus gargalos <Icon name="arrow"/></a>
-          <a href="#contato">Falar com a MaatUp <Icon name="up"/></a>
+          <a href="#preco">Falar com a MaatUp <Icon name="up"/></a>
         </div>
       </div>
       <ModularMark motion={motion}/>

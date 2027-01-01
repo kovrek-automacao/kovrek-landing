@@ -7,22 +7,20 @@ import {Hero} from './Hero'
 import {Showcase} from './Showcase'
 import {AutomationLab} from './AutomationLab'
 import {LensShowcase} from './LensShowcase'
-import {Contact} from './Contact'
+import {Pricing} from './Pricing'
 import {useMotion} from './hooks'
 
 export function App() {
   const motion = useMotion()
   const [, setStep] = useState(null)
-  const [preset, setPreset] = useState(null)
   // Only action names leave the component. No form values or analytics requests.
   useEffect(() => {
     const track = event => {
       const link = event.target.closest('a')
       if (!link) return
       let action
-      if (link.id === 'whatsapp') action = 'abrir_resumo'
-      else if (link.href.startsWith('https://wa.me/')) action = 'contato_direto'
-      else if (link.hash === '#contato') action = link.closest('.lens-detail') ? 'contato_setor' : 'contato'
+      if (link.href.startsWith('https://wa.me/')) action = 'contato_direto'
+      else if (link.hash === '#preco') action = link.closest('.lens-detail') ? 'contato_setor' : 'contato'
       if (action) window.dispatchEvent(new CustomEvent('maatup:acao', {detail:action}))
     }
     document.addEventListener('click',track)
@@ -44,10 +42,10 @@ export function App() {
     <main id="principal">
       <Hero motion={motion} />
       <Showcase motion={motion} />
-      <AutomationLab motion={motion} onContact={setPreset} />
-      <LensShowcase motion={motion} onContact={setPreset} />
+      <AutomationLab motion={motion} />
+      <LensShowcase motion={motion} />
       <FAQ />
-      <Contact preset={preset} />
+      <Pricing />
     </main>
     <Footer />
   </>

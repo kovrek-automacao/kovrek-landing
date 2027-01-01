@@ -134,7 +134,7 @@ export function FAQ() {
           <div className="zf-help">
             <p>{matches.length ? 'Não achou sua dúvida?' :
               'Nenhuma dúvida encontrada para "'+query.trim()+'". Fale com a MaatUp e conte o seu caso.'}</p>
-            <a href="#contato">Falar com a MaatUp <Icon name="up"/></a>
+            <a href="#preco">Falar com a MaatUp <Icon name="up"/></a>
           </div>
         </div>
       </div>

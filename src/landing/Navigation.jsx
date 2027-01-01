@@ -19,7 +19,7 @@ function Automations() {
   return <div className="nav-examples">
     <div className="nav-options" style={{'--preview':preview}}>
       {examples.map(([id,name,detail],i)=>
-        <a key={id} href={'#'+(id==='empresas'?'contato':id)}
+        <a key={id} href={'#'+(id==='empresas'?'preco':id)}
           data-preview={i===preview} onFocus={()=>setPreview(i)}
           onPointerEnter={e=>{if(e.pointerType==='mouse')setPreview(i)}}>
           <strong>{name}</strong><span>{detail}</span><Icon name="up"/>
@@ -214,7 +214,7 @@ export function Header({motion,setStep}) {
 
   useViewport(useCallback(()=>{
     const reached = id => document.getElementById(id)?.getBoundingClientRect().top <= innerHeight*.32
-    setCurrent(reached('contato') ? -1 : links.findLastIndex(([id])=>reached(id)))
+    setCurrent(reached('preco') ? -1 : links.findLastIndex(([id])=>reached(id)))
     header.current.classList.toggle('raised',scrollY>16)
   },[]))
 
@@ -380,7 +380,7 @@ export function Header({motion,setStep}) {
         {!compact && <NavMarker motion={motion} index={active<0?current:active} nav={nav}/>}
         {!compact && <Flyout motion={motion} active={active} nav={nav} setStep={setStep}/>}
       </nav>
-      <a className="cta small" href="#contato">Conversar <Icon name="arrow"/></a>
+      <a className="cta small" href="#preco">Conversar <Icon name="arrow"/></a>
       <button type="button" id="menu" aria-label={open?'Fechar menu':'Menu'} aria-controls="nav" aria-expanded={open}
         ref={menu} onClick={()=>open?dismiss():setOpen(true)}><Icon name={open?'close':'menu'}/></button>
     </div>

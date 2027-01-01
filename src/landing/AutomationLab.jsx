@@ -56,7 +56,7 @@ function Readout({value}){
   </strong>
 }
 
-function Totals({sector,series,openQueue,queueOpen,contact}){
+function Totals({sector,series,openQueue,queueOpen}){
   const total=sum(series.map(pair=>pair[0]))
   const handled=sum(series.map(pair=>pair[1]))
   const percent=Math.round(100*handled/total)
@@ -73,7 +73,7 @@ function Totals({sector,series,openQueue,queueOpen,contact}){
         <div><Icon name="wallet"/>{sectors[sector].volume}</div>
         <div><Readout value={total}/> em {series.length} dias</div>
         <div className="lab-shortcuts">
-          <a href="#contato" onClick={contact}>Quero isso</a>
+          <a href="#preco">Quero isso</a>
           <button type="button" aria-expanded={queueOpen} onClick={openQueue}>{queueOpen?'Voltar':'Gargalos'}</button>
         </div>
       </div>
@@ -214,7 +214,7 @@ function CaseList({cases,select,done,current,query}){
   </div>
 }
 
-function Dispatch({item,state,select,act,contact,playing}){
+function Dispatch({item,state,select,act,playing}){
   const {phase,current}=state
   const done=phase===3
   const status=done?item.result:item.steps[phase]
@@ -242,14 +242,14 @@ function Dispatch({item,state,select,act,contact,playing}){
       <button type="button" className="lab-action" onClick={act}>
         {done?'Reiniciar exemplo':item.action}<Icon name={done?'reset':'arrow'}/>
       </button>
-      <a href="#contato" aria-label={'Quero resolver '+item.issue.toLowerCase()} title="Conversar com a MaatUp" onClick={contact}><Icon name="up"/></a>
+      <a href="#preco" aria-label={'Quero resolver '+item.issue.toLowerCase()} title="Conversar com a MaatUp"><Icon name="up"/></a>
     </div>
   </div>
 }
 
 const views=[['grid','Visão geral'],['wallet','Pedidos'],['calendar','Visitas']]
-function Panel({sector,motion,onContact}){
-  const {title,filters,group,cases,ramo,series:chartTitle}=sectors[sector]
+function Panel({sector,motion}){
+  const {title,filters,group,cases,series:chartTitle}=sectors[sector]
   const [collapsed,setCollapsed]=useState(false)
   const [filter,setFilter]=useState(0)
   const [view,setView]=useState('auto')
@@ -275,9 +275,6 @@ function Panel({sector,motion,onContact}){
     return [n,v+Number(!!done[taskIndex])]
   })
   const details=sector===1?'Agenda':'Cobertura'
-  const contact=()=>{
-    onContact({ramo,area:item.issue,dor:item.request})
-  }
   const select=index=>{
     if(queueOpen)changeView('chart')
     else if(view==='auto')changeView(chart?'chart':'detail')
@@ -326,7 +323,7 @@ function Panel({sector,motion,onContact}){
         <span><Icon name="wallet"/>Dados ilustrativos</span>
       </div>
       <div className="lab-workspace">
-        <Totals sector={sector} series={list} contact={contact} queueOpen={queueOpen} openQueue={toggleQueue}/>
+        <Totals sector={sector} series={list} queueOpen={queueOpen} openQueue={toggleQueue}/>
         <div className="lab-split" ref={workspace}>
           <div className="lab-chart">
             <div className="lab-chart-head">
@@ -342,14 +339,14 @@ function Panel({sector,motion,onContact}){
               queueOpen?<CaseList {...{cases,select,done,current,query}}/>:
               sector===1?<Clinic key={filter} {...{filter,done,current,select}}/>:<Solar key={filter} filter={filter}/>}
           </div>
-          <Dispatch item={task} {...{state,select,act,contact,playing}}/>
+          <Dispatch item={task} {...{state,select,act,playing}}/>
         </div>
       </div>
     </div>
   </div>
 }
 
-export function AutomationLab({motion,onContact}){
+export function AutomationLab({motion}){
   const [sector,setSector]=useState(0)
   const section=useRef(null)
   const stage=useRef(null)
@@ -383,7 +380,7 @@ export function AutomationLab({motion,onContact}){
     </div>
     <div className="lab-stage" ref={stage} role="tabpanel" id="lab-demo" aria-labelledby={'lab-tab-'+sector}>
       <div className="lab-rim">
-        <Panel key={sector} sector={sector} motion={motion} onContact={onContact}/>
+        <Panel key={sector} sector={sector} motion={motion}/>
       </div>
     </div>
   </section>

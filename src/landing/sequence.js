@@ -14,7 +14,7 @@ export function sequence(){
   })
   // The arrow follows the mouse slightly, while the link itself stays put.
   const follow = event => {
-    const link = event.target.closest('.actions .cta,#whatsapp')
+    const link = event.target.closest('.actions .cta')
     if (!link || event.pointerType !== 'mouse') return
     const box = link.getBoundingClientRect()
     const x = (event.clientX-box.left)/box.width-.5
