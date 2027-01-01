@@ -26,6 +26,15 @@
 <meta name="twitter:description" content="Dados em ordem. O trabalho flui.">
 <meta name="twitter:image" content="https://kovrek-automacao.github.io/kovrek-landing/assets/brand/og-maatup.png">
 <meta name="twitter:image:alt" content="MaatUp — Dados em ordem. O trabalho flui.">
+<link rel="preload" as="font" href="assets/fonts/geist.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="font" href="assets/fonts/geistmono.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="image" type="image/webp" imagesrcset="assets/brand/ordem-3d@2x.webp 2x, assets/brand/ordem-3d@3x.webp 3x" fetchpriority="high">
+<script>
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(location.search).get('motion') === 'on') {
+  document.documentElement.classList.add('title-pending')
+  setTimeout(() => document.documentElement.classList.remove('title-pending'), 3000)
+}
+</script>
 <link rel="preload" as="font" href="assets/fonts/dm-sans.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="assets/fonts/instrument-serif.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="assets/fonts/inter.woff2" type="font/woff2" crossorigin>
@@ -34,14 +43,14 @@
 <link rel="stylesheet" href="mineral.css">
 <link rel="stylesheet" href="chapters.css?v=maatup">
 <link rel="stylesheet" href="section02.css">
-<link rel="stylesheet" href="wave.css?v=ceramic-1">
+<link rel="stylesheet" href="wave.css?v=ordem-1">
 <link rel="stylesheet" href="navigation.css?v=m-vortex-1">
 <link rel="stylesheet" href="showcase.css?v=mineral">
 <link rel="stylesheet" href="automation-lab.css?v=mineral">
 <link rel="stylesheet" href="section03.css">
 <noscript><style>.screen button,#menu,.scenes{display:none}.screen video[hidden]{display:block!important}</style></noscript>
 <script defer src="contato.js?v=maatup"></script>
-<script type="module" src="assets/landing.js?v=ceramic-1"></script>
+<script type="module" src="assets/landing.js?v=ordem-1"></script>
 </head>
 <body id="inicio">
 <div id="root"><!--landing--></div>

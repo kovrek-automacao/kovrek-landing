@@ -2,10 +2,18 @@ import {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {cycleLabels} from '../data/bottlenecks'
 import {BrandGlyph as Icon} from './BrandGlyph'
 
+const changes = [
+  ['Tarefa repetida','automatizada'],
+  ['Informação espalhada','centralizada'],
+  ['Demanda parada','com quem resolve'],
+  ['Etapa esquecida','lembrada no prazo'],
+  ['Retrabalho','feito uma vez só']
+]
+
 const moments = [
-  ['chat','O pedido chega','Posso visitar o imóvel?'],
-  ['map','A regra organiza','Há um corretor responsável?'],
-  ['team','A equipe confirma','Vamos escolher quem atende.']
+  ['chat','O gargalo aparece','Posso visitar o imóvel?'],
+  ['map','A automação organiza','Há um corretor responsável?'],
+  ['team','A equipe decide','Vamos escolher quem atende.']
 ]
 
 function useStageTilt(motion) {
@@ -235,17 +243,46 @@ function Example() {
 }
 
 export function Hero({motion}) {
+  const copy = useRef(null)
+  useLayoutEffect(()=>{
+    let cleanup, disposed = false
+    import('./heroTitle').then(({startHeroTitle})=>{
+      if (!disposed) cleanup = startHeroTitle(copy.current)
+    }).catch(()=>document.documentElement.classList.remove('title-pending'))
+    return ()=>{
+      disposed = true
+      cleanup?.()
+    }
+  },[])
   return <section className="hero wave" aria-labelledby="headline">
     <div className="m-stage">
-      <div className="wave-copy">
-        <h1 id="headline">
-          <span><b>Dados em ordem.</b></span>{' '}
-          <span><b>O trabalho <em>flui.</em></b></span>
+      <div className="wave-copy" ref={copy}>
+        <h1 id="headline" aria-label="Do gargalo ao processo em ordem.">
+          <span className="wave-rise" aria-hidden="true">Do gargalo ao processo</span>{' '}
+          <span className="wave-result">
+            <span className="wave-fold" aria-hidden="true">
+              {['e','m'].map(c=><span className="fold-text-segment" key={c}>
+                <span className="fold-text-piece" data-fold-text={c}>{c}</span>
+              </span>)}
+            </span>{' '}
+            <span className="kw-3d">
+              <span className="sr-only">ordem.</span>
+              <picture aria-hidden="true">
+                <source type="image/webp" srcSet="assets/brand/ordem-3d@2x.webp 2x, assets/brand/ordem-3d@3x.webp 3x"/>
+                <img src="assets/brand/ordem-3d.png" alt="" width="660" height="198" fetchPriority="high"/>
+              </picture>
+            </span>
+          </span>
         </h1>
-        <p className="wave-lede">Automação sob medida para organizar seus dados e deixar as decisões com sua equipe.</p>
+        <p className="wave-changes">
+          {changes.map(([before,after],i)=><span key={before} aria-hidden={i!==0}>
+            <span>{before}</span> <span>→</span> <span>{after}</span>
+          </span>)}
+        </p>
+        <p className="wave-lede">A MaatUp encontra onde sua operação trava e cria automações sob medida que recebem, organizam e encaminham cada demanda no tempo certo. Sua equipe para de apagar incêndio e volta a decidir.</p>
         <div className="wave-actions">
-          <a href="#setores">Testar exemplos <Icon name="arrow"/></a>
-          <a href="#contato">Conte seu desafio <Icon name="up"/></a>
+          <a href="#setores">Encontrar meus gargalos <Icon name="arrow"/></a>
+          <a href="#contato">Falar com a MaatUp <Icon name="up"/></a>
         </div>
       </div>
       <ModularMark motion={motion}/>

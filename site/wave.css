@@ -34,7 +34,6 @@ header.wave-nav{position:sticky;top:0;z-index:15;height:0;background:none;pointe
 }
 .wave-nav .small .ico,.wave-actions .ico{width:1.16em;height:1.16em;stroke-width:1.9}
 .hero.wave{
- --title:min(5.46vw,103px);
  display:flex;flex-direction:column;min-height:max(570px,100svh);
  padding:var(--top) 0 0;overflow:clip;isolation:isolate;background:#fff
 }
@@ -80,19 +79,55 @@ header.wave-nav{position:sticky;top:0;z-index:15;height:0;background:none;pointe
 @media(prefers-reduced-motion:reduce){
  .motion.wave-intro .hero .wave-art{animation:none}
 }
-.wave-copy{position:relative;z-index:1}
-.wave h1{font:335 var(--title)/1 Inter,system-ui,sans-serif;letter-spacing:-.068em;color:var(--ink-wave)}
-.wave h1 span{display:block;overflow:clip;padding:.1em .1em .25em;margin:-.1em -.1em -.21em}
-.wave h1 b{display:block;font-weight:inherit}
-.wave h1 span+span{line-height:1.05}
-.wave h1 em{display:inline;font:italic 400 1.14em/.9 Instrument,Georgia,serif;letter-spacing:-.034em;color:var(--accent);padding:0}
+@font-face{font-family:Geist;src:url(assets/fonts/geist.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url(assets/fonts/geistmono.woff2) format("woff2");font-weight:400 600;font-display:swap}
+.wave-copy{
+ position:relative;z-index:1;min-width:0;--accent:#249cc0;--coral:#e4503c;
+ font-family:Geist,system-ui,sans-serif
+}
+.wave-changes,.wave-step button{font-family:"Geist Mono",monospace}
+.wave h1{
+ margin:0;
+ font:500 min(3.66vw,62px)/1.05 Geist,system-ui,sans-serif;
+ letter-spacing:-.04em;color:#1a1a1e;white-space:nowrap
+}
+.wave-rise,.wave-result{display:block;height:1.05em}
+.wave h1 .wave-rise>span{display:inline-block;overflow-clip-margin: .04em}
+.title-pending .wave-copy :is(.wave-rise,.wave-fold){visibility:hidden}
+.wave-result{text-align:left;position:relative;width:4.58em}
+.wave-fold{display:inline-block;vertical-align:top}
+.wave-copy .fold-text-segment{display:inline-block;perspective:900px}
+.wave-copy .fold-text-piece{
+ position:relative;display:inline-block;backface-visibility:hidden;transform-origin:50% 0%
+}
+.wave-copy .fold-text-piece::after{
+ content:attr(data-fold-text);position:absolute;inset:0;pointer-events:none;color:transparent;
+ background:linear-gradient(#0009,#0004 42%,#fff4);background-clip:text;opacity:var(--fold-crease,0)
+}
+/* Stable cap height and baseline, independent of the split and font swap. */
+.kw-3d{position:absolute;left:1.46em;top:.036em;width:3.24em;height:.972em}
+.kw-3d :is(picture,img){display:block;width:100%;height:100%}
+.kw-3d .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.wave-changes{
+ display:grid;font-size:clamp(13px,1.02vw,17px);font-weight:500;
+ color:#4a4a50;line-height:1.5;letter-spacing:-.035em;margin-top:clamp(16px,1.55vw,26px)
+}
+.wave-changes>span{grid-area:1/1;transition:opacity .28s .22s}
+.wave-changes>span[aria-hidden=true]{opacity:0;transition-delay:0s}
+.wave-changes>span>span:first-child{color:#d83c30}
+.wave-changes>span>span:last-child{color:#1c8baa}
 .wave-lede{
- max-width:34ch;margin-top:clamp(22px,2vw,36px);
- font-size:clamp(16px,1.36vw,25px);font-weight:400;line-height:1.48;
- letter-spacing:-.024em;color:#49494f;text-wrap:balance
+ max-width:min(97%,49ch);margin-top:clamp(12px,1.1vw,20px);
+ font-size:clamp(15px,1.23vw,21px);font-weight:400;line-height:1.48;
+ letter-spacing:-.02em;color:#4a4a50;text-wrap:pretty
 }
 .wave-actions{display:flex;margin-top:clamp(20px,3.4svh,48px);gap:12px}
-.wave-actions a{border-radius:999px;min-height:clamp(46px,3.48vw,58px);padding:0 1.35em;font-weight:530;font-size:clamp(13px,1.03vw,18px)}
+.wave-actions a{
+ border-radius:999px;min-height:clamp(46px,3.48vw,58px);padding:0 1.35em;font-weight:530;
+ font-size:clamp(13px,1.03vw,18px);font-family:inherit
+}
+.wave-copy .wave-actions a:first-child{box-shadow:0 4px 12px #249cc02b}
+.wave-copy .wave-actions a:last-child{background:#fff;border-color:var(--coral)}
 .wave-steps{
  display:grid;grid-template-columns:repeat(3,1fr);position:relative;
  border-top:1px solid #11111317;padding-block:clamp(12px,2.3svh,32px) clamp(18px,3.2svh,46px);
@@ -135,15 +170,18 @@ header.wave-nav{position:sticky;top:0;z-index:15;height:0;background:none;pointe
 }
 @media(max-width:920px){
  .m-stage{width:92%}
-
- .wave-actions a{font-size:12px;padding-inline:9px}
+}
+@media(min-width:801px) and (max-width:1000px){
+ .wave-actions a{font-size:clamp(11.5px,1.36vw,12px);padding-inline:clamp(6px,3vw - 18px,10px);gap:4px}
 }
 @media(max-width:800px){
  :root{--top:73px}
  .wave-nav,.hero.wave{--x:clamp(15px,4.8vw,36px)}
  .wave-nav .bar{--lift:10px;gap:4px;padding-right:calc(var(--x) + 6px);padding-left:calc(var(--x) + 16px)}
  .wave-nav #menu{display:flex}
- .hero.wave{--title:min(11.4vw,68px)}
+ .wave h1{font-size:min(8.56vw,52px)}
+ .wave-result{margin-inline:auto}
+ .wave-changes{margin-top:12px;font-size:clamp(12px,3.1vw,15px)}
  .m-stage{display:flex;flex-direction:column;gap:20px;padding-block:22px 24px;width:90%}
  .wave-art{width:min(96vw,610px);margin-left:0}
  .wave-art .m-label{font-size:min(2.73cqw,14px);padding:.5em .63em;gap:.4em}
@@ -160,9 +198,13 @@ header.wave-nav{position:sticky;top:0;z-index:15;height:0;background:none;pointe
  }
  .wave-art .m-resolved{max-width:none;padding:.12em .58em;gap:.34em}
 
- .wave-copy{text-align:center}
- .wave-lede{margin:20px auto 0;font-size:clamp(16px,3vw,19px)}
- .wave-actions{justify-content:center;margin-top:24px}
+ .wave-copy{
+  text-align:center;width:100%;
+  /* Use spare space above the copy to keep the existing stage in place. */
+  margin-top:clamp(-16px,max(100vw + 397px,787px) - 100svh,0px)
+ }
+ .wave-lede{margin:10px auto 0;max-width:min(100%,49ch);font-size:clamp(14px,3.65vw,18px);line-height:1.4}
+ .wave-actions{justify-content:center;margin-top:16px}
  .wave-actions a{font-size:14px;padding-inline:16px}
 }
 @media(max-width:600px){
@@ -172,13 +214,14 @@ header.wave-nav{position:sticky;top:0;z-index:15;height:0;background:none;pointe
  .wave .wave-actions a .brand-glyph{padding:.27em}
  .wave .m-label .glyph-check{width:1.42em;height:1.42em;padding:.2em}
  .wave-actions{gap:8px}
- .wave-actions a{padding:0 12px;font-size:clamp(12px,3.47vw,15px);gap:7px}
+ .wave-actions a{padding:0 9px;font-size:clamp(11px,3.12vw,15px);gap:5px}
  .wave-steps{padding:16px 0 max(16px,env(safe-area-inset-bottom));margin-top:0;font-size:clamp(12px,3.2vw,14px)}
  .wave-step:first-child,.wave-step:last-child{justify-self:center}
  .wave-step button{
-  display:grid;grid-template-columns:minmax(0,5.2em) 14px;justify-content:center;align-items:center;
-  gap:8px 5px;padding:4px 1px;max-width:8.7em;text-wrap:balance
+  display:grid;grid-template-columns:minmax(0,6.9em) 14px;justify-content:center;align-items:center;
+  gap:8px 5px;padding:4px 1px;max-width:100%;text-wrap:balance
  }
+ .wave-step button>span{font-size:min(2.93vw,13px);letter-spacing:-.045em;line-height:1.47}
  .wave-step button>.brand-glyph:first-child{grid-column:1/-1;justify-self:center;width:1.72em;height:1.72em}
  .wave .wave-step button .wave-plus{position:static;width:14px;height:14px;padding:2px}
  .wave-step aside,.wave-step:last-child aside,.wave-step:nth-child(2) aside{left:12px;right:12px;bottom:calc(100% + 7px);width:auto;transform:none;text-align:center}
@@ -187,7 +230,7 @@ header.wave-nav{position:sticky;top:0;z-index:15;height:0;background:none;pointe
  .wave-art .m-resolved{font-size:min(2.65cqw,12px);padding-block:.1em}
 }
 @media(max-width:370px){
- .wave-actions a{padding-inline:10px;gap:5px}
+ .wave-actions a{padding-inline:6px;gap:4px}
  .wave-art .m-label{font-size:2.73cqw}
  .wave-nav .bar{gap:1px;padding-left:calc(var(--x) + 10px);padding-right:var(--x)}
  .wave-nav .bar .small{font-size:12px;padding-inline:9px}
@@ -198,8 +241,9 @@ header.wave-nav{position:sticky;top:0;z-index:15;height:0;background:none;pointe
  transition:transform .35s var(--ease),background-color .35s,border-color .35s,box-shadow .35s,color .35s,opacity .25s,visibility .25s
 }
 @media(hover:hover){
- .wave-actions a:last-child:hover{background:#fffdf8;border-color:#bc4f1b96;color:#9a3005;box-shadow:inset 0 0 0 1px #fff,0 5px 16px #832d0019}
- .wave-nav .bar .small:hover,.wave-actions a:first-child:hover{background:var(--accent);color:var(--ink-wave);box-shadow:0 6px 18px #ff5a4e47}
+ .wave-copy .wave-actions a:last-child:hover{color:#ad3829;box-shadow:0 5px 16px #e4503c19}
+ .wave-copy .wave-actions a:first-child:hover{box-shadow:0 6px 18px #249cc047}
+ .wave-nav .bar .small:hover{background:var(--accent);color:var(--ink-wave);box-shadow:0 6px 18px #ff5a4e47}
  .motion .wave-actions a:hover .ico{transform:translate(3px,0)}
  .motion .wave-actions a:last-child:hover .ico{transform:translate(2px,-2px)}
  .wave-steps button:hover{color:var(--ink-wave)}
@@ -207,20 +251,16 @@ header.wave-nav{position:sticky;top:0;z-index:15;height:0;background:none;pointe
 }
 @keyframes w-scale{from{opacity:0;transform:scale(.84)}}
 @keyframes w-soft{from{opacity:0;transform:translateY(14px)}}
-@keyframes w-mask{from{opacity:0;transform:translateY(64%) rotate(1.5deg)}}
 @keyframes w-btn{from{opacity:0;transform:translateY(18px) scale(.94)}}
 @keyframes w-side{from{opacity:0;transform:translateX(22px)}}
 @keyframes w-stat{from{opacity:0;transform:translateY(20px)}}
 @keyframes w-focus{from{opacity:.35;filter:blur(4px)}}
 
  .motion.wave-intro :is(.wave-nav .brand,.wave-nav .small,.wave-nav #menu,
- .wave h1 b,.wave h1 em,.wave-lede,.wave-actions a,.wave-step){
+ .wave-lede,.wave-actions a,.wave-step){
    animation:var(--enter,w-scale) var(--duration,1.05s) cubic-bezier(.16,1,.3,1) var(--at,.08s) backwards
  }
  .wave-nav :is(#menu,.small){--at:.34s}
- .wave h1 b{--at:.29s;--enter:w-mask}
- .wave h1 span+span b{--at:.46s}
- .wave h1 em{--at:.72s;--duration:1.2s;--enter:w-focus}
  .motion.wave-intro .wave-art{animation:w-reveal 1.15s cubic-bezier(.22,.67,.15,1) backwards}
  @keyframes w-reveal{from{opacity:0;transform:translate3d(0,-3%,0) scale(1.04)}}
  .wave-lede{--at:.54s;--duration:1.25s;--enter:w-soft}
@@ -236,10 +276,13 @@ header.wave-nav{position:sticky;top:0;z-index:15;height:0;background:none;pointe
 }
 
 /* Keep controls reachable with browser zoom and a narrow layout viewport. */
+@media(max-width:330px){
+ .wave-copy{margin-top:0}
+ .wave-actions{margin-inline:auto;flex-direction:column;width:100%;max-width:220px}
+}
 @media(max-width:310px){
  .wave-nav .bar .small{display:none}
  .wave-nav .bar .brand{width:min(38vw,96px)}
- .wave-actions{flex-direction:column;width:100%;max-width:220px}
  .wave-steps{grid-template-columns:1fr;gap:4px;margin-top:12px}
  .wave-steps .wave-step{position:relative;justify-self:stretch}
  .wave-step button{width:100%;max-width:none;display:flex;flex-direction:row;justify-content:flex-start;padding-inline:10px}
